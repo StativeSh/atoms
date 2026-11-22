@@ -9,6 +9,7 @@
     const canvas = document.getElementById('cell-canvas');
     const ctx = canvas.getContext('2d');
 
+    let nonstandardPotential = 0;
     let anodeIdx = 6;   // Zn
     let cathodeIdx = 12; // Cu
     let cellType = 'galvanic';
@@ -95,7 +96,8 @@
         const Ecell = cathode.E0 - anode.E0;
 
         // Sidebar info
-        document.getElementById('anode-eq').textContent = anode.equation;
+        const [reductionReactants, reductionProducts] = anode.equation.split(' → ');
+        document.getElementById('anode-eq').textContent = `${reductionProducts} → ${reductionReactants}`;
         document.getElementById('anode-e0').textContent = `E° = ${anode.E0.toFixed(2)} V`;
         document.getElementById('cathode-eq').textContent = cathode.equation;
         document.getElementById('cathode-e0').textContent = `E° = ${cathode.E0.toFixed(2)} V`;
@@ -107,10 +109,10 @@
 
         const spontEl = document.getElementById('ecell-spont');
         if (cellType === 'galvanic') {
-            spontEl.textContent = Ecell > 0 ? 'Spontaneous' : 'Non-spontaneous';
+            spontEl.textContent = Ecell > 0 ? 'Forward favored at standard conditions' : Ecell < 0 ? 'Reverse favored at standard conditions' : 'Equal standard potentials';
             spontEl.className = 'result-spontaneity ' + (Ecell > 0 ? 'spontaneous' : 'non-spontaneous');
         } else {
-            spontEl.textContent = 'Requires external voltage';
+            spontEl.textContent = 'Driven by a DC source (schematic)';
             spontEl.className = 'result-spontaneity non-spontaneous';
         }
 
@@ -133,8 +135,10 @@
         const aMult = n / anode.n;
         const cMult = n / cathode.n;
         const oxStr = aMult > 1 ? `${aMult}${anode.metal}` : anode.metal;
-        const oxIon = aMult > 1 ? `${aMult}${anode.ion}` : anode.ion;
-        const redIon = cMult > 1 ? `${cMult}${cathode.ion}` : cathode.ion;
+        const oxIonCount = aMult * (anode.metal === 'H₂' ? 2 : 1);
+        const oxIon = oxIonCount > 1 ? `${oxIonCount}${anode.ion}` : anode.ion;
+        const redIonCount = cMult * (cathode.metal === 'H₂' ? 2 : 1);
+        const redIon = redIonCount > 1 ? `${redIonCount}${cathode.ion}` : cathode.ion;
         const redStr = cMult > 1 ? `${cMult}${cathode.metal}` : cathode.metal;
         document.getElementById('overall-eq').textContent =
             `${oxStr} + ${redIon} → ${oxIon} + ${redStr}`;
@@ -161,12 +165,16 @@
         // E = E° - (RT/nF) ln(Q)
         const R = 8.314; // J/(mol·K)
         const F = 96485; // C/mol
-        const Q = anodeConc / cathodeConc; // simplified reaction quotient
-        const E = Ecell0 - (R * T / (n * F)) * Math.log(Q);
+        // These half-reactions consume one aqueous ion per reduction event,
+        // except hydrogen, which consumes two H⁺ per H₂ at unit gas activity.
+        const ionCoefficient = halfCell => halfCell.metal === 'H₂' ? 2 : 1;
+        const lnQ = (n / anode.n) * ionCoefficient(anode) * Math.log(anodeConc)
+            - (n / cathode.n) * ionCoefficient(cathode) * Math.log(cathodeConc);
+        nonstandardPotential = Ecell0 - (R * T / (n * F)) * lnQ;
 
         const nernstVal = document.getElementById('nernst-ecell');
-        nernstVal.textContent = `${E.toFixed(4)} V`;
-        nernstVal.style.color = E > 0 ? '#17784A' : '#BF1F2C';
+        nernstVal.textContent = `${nonstandardPotential.toFixed(4)} V`;
+        nernstVal.style.color = nonstandardPotential > 0 ? '#17784A' : nonstandardPotential < 0 ? '#BF1F2C' : '#6E6E73';
     }
 
     function lcm(a, b) {
@@ -220,7 +228,7 @@
 
         const anode = SRP[anodeIdx];
         const cathode = SRP[cathodeIdx];
-        const Ecell = cathode.E0 - anode.E0;
+        const forwardFlow = cellType === 'electrolytic' || nonstandardPotential > 1e-8;
 
         // Background
         const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -287,7 +295,7 @@
             ctx.textAlign = 'center';
             ctx.fillText('V', midX, 55);
             ctx.font = '600 12px Inter, monospace';
-            ctx.fillText(Ecell.toFixed(2), midX, 68);
+            ctx.fillText(nonstandardPotential.toFixed(2), midX, 68);
         } else {
             // Battery
             ctx.fillStyle = '#FFFFFF';
@@ -335,7 +343,7 @@
         }
 
         // ─── Electron Flow ───
-        electrons.forEach(e => {
+        if (forwardFlow) electrons.forEach(e => {
             e.t += e.speed;
             if (e.t > 1) e.t -= 1;
 
@@ -400,10 +408,10 @@
         ctx.textAlign = 'center';
 
         // Anode label
-        ctx.fillText('Anode (−)', anodeRodX, beakerY - 45);
+        ctx.fillText(cellType === 'galvanic' ? 'Anode (−)' : 'Anode (+)', anodeRodX, beakerY - 45);
         ctx.fillStyle = anode.color;
         ctx.font = '600 14px Inter, sans-serif';
-        ctx.fillText(anode.metal, anodeRodX, beakerY - 68);
+        ctx.fillText(anode.metal === 'H₂' ? 'Pt | H₂(g)' : anode.metal, anodeRodX, beakerY - 68);
         ctx.fillStyle = '#6E6E73';
         ctx.font = '400 12px Inter, sans-serif';
         ctx.fillText('Oxidation', anodeRodX, beakerY + beakerH + 20);
@@ -411,10 +419,10 @@
         // Cathode label
         ctx.fillStyle = '#1D1D1F';
         ctx.font = '700 16px "Inter Tight", Inter, sans-serif';
-        ctx.fillText('Cathode (+)', cathodeRodX, beakerY - 45);
+        ctx.fillText(cellType === 'galvanic' ? 'Cathode (+)' : 'Cathode (−)', cathodeRodX, beakerY - 45);
         ctx.fillStyle = cathode.color;
         ctx.font = '600 14px Inter, sans-serif';
-        ctx.fillText(cathode.metal, cathodeRodX, beakerY - 68);
+        ctx.fillText(cathode.metal === 'H₂' ? 'H₂(g) | Pt' : cathode.metal, cathodeRodX, beakerY - 68);
         ctx.fillStyle = '#6E6E73';
         ctx.font = '400 12px Inter, sans-serif';
         ctx.fillText('Reduction', cathodeRodX, beakerY + beakerH + 20);
@@ -422,7 +430,7 @@
         // Electron flow arrow
         ctx.fillStyle = '#E8A400';
         ctx.font = '500 13px Inter, sans-serif';
-        ctx.fillText('e⁻ →', midX, 45);
+        if (forwardFlow) ctx.fillText('e⁻ →', midX, 45);
 
         // Solution labels
         ctx.fillStyle = anode.color + 'aa';

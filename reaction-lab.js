@@ -380,12 +380,12 @@
         const section = document.getElementById('thermo-section');
         section.style.display = 'block';
 
-        const dH = preset.deltaH;           // kcal/mol
-        const dS = preset.deltaS || 0;      // cal/mol·K
+        const dH = preset.deltaH;           // kcal per mol of reaction as written
+        const dS = preset.deltaS / 1000;    // kcal/(mol·K)
         const Ea = preset.activationEnergy || 50;  // kcal/mol
 
-        // ΔG = ΔH - TΔS  (convert ΔS from cal to kcal: /1000)
-        const dG = dH - T * (dS / 1000);
+        // Estimate ΔG° with temperature-independent ΔH° and ΔS°.
+        const dG = dH - T * dS;
 
         // Keq = exp(-ΔG / RT)  where R = 1.987 cal/mol·K = 0.001987 kcal/mol·K
         const R = 0.001987; // kcal/(mol·K)
@@ -399,7 +399,7 @@
         };
 
         setThermo('thermo-dh', dH.toFixed(1), dH < 0 ? 'exo' : 'endo');
-        setThermo('thermo-ds', dS.toFixed(1), dS > 0 ? 'endo' : 'exo');
+        setThermo('thermo-ds', dS.toFixed(4), dS > 0 ? 'endo' : 'exo');
         setThermo('thermo-dg', dG.toFixed(1), dG < 0 ? 'exo' : 'endo');
 
         // Format Keq nicely
@@ -416,22 +416,22 @@
         // Spontaneity
         const spontEl = document.getElementById('thermo-spont');
         const spontVal = spontEl.querySelector('.thermo-value');
-        if (Math.abs(dG) < 0.5) {
-            spontVal.textContent = 'At Equilibrium';
+        if (Math.abs(dG / (R * T)) < 0.1) {
+            spontVal.textContent = 'K near 1';
             spontVal.className = 'thermo-value equilibrium';
         } else if (dG < 0) {
-            spontVal.textContent = 'Yes';
+            spontVal.textContent = 'Products favored';
             spontVal.className = 'thermo-value spontaneous';
         } else {
-            spontVal.textContent = 'No';
+            spontVal.textContent = 'Reactants favored';
             spontVal.className = 'thermo-value non-spontaneous';
         }
 
         // Draw energy diagram
-        drawEnergyDiagram(dH, Ea, dG);
+        drawEnergyDiagram(dH, Ea);
     }
 
-    function drawEnergyDiagram(dH, Ea, dG) {
+    function drawEnergyDiagram(dH, Ea) {
         const cv = document.getElementById('energy-diagram');
         const ctx = cv.getContext('2d');
         const w = cv.width, h = cv.height;
@@ -619,7 +619,7 @@
         });
 
         const deltaH = totalBroken - totalFormed;  // + = endothermic, - = exothermic
-        const presetDH = preset.deltaH || -deltaH;
+        const presetDH = preset.deltaH ?? deltaH;
 
         // Phase timing
         const P1 = 600, P2 = 900, P3 = 600, P4 = 800;
@@ -867,7 +867,7 @@
         document.getElementById('eq-name').textContent = preset.name + ' — ' + preset.type;
 
         const dhEl = document.getElementById('eq-dh');
-        dhEl.textContent = `ΔH = ${preset.deltaH} kcal/mol`;
+        dhEl.textContent = `ΔH° = ${preset.deltaH} kcal/mol`;
         dhEl.className = 'equation-dh ' + (preset.deltaH < 0 ? 'exo' : 'endo');
 
         document.getElementById('eq-geometry').textContent = preset.geometry || '';

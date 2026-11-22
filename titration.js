@@ -13,9 +13,9 @@
     };
 
     const INDICATORS = {
-        'phenolphthalein': { low: 8.2, high: 10.0, colorBelow: 'rgba(29,29,31,0.05)', colorAbove: 'rgba(255,20,147,0.5)' },
-        'methyl-orange': { low: 3.1, high: 4.4, colorBelow: 'rgba(255,50,50,0.5)', colorAbove: 'rgba(255,200,0,0.5)' },
-        'bromothymol': { low: 6.0, high: 7.6, colorBelow: 'rgba(255,200,0,0.5)', colorAbove: 'rgba(0,100,255,0.5)' },
+        'phenolphthalein': { low: 8.2, high: 10.0, colorBelow: 'rgba(29,29,31,0.05)', colorAbove: 'rgba(255,20,147,0.5)', transition: 'rgba(255,130,195,0.4)' },
+        'methyl-orange': { low: 3.1, high: 4.4, colorBelow: 'rgba(255,50,50,0.5)', colorAbove: 'rgba(255,200,0,0.5)', transition: 'rgba(255,125,20,0.5)' },
+        'bromothymol': { low: 6.0, high: 7.6, colorBelow: 'rgba(255,200,0,0.5)', colorAbove: 'rgba(0,100,255,0.5)', transition: 'rgba(45,170,85,0.5)' },
         'universal': { low: 0, high: 14, colorBelow: '', colorAbove: '' }
     };
 
@@ -31,7 +31,16 @@
     const tiConcSlider = document.getElementById('titrant-conc');
     const indSel = document.getElementById('indicator-select');
 
-    [anSel, tiSel, anConcSlider, anVolSlider, tiConcSlider, indSel].forEach(el => el.addEventListener('input', reset));
+    const titrantOptions = Array.from(tiSel.options);
+    function updateTitrants() {
+        const acidAnalyte = getAnalyte().type.endsWith('acid');
+        tiSel.replaceChildren(...titrantOptions.filter(option =>
+            SPECIES[option.value].type.endsWith(acidAnalyte ? 'base' : 'acid')));
+        reset();
+    }
+    anSel.addEventListener('input', updateTitrants);
+    [tiSel, anConcSlider, anVolSlider, tiConcSlider].forEach(el => el.addEventListener('input', reset));
+    indSel.addEventListener('input', drawFlask);
     document.getElementById('btn-reset').addEventListener('click', reset);
     document.getElementById('btn-add-drop').addEventListener('click', () => addTitrant(0.05));
     document.getElementById('btn-add-01').addEventListener('click', () => addTitrant(0.1));
@@ -45,7 +54,7 @@
     function getCt() { return Math.pow(10, parseFloat(tiConcSlider.value)); }
 
     function reset() {
-        volAdded = 0; dataPoints = [];
+        volAdded = 0; dataPoints = [{ v: 0, ph: calcPH(0) }];
         document.getElementById('analyte-conc-val').textContent = getCa().toFixed(3) + ' M';
         document.getElementById('analyte-vol-val').textContent = getVa() + ' mL';
         document.getElementById('titrant-conc-val').textContent = getCt().toFixed(3) + ' M';
@@ -54,67 +63,44 @@
 
     // ─── pH Calculation ───
     function calcPH(vt) {
-        const Ca = getCa(), Va = getVa(), Ct = getCt();
-        const molesA = Ca * Va / 1000;
-        const molesT = Ct * vt / 1000;
-        const totalV = (Va + vt) / 1000;
         const analyte = getAnalyte(), titrant = getTitrant();
-        const isAcidBase = analyte.type.includes('acid') && titrant.type.includes('base');
-
-        if (isAcidBase) {
-            // Titrating acid with base
-            if (analyte.type === 'strong-acid') {
-                if (molesT < molesA) { const excess = (molesA - molesT) / totalV; return -Math.log10(excess); }
-                if (Math.abs(molesT - molesA) < 1e-10) return 7;
-                const excess = (molesT - molesA) / totalV; return 14 + Math.log10(excess);
-            } else {
-                // Weak acid + strong base
-                const Ka = analyte.Ka;
-                if (molesT < molesA * 0.001) { const H = Math.sqrt(Ka * Ca); return -Math.log10(H); }
-                if (molesT < molesA) {
-                    const ratio = (molesA - molesT) / molesT;
-                    return analyte.pKa + Math.log10(1 / ratio); // Henderson-Hasselbalch
-                }
-                if (Math.abs(molesT - molesA) < 1e-10) {
-                    const Cb = molesA / totalV;
-                    const Kb = 1e-14 / Ka;
-                    const OH = Math.sqrt(Kb * Cb);
-                    return 14 + Math.log10(OH);
-                }
-                const excess = (molesT - molesA) / totalV;
-                return 14 + Math.log10(excess);
-            }
-        } else {
-            // Titrating base with acid
-            if (analyte.type === 'strong-base') {
-                if (molesT < molesA) { const excess = (molesA - molesT) / totalV; return 14 + Math.log10(excess); }
-                if (Math.abs(molesT - molesA) < 1e-10) return 7;
-                const excess = (molesT - molesA) / totalV; return -Math.log10(excess);
-            } else {
-                // Weak base + strong acid
-                const Kb = analyte.Kb;
-                if (molesT < molesA * 0.001) { const OH = Math.sqrt(Kb * getCa()); return 14 + Math.log10(OH); }
-                if (molesT < molesA) {
-                    const ratio = molesT / (molesA - molesT);
-                    return 14 - analyte.pKb - Math.log10(ratio);
-                }
-                if (Math.abs(molesT - molesA) < 1e-10) {
-                    const Ca2 = molesA / totalV;
-                    const Ka = 1e-14 / Kb;
-                    const H = Math.sqrt(Ka * Ca2);
-                    return -Math.log10(H);
-                }
-                const excess = (molesT - molesA) / totalV; return -Math.log10(excess);
-            }
+        const acidAnalyte = analyte.type.endsWith('acid');
+        if (!titrant || !titrant.type.endsWith(acidAnalyte ? 'base' : 'acid')) {
+            throw new Error('Titration requires an acid and a base');
         }
+        const volume = getVa() + vt;
+        const totalAnalyte = getCa() * getVa() / volume;
+        const counterion = getCt() * vt / volume;
+        const weak = analyte.type.startsWith('weak');
+        const equilibriumConstant = acidAnalyte ? analyte.Ka : analyte.Kb;
+        const kw = 1e-14; // Ideal solution at 25 °C.
+
+        // Solve charge balance in log concentration. For a base analyte, the
+        // same equation solves for hydroxide instead of hydronium.
+        let low = -16, high = 1;
+        for (let i = 0; i < 52; i++) {
+            const mid = (low + high) / 2;
+            const freeIon = 10 ** mid;
+            const analyteIon = weak
+                ? totalAnalyte * equilibriumConstant / (equilibriumConstant + freeIon)
+                : totalAnalyte;
+            if (freeIon + counterion > kw / freeIon + analyteIon) high = mid;
+            else low = mid;
+        }
+        const pIon = -(low + high) / 2;
+        return acidAnalyte ? pIon : 14 - pIon;
+    }
+
+    function plotLimit() {
+        return Math.max(10, Math.ceil(1.5 * getCa() * getVa() / getCt() / 5) * 5);
     }
 
     function addTitrant(vol) {
-        const maxVol = getVa() * 3;
-        for (let v = 0; v < vol; v += 0.05) {
-            volAdded = Math.min(volAdded + 0.05, maxVol);
-            const ph = Math.max(0, Math.min(14, calcPH(volAdded)));
-            dataPoints.push({ v: volAdded, ph });
+        const maxVol = plotLimit();
+        const steps = Math.round(vol / 0.05);
+        for (let i = 0; i < steps && volAdded < maxVol; i++) {
+            volAdded = Math.min(Math.round(volAdded * 100 + 5) / 100, maxVol);
+            dataPoints.push({ v: volAdded, ph: calcPH(volAdded) });
         }
         updatePH(); drawFlask(); drawCurve();
     }
@@ -122,7 +108,7 @@
     function updatePH() {
         const ph = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1].ph : calcPH(0);
         document.getElementById('ph-val').textContent = ph.toFixed(2);
-        document.getElementById('vol-added').textContent = volAdded.toFixed(1) + ' mL';
+        document.getElementById('vol-added').textContent = volAdded.toFixed(2) + ' mL';
         // pH needle
         const needle = document.getElementById('ph-needle');
         needle.style.left = (ph / 14 * 100) + '%';
@@ -212,7 +198,7 @@
         const info = INDICATORS[ind];
         if (ph < info.low) return info.colorBelow;
         if (ph > info.high) return info.colorAbove;
-        return 'rgba(200,180,150,0.3)';
+        return info.transition;
     }
 
     // ═══════════════════════════════
@@ -225,7 +211,8 @@
 
         const pad = { l: 45, r: 15, t: 20, b: 35 };
         const gw = w - pad.l - pad.r, gh = h - pad.t - pad.b;
-        const maxV = getVa() * 2.5;
+        const maxV = plotLimit();
+        const tick = Math.max(5, Math.ceil(maxV / 50) * 5);
 
         // Grid
         pctx.strokeStyle = 'rgba(29,29,31,0.06)'; pctx.lineWidth = 1;
@@ -235,10 +222,10 @@
             pctx.fillStyle = '#6E6E73'; pctx.font = '400 12px Inter, sans-serif'; pctx.textAlign = 'right';
             pctx.fillText(p, pad.l - 5, y + 3);
         }
-        for (let v = 0; v <= maxV; v += 5) {
+        for (let v = 0; v <= maxV; v += tick) {
             const x = pad.l + (v / maxV) * gw;
             pctx.beginPath(); pctx.moveTo(x, pad.t); pctx.lineTo(x, h - pad.b); pctx.stroke();
-            if (v % 10 === 0) { pctx.fillStyle = '#6E6E73'; pctx.font = '400 12px Inter, sans-serif'; pctx.textAlign = 'center'; pctx.fillText(v, x, h - pad.b + 12); }
+            { pctx.fillStyle = '#6E6E73'; pctx.font = '400 12px Inter, sans-serif'; pctx.textAlign = 'center'; pctx.fillText(v, x, h - pad.b + 12); }
         }
 
         // Axes
@@ -284,10 +271,7 @@
     }
 
     // ─── Init ───
-    reset();
-    const initPH = calcPH(0);
-    dataPoints.push({ v: 0, ph: initPH });
-    updatePH(); drawFlask(); drawCurve();
+    updateTitrants();
 })();
 
     // ─── Explain Mode Hooks ───

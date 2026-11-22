@@ -10,14 +10,14 @@ An interactive 3D visualization of atomic orbitals built with **Three.js**, show
 
 ## ✨ Features
 
-- **Accurate Wavefunctions** — Hydrogen-like radial probability distributions with proper Laguerre polynomials
+- **Hydrogen-like orbitals** — Stationary probability samples with an optional enhanced-contrast view
 - **Heatmap Coloring** — Probability density mapped to a purple → magenta → orange → white gradient
 - **All Orbital Types** — s, p, d, and f orbitals with correct angular distributions
 - **Dense Point Clouds** — 5,000 particles per electron create a continuous-looking probability field
-- **Crisp Nodal Regions** — Angular rejection sampling ensures clean nodal planes and radial nodes
+- **Nodal Regions** — Samples show low-probability regions and nodes; enhanced contrast exaggerates the gaps
 - **Interactive Controls** — Select any element (H–Og), highlight individual subshells, adjust density
 - **Individual Orbital View** — Inspect each orbital (px, py, pz, dxy, etc.) separately
-- **Smooth Animations** — Particles gently oscillate to represent quantum uncertainty
+- **Model scope** — Hydrogen-like shapes illustrate multi-electron atoms without modeling electron shielding
 
 ## 🎮 Controls
 
@@ -34,8 +34,8 @@ An interactive 3D visualization of atomic orbitals built with **Three.js**, show
 |---|---|---|
 | **s** | Spherical | Radial only |
 | **p** | Dumbbell (2 lobes) | 1 nodal plane |
-| **d** | Cloverleaf (4 lobes) / Donut | 2 nodal planes |
-| **f** | Multi-lobed (6-8 lobes) | 3 nodal planes |
+| **d** | Cloverleaf or lobes with a torus | 2 angular nodes, including cones for d_z² |
+| **f** | Multi-lobed | 3 angular nodes, which can be planes or cones |
 
 ## 🚀 Run Locally
 
@@ -50,6 +50,10 @@ python3 -m http.server 8080
 # Open in browser
 open http://localhost:8080
 ```
+
+## Chemistry regression checks
+
+Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium installed. Set `CHEMVERSE_TEST_WEBGL=1` to include the 3D checks, which need network access to the Three.js CDN.
 
 ## 🛠️ Tech Stack
 

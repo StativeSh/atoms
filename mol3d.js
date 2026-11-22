@@ -66,7 +66,7 @@ function getEN(z) {
 
 const PRESET_MOLECULES = [
     {
-        name: 'Water', formula: 'H₂O', geometry: 'Bent', angle: 104.5, hybridization: 'sp³',
+        name: 'Water', formula: 'H₂O', geometry: 'Bent', hybridization: 'sp³',
         atoms: [
             { z: 8, pos: [0, 0, 0] },
             { z: 1, pos: [0.757, 0.586, 0] },
@@ -76,7 +76,7 @@ const PRESET_MOLECULES = [
         lonePairs: [[0, 2]]  // atom index, count
     },
     {
-        name: 'Ammonia', formula: 'NH₃', geometry: 'Trigonal Pyramidal', angle: 107.3, hybridization: 'sp³',
+        name: 'Ammonia', formula: 'NH₃', geometry: 'Trigonal Pyramidal', hybridization: 'sp³',
         atoms: [
             { z: 7, pos: [0, 0, 0] },
             { z: 1, pos: [0.941, -0.326, 0] },
@@ -87,7 +87,7 @@ const PRESET_MOLECULES = [
         lonePairs: [[0, 1]]
     },
     {
-        name: 'Methane', formula: 'CH₄', geometry: 'Tetrahedral', angle: 109.5, hybridization: 'sp³',
+        name: 'Methane', formula: 'CH₄', geometry: 'Tetrahedral', hybridization: 'sp³',
         atoms: [
             { z: 6, pos: [0, 0, 0] },
             { z: 1, pos: [0.628, 0.628, 0.628] },
@@ -99,7 +99,7 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Carbon Dioxide', formula: 'CO₂', geometry: 'Linear', angle: 180, hybridization: 'sp',
+        name: 'Carbon Dioxide', formula: 'CO₂', geometry: 'Linear', hybridization: 'sp',
         atoms: [
             { z: 8, pos: [-1.16, 0, 0] },
             { z: 6, pos: [0, 0, 0] },
@@ -109,7 +109,7 @@ const PRESET_MOLECULES = [
         lonePairs: [[0, 2], [2, 2]]
     },
     {
-        name: 'Ethylene', formula: 'C₂H₄', geometry: 'Trigonal Planar', angle: 120, hybridization: 'sp²',
+        name: 'Ethylene', formula: 'C₂H₄', geometry: 'Trigonal Planar', hybridization: 'sp²',
         atoms: [
             { z: 6, pos: [-0.667, 0, 0] },
             { z: 6, pos: [0.667, 0, 0] },
@@ -122,7 +122,7 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Acetylene', formula: 'C₂H₂', geometry: 'Linear', angle: 180, hybridization: 'sp',
+        name: 'Acetylene', formula: 'C₂H₂', geometry: 'Linear', hybridization: 'sp',
         atoms: [
             { z: 1, pos: [-1.66, 0, 0] },
             { z: 6, pos: [-0.6, 0, 0] },
@@ -133,7 +133,7 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Hydrogen Fluoride', formula: 'HF', geometry: 'Linear', angle: 180, hybridization: 'sp³',
+        name: 'Hydrogen Fluoride', formula: 'HF', geometry: 'Diatomic', hybridization: '—',
         atoms: [
             { z: 1, pos: [-0.46, 0, 0] },
             { z: 9, pos: [0.46, 0, 0] },
@@ -142,7 +142,7 @@ const PRESET_MOLECULES = [
         lonePairs: [[1, 3]]
     },
     {
-        name: 'Sodium Chloride', formula: 'NaCl', geometry: 'Linear (ion pair)', angle: 180, hybridization: 'ionic',
+        name: 'Sodium Chloride', formula: 'NaCl', geometry: 'Diatomic ion pair', hybridization: 'ionic',
         atoms: [
             { z: 11, pos: [-1.18, 0, 0] },
             { z: 17, pos: [1.18, 0, 0] },
@@ -152,7 +152,7 @@ const PRESET_MOLECULES = [
         lonePairs: [[1, 3]]
     },
     {
-        name: 'Benzene', formula: 'C₆H₆', geometry: 'Planar Hexagonal', angle: 120, hybridization: 'sp²',
+        name: 'Benzene', formula: 'C₆H₆', geometry: 'Planar Hexagonal', hybridization: 'sp²',
         atoms: [
             { z: 6, pos: [1.4, 0, 0] },
             { z: 6, pos: [0.7, 1.212, 0] },
@@ -172,7 +172,7 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Phosphorus Pentachloride', formula: 'PCl₅', geometry: 'Trigonal Bipyramidal', angle: '90/120', hybridization: 'sp³d',
+        name: 'Phosphorus Pentachloride', formula: 'PCl₅', geometry: 'Trigonal Bipyramidal', hybridization: 'VSEPR AX₅',
         atoms: [
             { z: 15, pos: [0, 0, 0] },
             { z: 17, pos: [0, 2.04, 0] },
@@ -185,7 +185,7 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Sulfur Hexafluoride', formula: 'SF₆', geometry: 'Octahedral', angle: 90, hybridization: 'sp³d²',
+        name: 'Sulfur Hexafluoride', formula: 'SF₆', geometry: 'Octahedral', hybridization: 'VSEPR AX₆',
         atoms: [
             { z: 16, pos: [0, 0, 0] },
             { z: 9, pos: [1.56, 0, 0] },
@@ -199,11 +199,11 @@ const PRESET_MOLECULES = [
         lonePairs: []
     },
     {
-        name: 'Ozone', formula: 'O₃', geometry: 'Bent', angle: 116.8, hybridization: 'sp²',
+        name: 'Ozone', formula: 'O₃', geometry: 'Bent', hybridization: 'sp²',
         atoms: [
-            { z: 8, pos: [-1.06, 0.49, 0] },
+            { z: 8, pos: [-1.09, 0.67, 0] },
             { z: 8, pos: [0, 0, 0] },
-            { z: 8, pos: [1.06, 0.49, 0] },
+            { z: 8, pos: [1.09, 0.67, 0] },
         ],
         bonds: [[0, 1, 1.5], [1, 2, 1.5]],
         lonePairs: [[0, 2], [1, 1], [2, 2]]
@@ -537,7 +537,30 @@ function buildMolecule(mol) {
 // INFO PANEL
 // ═══════════════════════════════════════════════════════════════
 
+function bondAngles(mol) {
+    const neighbors = mol.atoms.map(() => []);
+    for (const [a, b] of mol.bonds) {
+        neighbors[a].push(b);
+        neighbors[b].push(a);
+    }
+    const angles = [];
+    neighbors.forEach((adjacent, i) => {
+        const center = new THREE.Vector3(...mol.atoms[i].pos);
+        const directions = adjacent.map(index => new THREE.Vector3(...mol.atoms[index].pos).sub(center));
+        directions.forEach((direction, j) => {
+            for (const other of directions.slice(j + 1)) {
+                const angle = THREE.MathUtils.radToDeg(direction.angleTo(other));
+                if (!angles.some(known => Math.abs(known - angle) < 0.25)) angles.push(angle);
+            }
+        });
+    });
+    return angles.sort((a, b) => a - b)
+        .map(angle => `${Number(angle.toFixed(1))}°`).join(', ') || '—';
+}
+
 function updateInfoPanel(mol) {
+    const angleText = bondAngles(mol);
+    const bondingLabel = mol.hybridization.startsWith('VSEPR') ? 'Bonding model' : 'Hybridization';
     document.getElementById('info-name').textContent = mol.name;
     document.getElementById('info-formula').textContent = mol.formula;
 
@@ -560,10 +583,10 @@ function updateInfoPanel(mol) {
         </div>
         <div class="info-item">
             <div class="info-item-label">Bond Angle</div>
-            <div class="info-item-value">${mol.angle}°</div>
+            <div class="info-item-value">${angleText}</div>
         </div>
         <div class="info-item">
-            <div class="info-item-label">Hybridization</div>
+            <div class="info-item-label">${bondingLabel}</div>
             <div class="info-item-value">${mol.hybridization}</div>
         </div>
         <div class="info-item">
@@ -619,8 +642,8 @@ function updateInfoPanel(mol) {
     geoSection.style.display = 'block';
     geoInfo.innerHTML = `
         <div class="geom-row"><span class="geom-label">Shape</span><span class="geom-value">${mol.geometry}</span></div>
-        <div class="geom-row"><span class="geom-label">Bond Angle</span><span class="geom-value">${mol.angle}°</span></div>
-        <div class="geom-row"><span class="geom-label">Hybridization</span><span class="geom-value">${mol.hybridization}</span></div>
+        <div class="geom-row"><span class="geom-label">Bond Angle</span><span class="geom-value">${angleText}</span></div>
+        <div class="geom-row"><span class="geom-label">${bondingLabel}</span><span class="geom-value">${mol.hybridization}</span></div>
         <div class="geom-row"><span class="geom-label">Lone Pairs</span><span class="geom-value">${(mol.lonePairs || []).reduce((s, lp) => s + lp[1], 0)}</span></div>
         <div class="geom-row"><span class="geom-label">Steric Number</span><span class="geom-value">${mol.bonds.filter(b => b[0] === 0 || b[1] === 0).length + (mol.lonePairs || []).filter(lp => lp[0] === 0).reduce((s, lp) => s + lp[1], 0)}</span></div>
     `;

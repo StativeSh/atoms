@@ -47,6 +47,21 @@ const AUFBAU_ORDER = [
     maxElectrons: 2 * (2 * s.l + 1),  // 2(2l+1)
 }));
 
+// Ground-state departures from the simple filling order, for neutral atoms.
+const CONFIGURATION_EXCEPTIONS = {
+    24: { '4s': 1, '3d': 5 }, 29: { '4s': 1, '3d': 10 },
+    41: { '5s': 1, '4d': 4 }, 42: { '5s': 1, '4d': 5 },
+    44: { '5s': 1, '4d': 7 }, 45: { '5s': 1, '4d': 8 },
+    46: { '5s': 0, '4d': 10 }, 47: { '5s': 1, '4d': 10 },
+    57: { '4f': 0, '5d': 1 }, 58: { '4f': 1, '5d': 1 },
+    64: { '4f': 7, '5d': 1 }, 78: { '6s': 1, '5d': 9 },
+    79: { '6s': 1, '5d': 10 }, 89: { '5f': 0, '6d': 1 },
+    90: { '5f': 0, '6d': 2 }, 91: { '5f': 2, '6d': 1 },
+    92: { '5f': 3, '6d': 1 }, 93: { '5f': 4, '6d': 1 },
+    96: { '5f': 7, '6d': 1 }, 103: { '6d': 0, '7p': 1 },
+    110: { '7s': 1, '6d': 9 }, 111: { '7s': 1, '6d': 10 },
+};
+
 /**
  * Compute the electron configuration for a given atomic number Z.
  * Returns array of { n, l, label, maxElectrons, electrons }
@@ -55,9 +70,8 @@ function getElectronConfiguration(Z) {
     let remaining = Z;
     const config = [];
     for (const sub of AUFBAU_ORDER) {
-        if (remaining <= 0) break;
-        const e = Math.min(remaining, sub.maxElectrons);
-        config.push({ ...sub, electrons: e });
+        const e = CONFIGURATION_EXCEPTIONS[Z]?.[sub.label] ?? Math.min(remaining, sub.maxElectrons);
+        if (e > 0) config.push({ ...sub, electrons: e });
         remaining -= e;
     }
     return config;
@@ -126,10 +140,9 @@ const state = {
     nucleusScale: 1.0,
     showLabels: true,
     glowEffects: true,
-    showIndividualOrbitals: true,
     highlightSubshell: 'all',  // 'all' or e.g. '2p'
     colorScheme: 'quantum',
-    animationSpeed: 1.0,
+    stylizedOrbitals: false,
 };
 
 // ─── Three.js Setup ──────────────────────────────────────────────
@@ -148,7 +161,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 3;
-controls.maxDistance = 60;
+controls.maxDistance = 220;
 controls.enablePan = true;
 
 // ─── Lighting ────────────────────────────────────────────────────
@@ -185,7 +198,6 @@ const atomGroup = new THREE.Group();
 scene.add(atomGroup);
 
 let nucleusGroup = null;
-let orbitalClouds = [];   // { points, subshellLabel, basePositions }
 let labelSprites = [];
 
 // ─── Circular Dot Sprite Texture ─────────────────────────────────
@@ -239,7 +251,7 @@ function densityToHeatmap(t) {
 
 /** Radial scale factor — target visual radius in scene units for the peak lobe */
 function radialScale(n) {
-    return 2.5 + (n - 1) * 2.0;
+    return 1.5 * n * n;
 }
 
 /**
@@ -261,56 +273,50 @@ function laguerreL(p, k, x) {
 }
 
 /**
- * Hydrogen-like radial probability density: r² |R_nl(r)|²
+ * Hydrogen-like radial contribution to spatial probability: |R_nl(r)|²
  * Includes realistic nodes from the associated Laguerre polynomial.
  * @param {number} n - principal quantum number
  * @param {number} l - angular momentum quantum number
  * @param {number} rho - scaled radius (2r / na₀) 
  * @returns {number} unnormalized probability density
  */
-function radialProbability(n, l, rho) {
+function radialDensity(n, l, rho) {
     const lagP = n - l - 1;  // order of Laguerre polynomial = number of radial nodes
     const lagK = 2 * l + 1;
     const L = laguerreL(lagP, lagK, rho);
     // R_nl ∝ rho^l * L * exp(-rho/2)
     const Rnl = Math.pow(rho, l) * L * Math.exp(-rho / 2);
-    // Probability ∝ r² |R|² ∝ rho² |R|² (since r = rho * na₀/2)
-    return rho * rho * Rnl * Rnl;
+    return Rnl * Rnl;
 }
 
 /**
  * Sample a radial distance from the hydrogen-like radial distribution.
  * Uses rejection sampling with radial nodes properly included.
  */
+const radialEnvelopes = new Map();
+
 function sampleRadius(n, l) {
-    const R = radialScale(n);
-    // rhoMax: tight upper bound — cut the tail for compact shapes
-    const rhoMax = 3 * n + 4;
-
-    // Find approximate maximum of the probability for rejection sampling
-    let probMax = 0;
-    for (let i = 0; i <= 200; i++) {
-        const rho = (i / 200) * rhoMax;
-        const p = radialProbability(n, l, rho);
-        if (p > probMax) probMax = p;
+    const rhoMax = 4 * n + 40;
+    const key = `${n}:${l}`;
+    if (!radialEnvelopes.has(key)) {
+        let peak = 0, densityPeak = 0;
+        for (let i = 0; i <= 400; i++) {
+            const rho = i * rhoMax / 400;
+            const density = radialDensity(n, l, rho);
+            peak = Math.max(peak, rho * rho * density);
+            densityPeak = Math.max(densityPeak, density);
+        }
+        radialEnvelopes.set(key, { probability: peak * 1.05, density: densityPeak });
     }
-    probMax *= 1.05; // safety margin
+    const envelope = radialEnvelopes.get(key);
 
-    // Rejection sampling — return both radius and density
-    let rho;
-    for (let attempt = 0; attempt < 500; attempt++) {
-        rho = Math.random() * rhoMax;
-        const prob = radialProbability(n, l, rho);
-        if (Math.random() * probMax < prob) {
-            // Convert rho to scene units
-            const r_scene = rho * R / (2 * n);
-            // Return normalized radial density (0–1)
-            const radialDensity = prob / probMax;
-            return { r: r_scene, radialDensity };
+    while (true) {
+        const rho = Math.random() * rhoMax;
+        const density = radialDensity(n, l, rho);
+        if (Math.random() * envelope.probability < rho * rho * density) {
+            return { r: rho * n * 0.5, radialDensity: Math.min(1, density / envelope.density) };
         }
     }
-    // Fallback
-    return { r: R * 0.5, radialDensity: 0.3 };
 }
 
 /**
@@ -348,8 +354,7 @@ function samplePOrbital(n, ml) {
     // Angular rejection sampling — very strong rejection for crisp dumbbell shape
     let x, y, z;
     let angularVal = 0;
-    let accepted = false;
-    for (let i = 0; i < 500; i++) {
+    while (true) {
         const theta = Math.random() * 2 * Math.PI;
         const cosP = 2 * Math.random() - 1;
         const sinP = Math.sqrt(1 - cosP * cosP);
@@ -365,21 +370,9 @@ function samplePOrbital(n, ml) {
             angularVal = z * z;
         }
         // Power 3.5 for very wide, clean nodal gap
-        const angularProb = Math.pow(angularVal, 3.5);
-        if (Math.random() < angularProb) { accepted = true; break; }
+        const angularProb = state.stylizedOrbitals ? angularVal ** 3.5 : angularVal;
+        if (Math.random() < angularProb) break;
     }
-    // Fallback: force direction along the lobe axis to avoid nodal leakage
-    if (!accepted) {
-        const sign = Math.random() < 0.5 ? 1 : -1;
-        const spread = 0.15; // small random spread around lobe axis
-        if (ml === 0) { x = (Math.random() - 0.5) * spread; y = sign; z = (Math.random() - 0.5) * spread; }
-        else if (ml === 1) { x = sign; y = (Math.random() - 0.5) * spread; z = (Math.random() - 0.5) * spread; }
-        else { x = (Math.random() - 0.5) * spread; y = (Math.random() - 0.5) * spread; z = sign; }
-        const len = Math.sqrt(x * x + y * y + z * z);
-        x /= len; y /= len; z /= len;
-        angularVal = 0.9; // high density since we're on the lobe
-    }
-
     return {
         pos: new THREE.Vector3(x * r, y * r, z * r),
         density: radialDensity * angularVal
@@ -396,8 +389,7 @@ function sampleDOrbital(n, ml) {
 
     let x, y, z;
     let angularVal = 0;
-    let accepted = false;
-    for (let i = 0; i < 500; i++) {
+    while (true) {
         const phi = Math.random() * 2 * Math.PI;
         const cosT = 2 * Math.random() - 1;
         const sinT = Math.sqrt(1 - cosT * cosT);
@@ -436,17 +428,9 @@ function sampleDOrbital(n, ml) {
                 angularVal = 1;
         }
         // Raise to power 2.5 for crisp cloverleaf/donut shapes
-        const angularProb = Math.min(Math.pow(angularVal, 2.5), 1);
-        if (Math.random() < angularProb) { accepted = true; break; }
+        const angularProb = state.stylizedOrbitals ? angularVal ** 2.5 : angularVal;
+        if (Math.random() < angularProb) break;
     }
-    // Fallback: place particle at a peak-density direction
-    if (!accepted) {
-        const sign = Math.random() < 0.5 ? 1 : -1;
-        if (ml === 0) { x = 0; y = sign; z = 0; }
-        else { x = sign * 0.707; y = 0; z = sign * 0.707; }
-        angularVal = 0.8;
-    }
-
     return {
         pos: new THREE.Vector3(x * r, y * r, z * r),
         density: radialDensity * angularVal
@@ -463,8 +447,7 @@ function sampleFOrbital(n, ml) {
 
     let x, y, z;
     let angularVal = 0;
-    let accepted = false;
-    for (let i = 0; i < 500; i++) {
+    while (true) {
         const phi = Math.random() * 2 * Math.PI;
         const cosT = 2 * Math.random() - 1;
         const sinT = Math.sqrt(1 - cosT * cosT);
@@ -514,16 +497,9 @@ function sampleFOrbital(n, ml) {
                 angularVal = 0.5;
         }
         // Raise to power 2.0 for crisp multi-lobed shapes
-        const angularProb = Math.min(Math.pow(angularVal, 2.0), 1);
-        if (Math.random() < angularProb) { accepted = true; break; }
+        const angularProb = state.stylizedOrbitals ? angularVal ** 2.0 : angularVal;
+        if (Math.random() < angularProb) break;
     }
-    // Fallback: place along Y axis (common lobe direction for f-orbitals)
-    if (!accepted) {
-        const sign = Math.random() < 0.5 ? 1 : -1;
-        x = 0; y = sign; z = 0;
-        angularVal = 0.7;
-    }
-
     return {
         pos: new THREE.Vector3(x * r, y * r, z * r),
         density: radialDensity * angularVal
@@ -629,7 +605,6 @@ function buildOrbitalCloud(n, l, ml, electronCount, densityMultiplier) {
 
     const posArray = new Float32Array(particleCount * 3);
     const colArray = new Float32Array(particleCount * 3);
-    const basePos = new Float32Array(particleCount * 3);
 
     // Find max density for normalization
     let maxDensity = 0;
@@ -643,9 +618,6 @@ function buildOrbitalCloud(n, l, ml, electronCount, densityMultiplier) {
         posArray[i * 3] = p.x;
         posArray[i * 3 + 1] = p.y;
         posArray[i * 3 + 2] = p.z;
-        basePos[i * 3] = p.x;
-        basePos[i * 3 + 1] = p.y;
-        basePos[i * 3 + 2] = p.z;
 
         // Heatmap coloring based on probability density
         // Apply gamma for more contrast (boosts mid-range visibility)
@@ -678,7 +650,7 @@ function buildOrbitalCloud(n, l, ml, electronCount, densityMultiplier) {
         isOrbitalCloud: true,
     };
 
-    return { points, basePositions: basePos };
+    return points;
 }
 
 /** Create a text sprite label */
@@ -903,7 +875,6 @@ function buildBondCloud(posA, posB, order) {
     const particleCount = Math.round(order * 2000 * state.cloudDensity);
     const posArray = new Float32Array(particleCount * 3);
     const colArray = new Float32Array(particleCount * 3);
-    const basePos = new Float32Array(particleCount * 3);
 
     for (let i = 0; i < particleCount; i++) {
         // Along bond axis: concentrate in the middle 70%
@@ -929,9 +900,6 @@ function buildBondCloud(posA, posB, order) {
             posArray[i * 3 + 1] = py;
             posArray[i * 3 + 2] = pz;
         }
-        basePos[i * 3] = posArray[i * 3];
-        basePos[i * 3 + 1] = posArray[i * 3 + 1];
-        basePos[i * 3 + 2] = posArray[i * 3 + 2];
 
         // Heatmap color — density peaks at center of bond
         const distFromCenter = Math.abs(t) / (length * 0.35);
@@ -959,7 +927,7 @@ function buildBondCloud(posA, posB, order) {
 
     const points = new THREE.Points(geo, mat);
     points.userData = { isBondCloud: true };
-    return { points, basePositions: basePos };
+    return points;
 }
 
 
@@ -974,7 +942,6 @@ function rebuildMolecule() {
         atomGroup.remove(child);
         disposeObject(child);
     }
-    orbitalClouds = [];
     labelSprites = [];
 
     const mol = MOLECULES[state.currentMolecule];
@@ -1024,11 +991,10 @@ function rebuildMolecule() {
                 electronsLeft -= eInThis;
 
                 const densityMult = state.cloudDensity * 0.4;
-                const { points, basePositions } = buildOrbitalCloud(sub.n, sub.l, ml, eInThis, densityMult);
+                const points = buildOrbitalCloud(sub.n, sub.l, ml, eInThis, densityMult);
                 points.position.copy(offset);
                 points.material.opacity = 0.35;
                 atomGroup.add(points);
-                orbitalClouds.push({ points, basePositions, label: sub.label, n: sub.n, l: sub.l, ml });
             }
         });
 
@@ -1053,8 +1019,7 @@ function rebuildMolecule() {
         // Shared electron cloud in overlap
         const result = buildBondCloud(posA, posB, bond.order);
         if (result) {
-            atomGroup.add(result.points);
-            orbitalClouds.push({ points: result.points, basePositions: result.basePositions, label: 'bond', n: 1, l: 0, ml: 0 });
+            atomGroup.add(result);
         }
     });
 
@@ -1086,6 +1051,14 @@ function rebuildMolecule() {
 // ═══════════════════════════════════════════════════════════════
 
 
+function frameAtom() {
+    const outerShell = Math.max(...getElectronConfiguration(state.elementZ).map(sub => sub.n));
+    const distance = Math.max(4, radialScale(outerShell) * 2.5);
+    controls.target.set(0, 0, 0);
+    camera.position.set(14, 10, 14).setLength(distance);
+    controls.update();
+}
+
 function rebuildAtom() {
     // Clear
     while (atomGroup.children.length > 0) {
@@ -1093,7 +1066,6 @@ function rebuildAtom() {
         atomGroup.remove(child);
         disposeObject(child);
     }
-    orbitalClouds = [];
     labelSprites = [];
 
     const element = ELEMENTS[state.elementZ];
@@ -1118,39 +1090,19 @@ function rebuildAtom() {
     // ─ Orbital Clouds ─
     config.forEach(sub => {
         const numOrbitals = 2 * sub.l + 1; // number of mₗ values
-        const electronsPerOrbital = Math.ceil(sub.electrons / numOrbitals);
-        const remaining = sub.electrons;
 
         // Dimmed if not highlighted
         const isHighlighted = state.highlightSubshell === 'all' || state.highlightSubshell === sub.label;
         const densityMult = state.cloudDensity * (isHighlighted ? 1 : 0.15);
 
-        if (state.showIndividualOrbitals) {
-            // Show each mₗ orbital separately
-            let electronsLeft = sub.electrons;
-            for (let ml = -sub.l; ml <= sub.l; ml++) {
-                const eInThis = Math.min(electronsLeft, 2); // max 2 per orbital (Pauli)
-                if (eInThis <= 0) break;
-                electronsLeft -= eInThis;
-
-                const { points, basePositions } = buildOrbitalCloud(sub.n, sub.l, ml, eInThis, densityMult);
-                if (!isHighlighted) points.material.opacity = 0.15;
-                atomGroup.add(points);
-                orbitalClouds.push({ points, basePositions, label: sub.label, n: sub.n, l: sub.l, ml });
-            }
-        } else {
-            // Combined cloud for whole subshell: distribute among mₗ values
-            let electronsLeft = sub.electrons;
-            for (let ml = -sub.l; ml <= sub.l; ml++) {
-                const eInThis = Math.min(electronsLeft, 2);
-                if (eInThis <= 0) break;
-                electronsLeft -= eInThis;
-
-                const { points, basePositions } = buildOrbitalCloud(sub.n, sub.l, ml, eInThis, densityMult);
-                if (!isHighlighted) points.material.opacity = 0.15;
-                atomGroup.add(points);
-                orbitalClouds.push({ points, basePositions, label: sub.label, n: sub.n, l: sub.l, ml });
-            }
+        // Fill each degenerate orbital once before adding a second electron.
+        for (let ml = -sub.l; ml <= sub.l; ml++) {
+            const index = ml + sub.l;
+            const electrons = Number(index < sub.electrons) + Number(index + numOrbitals < sub.electrons);
+            if (!electrons) break;
+            const points = buildOrbitalCloud(sub.n, sub.l, ml, electrons, densityMult);
+            if (!isHighlighted) points.material.opacity = 0.15;
+            atomGroup.add(points);
         }
 
         // Label for this subshell
@@ -1372,29 +1324,6 @@ function animate() {
         nucleusGroup.rotation.x = Math.sin(elapsed * 0.3) * 0.08;
     }
 
-    // Orbital cloud breathing animation (quantum uncertainty visualization)
-    orbitalClouds.forEach(cloud => {
-        const positions = cloud.points.geometry.attributes.position.array;
-        const base = cloud.basePositions;
-        const speed = state.animationSpeed;
-        const phase = elapsed * speed * 0.8 + cloud.n * 1.3 + cloud.l * 0.7;
-
-        // Gentle pulsing — expand and contract
-        const breathe = 1.0 + Math.sin(phase) * 0.04;
-        // Slight jitter to represent inherent quantum uncertainty
-        for (let i = 0; i < positions.length; i += 3) {
-            const jitterScale = 0.03 * speed;
-            positions[i] = base[i] * breathe + (Math.sin(elapsed * 2.3 + i) * jitterScale);
-            positions[i + 1] = base[i + 1] * breathe + (Math.cos(elapsed * 1.7 + i) * jitterScale);
-            positions[i + 2] = base[i + 2] * breathe + (Math.sin(elapsed * 3.1 + i + 1) * jitterScale);
-        }
-        cloud.points.geometry.attributes.position.needsUpdate = true;
-
-        // Subtle opacity pulse
-        const opacityBase = (state.highlightSubshell === 'all' || state.highlightSubshell === cloud.label) ? 0.9 : 0.14;
-        cloud.points.material.opacity = opacityBase + Math.sin(phase * 0.5) * 0.08;
-    });
-
     // Labels face camera
     labelSprites.forEach(s => s.lookAt(camera.position));
 
@@ -1506,9 +1435,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 
         // Reset camera to default when switching to atom mode
         if (state.mode === 'atom') {
-            camera.position.set(14, 10, 14);
-            controls.target.set(0, 0, 0);
-            controls.update();
+            frameAtom();
             const bondInfo = document.getElementById('bond-info');
             if (bondInfo) bondInfo.style.display = '';
         }
@@ -1526,6 +1453,7 @@ document.getElementById('molecule-select').addEventListener('change', e => {
 // Element selector
 document.getElementById('element-select').addEventListener('change', e => {
     state.elementZ = parseInt(e.target.value);
+    frameAtom();
     state.highlightSubshell = 'all';
     rebuildAtom();
 });
@@ -1537,10 +1465,10 @@ document.getElementById('cloud-density').addEventListener('input', e => {
     rebuild();
 });
 
-// Animation speed
-document.getElementById('animation-speed').addEventListener('input', e => {
-    state.animationSpeed = parseFloat(e.target.value);
-    document.getElementById('anim-speed-display').textContent = state.animationSpeed.toFixed(1) + 'x';
+// Stylized angular contrast
+document.getElementById('stylized-orbitals').addEventListener('change', event => {
+    state.stylizedOrbitals = event.target.checked;
+    rebuild();
 });
 
 // Nucleus size
@@ -1559,11 +1487,6 @@ document.getElementById('glow-effects').addEventListener('change', e => {
     state.glowEffects = e.target.checked;
     rebuild();
 });
-document.getElementById('show-individual').addEventListener('change', e => {
-    state.showIndividualOrbitals = e.target.checked;
-    rebuild();
-});
-
 // Color scheme
 document.querySelectorAll('.color-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1577,9 +1500,7 @@ document.querySelectorAll('.color-btn').forEach(btn => {
 
 // Reset view
 document.getElementById('reset-view').addEventListener('click', () => {
-    camera.position.set(14, 10, 14);
-    controls.target.set(0, 0, 0);
-    controls.update();
+    if (state.mode === 'atom') frameAtom();
     state.highlightSubshell = 'all';
     rebuild();
 });
@@ -1622,6 +1543,7 @@ if (elementSelect && typeof ALL_ELEMENTS !== 'undefined') {
     });
 }
 
+frameAtom();
 rebuildAtom();
 animate();
 

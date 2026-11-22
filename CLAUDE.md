@@ -4,36 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**ChemVerse** is an interactive chemistry education web application with Android support via Capacitor. It is pure vanilla JavaScript — no framework, no bundler, no transpiler.
+**ChemVerse** is an interactive chemistry education web application. It is pure vanilla JavaScript — no framework, no bundler, no transpiler.
 
 ## Commands
 
 ### Local Development
 ```bash
-# Serve locally (from project root or www/)
+# Serve locally from the project root
 python3 -m http.server 8080
 ```
 
-### Android Build
-```bash
-# Copy root source files into www/ for Capacitor
-./build_android.sh
-
-# Build Android APK
-cd android && ./gradlew build
-
-# Or via Capacitor CLI
-npx cap build android
-```
-
-### No test suite is defined.
+### Chemistry regression checks
+Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium. Set `CHEMVERSE_TEST_WEBGL=1` to include the CDN-dependent 3D checks.
 
 ## Architecture
 
-### Source vs. Deploy
-- Root-level `*.html`, `*.js`, `*.css` are the **source files** you edit.
-- `www/` is the **build output** populated by `build_android.sh` (copy of root files). Capacitor loads `www/` as its WebView.
-- Never edit files inside `www/` directly — they are overwritten on each build.
+### Web Source
+- The site is served directly from the repository root using the HTML, JavaScript, CSS, and `media/` files.
 
 ### Shared Layer
 - `shared.js` — Single source of truth for all 118 elements (properties, electronegativity, covalent radii, bond energies, reduction potentials, categories). Loaded by every module that needs element data (`mol3d.html` too).
@@ -73,8 +60,3 @@ Each chemistry tool is a **self-contained HTML + JS + CSS triplet** (e.g., `reac
 - Canvas and WebGL colours are hard-coded in each tool's JS and use the same palette (ink `#1D1D1F`, muted `#6E6E73`, accent `#2F5BEA`). Canvas `font` strings need a generic fallback (`, sans-serif`) or they render serif until the web font loads.
 - Chemistry data colours (`--data-*`, `--cat-*`) are for dots, bars and tiles. For small *text* use the `--text-*` variants (>= 4.5:1).
 - The orbital viewer uses normal (not additive) blending with a light-ground density ramp; the old dark "premium" theme (`premium.js`/`premium.css`) was removed.
-
-## Capacitor / Android
-- App ID: `com.stativesh.chemverse`
-- `capacitor.config.json` sets `webDir: "www"`.
-- No native Capacitor plugins are used — the app is a pure WebView wrapper.

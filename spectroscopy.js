@@ -276,21 +276,19 @@
         ctx.fillText('% Transmittance', 0, 0);
         ctx.restore();
 
-        // Build transmittance curve
+        // Absorbances add. Convert their sum to fractional transmittance.
         const peaks = getActivePeaks(mol);
+        const transmittanceAt = wn => {
+            const absorbance = peaks.reduce((total, peak) => {
+                const sigma = peak.shape === 'broad' ? 150 : peak.shape === 'medium' ? 80 : 40;
+                const intensity = peak.strength === 'strong' ? 0.85 : peak.strength === 'medium' ? 0.55 : 0.3;
+                return total + intensity * Math.exp(-0.5 * ((wn - peak.peak) / sigma) ** 2);
+            }, 0);
+            return 10 ** -absorbance;
+        };
         const points = [];
         for (let wn = xMin; wn <= xMax; wn += 2) {
-            let T = 1.0; // full transmittance
-            peaks.forEach(p => {
-                // Gaussian absorption dip
-                const center = p.peak;
-                const sigma = (p.shape === 'broad') ? 150 : (p.shape === 'medium' ? 80 : 40);
-                const depth = (p.strength === 'strong') ? 0.85 : (p.strength === 'medium' ? 0.55 : 0.3);
-                const gauss = depth * Math.exp(-0.5 * Math.pow((wn - center) / sigma, 2));
-                T -= gauss;
-            });
-            T = Math.max(0.02, T);
-            points.push({ wn, T });
+            points.push({ wn, T: transmittanceAt(wn) });
         }
 
         // Draw baseline noise
@@ -322,8 +320,7 @@
         // Peak markers
         peaks.forEach(p => {
             const x = xOf(p.peak);
-            const depth = (p.strength === 'strong') ? 0.85 : (p.strength === 'medium' ? 0.55 : 0.3);
-            const y = yOf(1 - depth);
+            const y = yOf(transmittanceAt(p.peak));
 
             // Marker line
             ctx.setLineDash([3, 3]);
@@ -430,7 +427,7 @@
         ctx.translate(12, h / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.textAlign = 'center';
-        ctx.fillText('Absorbance', 0, 0);
+        ctx.fillText('Relative absorbance', 0, 0);
         ctx.restore();
 
         // Draw UV-Vis absorption curve
@@ -439,8 +436,7 @@
             const sigma = 25;
             for (let nm = xMin; nm <= xMax; nm++) {
                 const gauss = Math.exp(-0.5 * Math.pow((nm - mol.uvLambda) / sigma, 2));
-                const noise = (Math.random() - 0.5) * 0.005;
-                points.push({ nm, abs: gauss + noise * 0.5 });
+                points.push({ nm, abs: gauss });
             }
 
             ctx.beginPath();

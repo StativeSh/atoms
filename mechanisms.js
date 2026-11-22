@@ -8,70 +8,35 @@
     const MECHANISMS = [
         {
             name: 'SN2', type: 'Substitution', badge: 'substitution',
-            summary: 'Bimolecular nucleophilic substitution. One-step concerted mechanism with backside attack and Walden inversion.',
-            concepts: ['Backside attack', 'Walden inversion', 'Concerted (one step)', 'Rate = k[substrate][Nu⁻]', 'Favored by 1° substrates'],
-            steps: [
-                {
-                    title: 'Nucleophile Approaches', desc: 'The nucleophile (OH⁻) approaches the electrophilic carbon from the backside, opposite to the leaving group (Br⁻).',
-                    atoms: [{ x: 150, y: 225, label: 'HO⁻', color: '#D92D3A', r: 18 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 600, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 450, y: 150, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 300, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[1, 2, 1], [1, 3, 1], [1, 4, 1]], arrows: [{ from: [0], to: [1], color: '#D92D3A', label: 'Nu⁻ attack' }]
-                },
-                {
-                    title: 'Transition State', desc: 'A pentacoordinate transition state forms. The C-Br bond is partially broken while the C-OH bond is partially formed. The configuration is inverting.',
-                    atoms: [{ x: 250, y: 225, label: 'HO', color: '#D92D3A', r: 16 }, { x: 450, y: 225, label: 'C‡', color: '#C98A00', r: 18 }, { x: 620, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 450, y: 140, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[0, 1, 0.5], [1, 2, 0.5], [1, 3, 1], [1, 4, 1]], arrows: [], highlight: true
-                },
-                {
-                    title: 'Product Formation', desc: 'The leaving group (Br⁻) departs. The configuration at carbon has inverted (Walden inversion). The alcohol product is formed.',
-                    atoms: [{ x: 300, y: 225, label: 'HO', color: '#D92D3A', r: 16 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 750, y: 225, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 450, y: 150, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 300, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[0, 1, 1], [1, 3, 1], [1, 4, 1]], arrows: [{ from: [1], to: [2], color: '#C77700', label: 'LG departs' }]
-                }
-            ]
+            summary: 'One-step backside substitution at a stereogenic carbon. Hydroxide converts 2-bromobutane to butan-2-ol with inversion.',
+            concepts: ['Backside attack', 'Walden inversion', 'Concerted (one step)', 'Rate = k[substrate][Nu⁻]'],
+            steps: makeSN2Steps()
         },
         {
             name: 'SN1', type: 'Substitution', badge: 'substitution',
-            summary: 'Unimolecular nucleophilic substitution. Two-step mechanism via carbocation intermediate. Racemization occurs.',
-            concepts: ['Carbocation intermediate', 'Rate = k[substrate]', 'Racemization', 'Favored by 3° substrates', 'Two steps'],
-            steps: [
-                {
-                    title: 'Ionization', desc: 'The C-Br bond breaks heterolytically. The leaving group (Br⁻) departs, forming a planar carbocation.',
-                    atoms: [{ x: 400, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 600, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 350, y: 150, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 350, y: 300, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 160, label: 'CH₃', color: '#22c55e', r: 14 }],
-                    bonds: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]], arrows: [{ from: [0], to: [1], color: '#C77700', label: 'LG departs' }]
-                },
-                {
-                    title: 'Carbocation Formed', desc: 'A planar sp² carbocation intermediate is formed. It is stabilized by hyperconjugation from the methyl groups.',
-                    atoms: [{ x: 400, y: 225, label: 'C⁺', color: '#C98A00', r: 20 }, { x: 700, y: 225, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 320, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 320, y: 295, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 480, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }],
-                    bonds: [[0, 2, 1], [0, 3, 1], [0, 4, 1]], arrows: [], highlight: true
-                },
-                {
-                    title: 'Nucleophilic Attack', desc: 'Water (nucleophile) attacks the carbocation from either face, leading to racemization.',
-                    atoms: [{ x: 400, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 700, y: 225, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 320, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 320, y: 295, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 480, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 150, y: 225, label: 'H₂O', color: '#2F5BEA', r: 16 }],
-                    bonds: [[0, 2, 1], [0, 3, 1], [0, 4, 1]], arrows: [{ from: [5], to: [0], color: '#2F5BEA', label: 'Nu attack' }]
-                },
-                {
-                    title: 'Product (Racemic)', desc: 'After deprotonation, the alcohol product is formed. Since attack occurs from both faces, a racemic mixture results.',
-                    atoms: [{ x: 400, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 250, y: 225, label: 'OH', color: '#D92D3A', r: 16 }, { x: 320, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 320, y: 295, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 480, y: 155, label: 'CH₃', color: '#22c55e', r: 14 }],
-                    bonds: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]], arrows: []
-                }
-            ]
+            summary: 'Water substitutes for bromide in tert-butyl bromide through a planar carbocation. The product is achiral.',
+            concepts: ['Carbocation intermediate', 'Rate = k[substrate]', 'Attack on either face', 'Favored by 3° substrates'],
+            steps: makeSN1Steps()
         },
         {
             name: 'E2', type: 'Elimination', badge: 'elimination',
-            summary: 'Bimolecular elimination. One-step concerted mechanism requiring anti-periplanar geometry.',
+            summary: 'Bimolecular elimination. One-step concerted mechanism that generally favors anti-periplanar geometry.',
             concepts: ['Anti-periplanar geometry', 'Concerted', 'Rate = k[substrate][base]', 'Strong base required', 'Zaitsev\'s rule'],
             steps: [
                 {
                     title: 'Base Approaches β-H', desc: 'A strong base (OH⁻) approaches the β-hydrogen. The C-H, C=C, and C-LG bonds all change simultaneously.',
                     atoms: [{ x: 100, y: 200, label: 'OH⁻', color: '#D92D3A', r: 16 }, { x: 300, y: 175, label: 'Hβ', color: '#515154', r: 10 }, { x: 400, y: 225, label: 'Cβ', color: '#6E6E73', r: 14 }, { x: 550, y: 225, label: 'Cα', color: '#6E6E73', r: 14 }, { x: 700, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 400, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 550, y: 310, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 1], [3, 6, 1]], arrows: [{ from: [0], to: [1], color: '#D92D3A', label: 'Base abstracts H' }]
+                    bonds: [[1, 2, 1], [2, 3, 1], [3, 4, 1], [2, 5, 1], [3, 6, 1]], arrows: [{ from: [0], to: [1], color: '#D92D3A', label: 'O lone pair' },
+                        { from: [1, 2], to: [2, 3], color: '#2F5BEA', label: 'C=C forms' },
+                        { from: [3, 4], to: [4], color: '#C77700', label: 'C–Br electrons' }]
                 },
                 {
-                    title: 'Concerted Transition State', desc: 'All bond changes occur simultaneously: C-H breaking, C=C forming, C-Br breaking. Anti-periplanar geometry is essential.',
+                    title: 'Concerted Transition State', desc: 'All bond changes occur simultaneously: C-H breaking, C=C forming, C-Br breaking. Anti-periplanar geometry is generally favored.',
                     atoms: [{ x: 150, y: 200, label: 'HO-H', color: '#D92D3A', r: 18 }, { x: 400, y: 225, label: 'C‡', color: '#C98A00', r: 16 }, { x: 550, y: 225, label: 'C‡', color: '#C98A00', r: 16 }, { x: 700, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 400, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 550, y: 310, label: 'H', color: '#515154', r: 10 }],
                     bonds: [[1, 2, 1.5], [2, 3, 0.5], [1, 4, 1], [2, 5, 1]], arrows: [], highlight: true
                 },
                 {
-                    title: 'Alkene Product', desc: 'The alkene is formed by elimination of HBr. The double bond forms between Cα and Cβ. Zaitsev product is major.',
+                    title: 'Alkene Product', desc: 'The base takes the β-hydrogen and bromide departs as the Cα=Cβ bond forms. When several alkenes are possible, the more substituted alkene often predominates.',
                     atoms: [{ x: 100, y: 200, label: 'H₂O', color: '#2F5BEA', r: 14 }, { x: 400, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 550, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 750, y: 225, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 400, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 550, y: 310, label: 'H', color: '#515154', r: 10 }],
                     bonds: [[1, 2, 2], [1, 4, 1], [2, 5, 1]], arrows: []
                 }
@@ -85,7 +50,7 @@
                 {
                     title: 'Ionization', desc: 'The leaving group departs, forming a carbocation intermediate (same as SN1 first step).',
                     atoms: [{ x: 400, y: 225, label: 'C', color: '#6E6E73', r: 16 }, { x: 600, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 300, y: 175, label: 'Hβ', color: '#515154', r: 10 }, { x: 300, y: 225, label: 'Cβ', color: '#6E6E73', r: 14 }, { x: 400, y: 310, label: 'CH₃', color: '#22c55e', r: 14 }],
-                    bonds: [[0, 1, 1], [3, 0, 1], [3, 2, 1], [0, 4, 1]], arrows: [{ from: [0], to: [1], color: '#C77700', label: 'LG departs' }]
+                    bonds: [[0, 1, 1], [3, 0, 1], [3, 2, 1], [0, 4, 1]], arrows: [{ from: [0, 1], to: [1], color: '#C77700', label: 'C–Br electrons' }]
                 },
                 {
                     title: 'Carbocation', desc: 'Planar sp² carbocation formed. A weak base can now remove a β-hydrogen.',
@@ -102,22 +67,22 @@
         {
             name: 'Electrophilic Addition', type: 'Addition', badge: 'addition',
             summary: 'Addition of HBr to an alkene. Two steps: protonation forms carbocation, then bromide attacks.',
-            concepts: ['Markovnikov\'s rule', 'Carbocation intermediate', 'Regioselectivity', 'Anti addition possible'],
+            concepts: ['Markovnikov\'s rule', 'Carbocation intermediate', 'Regioselectivity', 'Stepwise addition'],
             steps: [
                 {
                     title: 'Alkene + HBr', desc: 'The π electrons of the alkene attack the electrophilic H of HBr.',
-                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 600, y: 200, label: 'H', color: '#515154', r: 10 }, { x: 700, y: 200, label: 'Br', color: '#C77700', r: 16 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 300, y: 150, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[0, 1, 2], [2, 3, 1], [0, 4, 1], [0, 5, 1], [1, 6, 1]], arrows: [{ from: [0, 1], to: [2], color: '#2F5BEA', label: 'π attack on H' }]
+                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 600, y: 200, label: 'H', color: '#515154', r: 10 }, { x: 700, y: 200, label: 'Br', color: '#C77700', r: 16 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 115, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }],
+                    bonds: [[0, 1, 2], [2, 3, 1], [0, 4, 1], [1, 5, 1], [1, 6, 1]], arrows: [{ from: [0, 1], to: [2], color: '#2F5BEA', label: 'π attack on H' }, { from: [2, 3], to: [3], color: '#C77700', label: 'H–Br electrons' }]
                 },
                 {
                     title: 'Carbocation + Br⁻', desc: 'Protonation follows Markovnikov\'s rule — H adds to the less substituted carbon, giving the more stable carbocation.',
-                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C⁺', color: '#C98A00', r: 18 }, { x: 700, y: 200, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 300, y: 150, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 150, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[0, 1, 1], [0, 3, 1], [0, 4, 1], [1, 5, 1], [1, 6, 1]], arrows: [{ from: [2], to: [1], color: '#C77700', label: 'Br⁻ attacks C⁺' }], highlight: true
+                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C⁺', color: '#C98A00', r: 18 }, { x: 700, y: 200, label: 'Br⁻', color: '#C77700', r: 18 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 115, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 260, y: 145, label: 'H', color: '#515154', r: 10 }],
+                    bonds: [[0, 1, 1], [0, 3, 1], [1, 4, 1], [1, 5, 1], [0, 6, 1]], arrows: [{ from: [2], to: [1], color: '#C77700', label: 'Br⁻ attacks C⁺' }], highlight: true
                 },
                 {
                     title: 'Product', desc: 'Bromide adds to the carbocation. The Markovnikov product is formed (Br on more substituted carbon).',
-                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 550, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 300, y: 150, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 150, label: 'H', color: '#515154', r: 10 }],
-                    bonds: [[0, 1, 1], [1, 2, 1], [0, 3, 1], [0, 4, 1], [1, 5, 1], [1, 6, 1]], arrows: []
+                    atoms: [{ x: 300, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 450, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 550, y: 225, label: 'Br', color: '#C77700', r: 16 }, { x: 300, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 450, y: 115, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 310, label: 'H', color: '#515154', r: 10 }, { x: 260, y: 145, label: 'H', color: '#515154', r: 10 }],
+                    bonds: [[0, 1, 1], [1, 2, 1], [0, 3, 1], [1, 4, 1], [1, 5, 1], [0, 6, 1]], arrows: []
                 }
             ]
         },
@@ -125,25 +90,134 @@
             name: 'Esterification', type: 'Acyl Substitution', badge: 'acyl',
             summary: 'Fischer esterification: acid-catalyzed reaction of a carboxylic acid with an alcohol to form an ester + water.',
             concepts: ['Acid catalysis', 'Tetrahedral intermediate', 'Nucleophilic acyl substitution', 'Equilibrium reaction', 'Le Chatelier'],
-            steps: [
-                {
-                    title: 'Protonation of C=O', desc: 'The acid catalyst protonates the carbonyl oxygen, activating it for nucleophilic attack.',
-                    atoms: [{ x: 350, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 350, y: 140, label: 'O', color: '#D92D3A', r: 14 }, { x: 250, y: 225, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 225, label: 'OH', color: '#D92D3A', r: 14 }, { x: 200, y: 140, label: 'H⁺', color: '#C98A00', r: 10 }],
-                    bonds: [[0, 1, 2], [0, 2, 1], [0, 3, 1]], arrows: [{ from: [4], to: [1], color: '#C98A00', label: 'H⁺ protonates O' }]
-                },
-                {
-                    title: 'Nucleophilic Attack', desc: 'The alcohol oxygen attacks the activated carbonyl carbon, forming a tetrahedral intermediate.',
-                    atoms: [{ x: 350, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 350, y: 140, label: 'OH⁺', color: '#C98A00', r: 14 }, { x: 250, y: 225, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 450, y: 225, label: 'OH', color: '#D92D3A', r: 14 }, { x: 600, y: 225, label: 'CH₃OH', color: '#2F5BEA', r: 18 }],
-                    bonds: [[0, 1, 1], [0, 2, 1], [0, 3, 1]], arrows: [{ from: [4], to: [0], color: '#2F5BEA', label: 'ROH attacks C' }], highlight: true
-                },
-                {
-                    title: 'Water Loss', desc: 'The tetrahedral intermediate loses water, and the proton is returned to reform the acid catalyst.',
-                    atoms: [{ x: 350, y: 225, label: 'C', color: '#6E6E73', r: 14 }, { x: 350, y: 140, label: 'O', color: '#D92D3A', r: 14 }, { x: 250, y: 225, label: 'CH₃', color: '#22c55e', r: 14 }, { x: 480, y: 225, label: 'O-CH₃', color: '#2F5BEA', r: 18 }, { x: 650, y: 300, label: 'H₂O', color: '#2F5BEA', r: 14 }],
-                    bonds: [[0, 1, 2], [0, 2, 1], [0, 3, 1]], arrows: [{ from: [0], to: [4], color: '#D92D3A', label: 'H₂O leaves' }]
-                }
-            ]
+            steps: makeEsterificationSteps()
         }
     ];
+
+    function atom(label, x, y, color = '#6E6E73', r = 16) {
+        return { label, x, y, color, r };
+    }
+
+    function makeSN2Steps() {
+        const center = atom('C', 430, 225);
+        const bromine = atom('Br', 615, 225, '#C77700');
+        const hydroxide = atom('HO⁻', 230, 225, '#D92D3A');
+        const methyl = atom('CH₃', 430, 115);
+        const ethyl = atom('Et', 505, 315);
+        const hydrogen = atom('H', 365, 315);
+        const skeleton = [[0, 3, 1], [0, 4, 1, 'wedge'], [0, 5, 1, 'dash']];
+        return [
+            {
+                title: 'Backside attack',
+                desc: 'Hydroxide attacks opposite bromine. Solid and dashed wedges show bonds toward and away from you. Et means ethyl.',
+                atoms: [center, bromine, hydroxide, methyl, ethyl, hydrogen],
+                bonds: [[0, 1, 1], ...skeleton],
+                arrows: [
+                    { from: [2], to: [0], color: '#D92D3A', label: 'O lone pair' },
+                    { from: [0, 1], to: [1], color: '#C77700', label: 'C–Br electrons' }
+                ]
+            },
+            {
+                title: 'Transition state',
+                desc: 'The C–O bond forms as the C–Br bond breaks. The three other substituents approach a plane at the transition state.',
+                atoms: [atom('C‡', 430, 225), bromine, atom('HO', 230, 225, '#D92D3A'), methyl, ethyl, hydrogen],
+                bonds: [[0, 1, 0.5], [0, 2, 0.5], [0, 3, 1], [0, 4, 1], [0, 5, 1]],
+                arrows: [], highlight: true
+            },
+            {
+                title: 'Inverted product',
+                desc: 'Butan-2-ol has the inverted configuration. Compare the solid and dashed wedges while OH occupies the side opposite the departing Br.',
+                atoms: [center, atom('Br⁻', 700, 225, '#C77700'), atom('HO', 230, 225, '#D92D3A'), methyl, ethyl, hydrogen],
+                bonds: [[0, 2, 1], ...skeleton],
+                arrows: []
+            }
+        ];
+    }
+
+    function makeSN1Steps() {
+        const center = atom('C', 420, 225);
+        const bromine = atom('Br', 620, 225, '#C77700');
+        const methyls = [atom('CH₃', 370, 125), atom('CH₃', 370, 325), atom('CH₃', 500, 320)];
+        const groups = [[0, 2, 1], [0, 3, 1], [0, 4, 1]];
+        const bromide = atom('Br⁻', 700, 225, '#C77700');
+        return [
+            {
+                title: 'Ionization', desc: 'The C–Br bond breaks heterolytically to form bromide and a planar carbocation.',
+                atoms: [center, bromine, ...methyls], bonds: [[0, 1, 1], ...groups],
+                arrows: [{ from: [0, 1], to: [1], color: '#C77700', label: 'C–Br electrons' }]
+            },
+            {
+                title: 'Water attacks the carbocation', desc: 'Water can attack either face. All three carbon substituents are methyl groups, so the two faces give the same product.',
+                atoms: [atom('C⁺', 420, 225), bromide, ...methyls, atom('H₂O', 175, 225, '#2F5BEA')],
+                bonds: groups, arrows: [{ from: [5], to: [0], color: '#2F5BEA', label: 'O lone pair' }]
+            },
+            {
+                title: 'Deprotonation', desc: 'A second water molecule removes a proton from the oxonium ion.',
+                atoms: [center, bromide, ...methyls, atom('OH⁺', 265, 225, '#D92D3A'), atom('H', 195, 195), atom('H₂O', 100, 255, '#2F5BEA')],
+                bonds: [...groups, [0, 5, 1], [5, 6, 1]],
+                arrows: [
+                    { from: [7], to: [6], color: '#2F5BEA', label: 'O lone pair' },
+                    { from: [5, 6], to: [5], color: '#D92D3A', label: 'O–H electrons' }
+                ]
+            },
+            {
+                title: 'Achiral product', desc: 'The product is tert-butanol. Hydronium and bromide remain in solution.',
+                atoms: [center, bromide, ...methyls, atom('OH', 265, 225, '#D92D3A'), atom('H₃O⁺', 105, 255, '#2F5BEA')],
+                bonds: [...groups, [0, 5, 1]], arrows: []
+            }
+        ];
+    }
+
+    function makeEsterificationSteps() {
+        const carbon = atom('C', 400, 225);
+        const methyl = atom('CH₃', 270, 225);
+        const oxygen = (label, x, y) => atom(label, x, y, '#D92D3A', 20);
+        const base = [carbon, methyl];
+        const acidBonds = [[0, 1, 1], [0, 2, 2], [0, 3, 1]];
+        const tetrahedral = [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]];
+        const esterBonds = [[0, 1, 1], [0, 2, 2], [0, 4, 1]];
+        const arrow = (from, to, label) => ({ from, to, label, color: '#2F5BEA' });
+        return [
+            {
+                title: 'Protonate the carbonyl',
+                desc: 'A proton from the acid catalyst activates the carbonyl oxygen.',
+                atoms: [...base, oxygen('O', 400, 125), oxygen('OH', 510, 225), atom('H⁺', 545, 115)],
+                bonds: acidBonds, arrows: [arrow([2], [4], 'O lone pair')]
+            },
+            {
+                title: 'Methanol attacks',
+                desc: 'Methanol forms a bond to the carbonyl carbon as the π electrons move onto the protonated oxygen.',
+                atoms: [...base, oxygen('OH⁺', 400, 125), oxygen('OH', 510, 225), oxygen('MeOH', 400, 335)],
+                bonds: acidBonds,
+                arrows: [arrow([4], [0], 'O lone pair'), arrow([0, 2], [2], 'π electrons')]
+            },
+            {
+                title: 'Tetrahedral intermediate',
+                desc: 'The attacking oxygen carries the positive charge. Solvent-mediated proton transfers move the proton to the hydroxyl group that will leave. Me means methyl.',
+                atoms: [...base, oxygen('OH', 400, 125), oxygen('OH', 510, 225), oxygen('OMeH⁺', 400, 335)],
+                bonds: tetrahedral, arrows: []
+            },
+            {
+                title: 'Eliminate water',
+                desc: 'After proton transfer, the leaving group is bound water. The other oxygen reforms the carbonyl as water leaves.',
+                atoms: [...base, oxygen('OH', 400, 125), oxygen('OH₂⁺', 510, 225), oxygen('OMe', 400, 335)],
+                bonds: tetrahedral,
+                arrows: [arrow([2], [0, 2], 'C=O forms'), arrow([0, 3], [3], 'C–O electrons')]
+            },
+            {
+                title: 'Regenerate the catalyst',
+                desc: 'The protonated ester transfers its proton back to solvent. The neutral product is methyl ethanoate.',
+                atoms: [...base, oxygen('OH⁺', 400, 125), oxygen('H₂O', 610, 225), oxygen('OMe', 400, 335)],
+                bonds: esterBonds, arrows: []
+            },
+            {
+                title: 'Ester and water',
+                desc: 'Methyl ethanoate and water are the products. The acid catalyst is available for another cycle.',
+                atoms: [...base, oxygen('O', 400, 125), oxygen('H₂O', 610, 225), oxygen('OMe', 400, 335)],
+                bonds: esterBonds, arrows: []
+            }
+        ];
+    }
 
     // ─── State ───
     let activeMech = null, currentStep = 0, playing = false, playInterval = null, speed = 1, animProgress = 0;
@@ -248,8 +322,33 @@
         }
 
         // Draw bonds
-        s.bonds.forEach(([a, b, order]) => {
+        s.bonds.forEach(([a, b, order, style]) => {
             const aa = s.atoms[a], bb = s.atoms[b];
+            if (style) {
+                const dx = bb.x - aa.x, dy = bb.y - aa.y;
+                const length = Math.hypot(dx, dy);
+                const nx = -6 * dy / length, ny = 6 * dx / length;
+                ctx.fillStyle = ctx.strokeStyle = '#515154';
+                if (style === 'wedge') {
+                    ctx.beginPath();
+                    ctx.moveTo(aa.x, aa.y);
+                    ctx.lineTo(bb.x + nx, bb.y + ny);
+                    ctx.lineTo(bb.x - nx, bb.y - ny);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.lineWidth = 1.5;
+                    for (let i = 2; i < 9; i++) {
+                        const t = i / 10;
+                        const x = aa.x + t * dx, y = aa.y + t * dy;
+                        ctx.beginPath();
+                        ctx.moveTo(x - t * nx, y - t * ny);
+                        ctx.lineTo(x + t * nx, y + t * ny);
+                        ctx.stroke();
+                    }
+                }
+                return;
+            }
             if (order === 0.5) { ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgba(29, 29, 31, 0.28)'; ctx.lineWidth = 2; }
             else if (order === 1.5) { ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(29, 29, 31, 0.38)'; ctx.lineWidth = 3; }
             else { ctx.setLineDash([]); ctx.strokeStyle = 'rgba(29, 29, 31, 0.38)'; ctx.lineWidth = 2; }
@@ -266,7 +365,22 @@
 
         // Draw curved arrows
         s.arrows.forEach(ar => {
-            const fromAtom = s.atoms[ar.from[0]], toAtom = s.atoms[ar.to[0]];
+            const [source, partner] = ar.from.map(i => s.atoms[i]);
+            const [target, targetPartner] = ar.to.map(i => s.atoms[i]);
+            const toAtom = targetPartner
+                ? { x: (target.x + targetPartner.x) / 2, y: (target.y + targetPartner.y) / 2, r: 0 }
+                : target;
+            const fromAtom = partner
+                ? { x: (source.x + partner.x) / 2, y: (source.y + partner.y) / 2, r: 0 }
+                : source;
+            if (!partner) {
+                ctx.fillStyle = ar.color;
+                for (const offset of [-3, 3]) {
+                    ctx.beginPath();
+                    ctx.arc(source.x + offset, source.y - source.r, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
             const midX = (fromAtom.x + toAtom.x) / 2, midY = (fromAtom.y + toAtom.y) / 2 - 50;
             ctx.strokeStyle = ar.color; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.moveTo(fromAtom.x, fromAtom.y - fromAtom.r);

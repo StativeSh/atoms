@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChemVerse — Reaction Lab</title>
     <meta name="description"
-        content="Chemistry-accurate reaction simulator backed by Pauling's bond energies, electronegativity, and VSEPR geometry.">
+        content="Interactive reaction presets, equation balancing, and approximate bonding and thermodynamics models.">
     <link rel="stylesheet" href="ui.css">
     <link rel="stylesheet" href="reaction-lab.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,6 +84,7 @@
             <!-- Bond Info Panel -->
             <div class="panel-section" id="bond-info-section" style="display:none;">
                 <h3>Bond Analysis</h3>
+                <p>Bond character and energy are estimates from electronegativity and average bond data.</p>
                 <div class="bond-info-content" id="bond-info-content">
                     <!-- Populated by JS -->
                 </div>
@@ -100,17 +101,17 @@
                     </div>
                     <div class="thermo-grid">
                         <div class="thermo-item" id="thermo-dh">
-                            <span class="thermo-label">ΔH</span>
+                            <span class="thermo-label">ΔH°</span>
                             <span class="thermo-value">—</span>
                             <span class="thermo-unit">kcal/mol</span>
                         </div>
                         <div class="thermo-item" id="thermo-ds">
-                            <span class="thermo-label">ΔS</span>
+                            <span class="thermo-label">ΔS°</span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit">cal/mol·K</span>
+                            <span class="thermo-unit">kcal/mol·K</span>
                         </div>
                         <div class="thermo-item" id="thermo-dg">
-                            <span class="thermo-label">ΔG</span>
+                            <span class="thermo-label">ΔG°</span>
                             <span class="thermo-value">—</span>
                             <span class="thermo-unit">kcal/mol</span>
                         </div>
@@ -125,10 +126,11 @@
                             <span class="thermo-unit">kcal/mol</span>
                         </div>
                         <div class="thermo-item thermo-spontaneity" id="thermo-spont">
-                            <span class="thermo-label">Spontaneous?</span>
+                            <span class="thermo-label">Standard equilibrium</span>
                             <span class="thermo-value">—</span>
                         </div>
                     </div>
+                    <p>Per mole of reaction as written. Estimates use 298 K data with constant ΔH° and ΔS°. Actual direction depends on Q: ΔG = ΔG° + RT ln Q. The energy diagram is schematic.</p>
                     <canvas id="energy-diagram" class="energy-diagram" width="260" height="160"></canvas>
                 </div>
             </div>

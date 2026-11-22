@@ -196,10 +196,12 @@
         // Count elements
         const counts = {};
         atoms.forEach(a => counts[a.el] = (counts[a.el] || 0) + 1);
-        // Hill notation: C first, H second, then alphabetical
+        // Hill notation puts C and H first only when carbon is present.
         let formula = '';
-        if (counts.C) { formula += 'C' + (counts.C > 1 ? counts.C : ''); delete counts.C; }
-        if (counts.H) { formula += 'H' + (counts.H > 1 ? counts.H : ''); delete counts.H; }
+        if (counts.C) {
+            formula += 'C' + (counts.C > 1 ? counts.C : ''); delete counts.C;
+            if (counts.H) { formula += 'H' + (counts.H > 1 ? counts.H : ''); delete counts.H; }
+        }
         Object.keys(counts).sort().forEach(el => formula += el + (counts[el] > 1 ? counts[el] : ''));
         // MW
         let mw = 0; atoms.forEach(a => mw += ATOM_DATA[a.el].mass);
@@ -212,14 +214,15 @@
         const c2 = {};
         atoms.forEach(a => c2[a.el] = (c2[a.el] || 0) + 1);
         const nC = c2.C || 0, nH = (c2.H || 0), nN = (c2.N || 0), nHal = (c2.F || 0) + (c2.Cl || 0) + (c2.Br || 0);
+        const graph = inspectMolecule();
         const dou = nC > 0 ? (2 * nC + 2 + nN - nH - nHal) / 2 : 0;
-        document.getElementById('dou').textContent = dou >= 0 ? dou.toFixed(0) : '—';
+        document.getElementById('dou').textContent = graph.valid && graph.connected && graph.complete && dou >= 0 ? dou.toFixed(0) : '—';
 
         // IUPAC naming (simple alkanes/alkenes/alkynes/alcohols)
-        document.getElementById('iupac-name').textContent = getIUPAC();
+        document.getElementById('iupac-name').textContent = getIUPAC(graph);
 
         // Functional group detection
-        detectFG();
+        detectFG(graph);
     }
 
     // Ring detection over the carbon skeleton (C-C bonds only)
@@ -256,57 +259,84 @@
         return { cyclic, aromatic };
     }
 
-    function getIUPAC() {
-        const nC = atoms.filter(a => a.el === 'C').length;
-        if (nC === 0 || nC > 10) return atoms.length > 0 ? 'Complex molecule' : '—';
-        const ring = carbonRingInfo();
-        if (ring.aromatic) return atoms.every(a => a.el === 'C' || a.el === 'H') && nC === 6 ? 'benzene' : 'Substituted benzene';
-        const base = (ring.cyclic ? 'cyclo' : '') + (CHAIN_NAMES[nC] || 'complex');
-        const hasDouble = bonds.some(b => b.order === 2 && atoms[b.a].el === 'C' && atoms[b.b].el === 'C');
-        const hasTriple = bonds.some(b => b.order === 3 && atoms[b.a].el === 'C' && atoms[b.b].el === 'C');
-        const hasOH = atoms.some((a, i) => a.el === 'O' && bonds.some(b => (b.a === i || b.b === i) && b.order === 1 && atoms[b.a === i ? b.b : b.a].el === 'H'));
-        const hasCO = bonds.some(b => b.order === 2 && ((atoms[b.a].el === 'C' && atoms[b.b].el === 'O') || (atoms[b.a].el === 'O' && atoms[b.b].el === 'C')));
-        const hasNH = atoms.some(a => a.el === 'N');
-        const hasCOOH = hasCO && hasOH;
-
-        // ring systems with these groups need "…carboxylic acid" style names the builder can't produce yet
-        if (ring.cyclic && (hasCOOH || hasNH)) return 'Complex molecule';
-        if (hasCOOH) return base + 'anoic acid';
-        if (hasCO && !hasOH) {
-            // Check if aldehyde or ketone
-            const coIdx = bonds.findIndex(b => b.order === 2 && ((atoms[b.a].el === 'C' && atoms[b.b].el === 'O') || (atoms[b.a].el === 'O' && atoms[b.b].el === 'C')));
-            if (coIdx >= 0) {
-                const cIdx = atoms[bonds[coIdx].a].el === 'C' ? bonds[coIdx].a : bonds[coIdx].b;
-                const cBonds = bonds.filter(b => (b.a === cIdx || b.b === cIdx) && b !== bonds[coIdx]);
-                const hBonded = cBonds.some(b => atoms[b.a === cIdx ? b.b : b.a].el === 'H');
-                if (hBonded && ring.cyclic) return 'Complex molecule';
-                return hBonded ? base + 'anal' : base + 'anone';
+    function inspectMolecule() {
+        const neighbors = atoms.map(() => []);
+        for (const { a, b, order } of bonds) {
+            neighbors[a].push({ index: b, order });
+            neighbors[b].push({ index: a, order });
+        }
+        const connected = new Set([0]);
+        const pending = [0];
+        while (pending.length) {
+            for (const { index } of neighbors[pending.pop()]) {
+                if (connected.has(index)) continue;
+                connected.add(index);
+                pending.push(index);
             }
         }
-        if (hasOH) return base + 'anol';
-        if (hasNH) return base + 'anamine';
-        if (hasTriple) return base + 'yne';
-        if (hasDouble) return base + 'ene';
-        return base + 'ane';
+        const valences = neighbors.map(edges => edges.reduce((sum, edge) => sum + edge.order, 0));
+        const valid = atoms.every((atom, i) => valences[i] <= ATOM_DATA[atom.el].valence);
+        const complete = atoms.every((atom, i) => valences[i] === ATOM_DATA[atom.el].valence);
+        return { neighbors, connected: connected.size === atoms.length, valid, complete };
     }
 
-    function detectFG() {
-        const fgs = [];
-        const hasEl = (el) => atoms.some(a => a.el === el);
-        const bondOfOrder = (o, e1, e2) => bonds.some(b => b.order === o && ((atoms[b.a].el === e1 && atoms[b.b].el === e2) || (atoms[b.a].el === e2 && atoms[b.b].el === e1)));
+    function getIUPAC(graph) {
+        if (!graph.valid) return 'Invalid valence';
+        if (!graph.connected) return 'Disconnected fragments';
+        if (!graph.complete) return 'Incomplete valence';
 
-        if (bondOfOrder(2, 'C', 'O')) fgs.push({ name: 'Carbonyl (C=O)', color: '#C77700' });
-        const hasOH = atoms.some((a, i) => a.el === 'O' && bonds.some(b => (b.a === i || b.b === i) && b.order === 1 && atoms[b.a === i ? b.b : b.a].el === 'H'));
-        if (hasOH && bondOfOrder(2, 'C', 'O')) fgs.push({ name: 'Carboxylic Acid (-COOH)', color: '#D92D3A' });
-        else if (hasOH) fgs.push({ name: 'Hydroxyl (-OH)', color: '#D92D3A' });
-        if (bondOfOrder(2, 'C', 'C')) fgs.push({ name: 'Alkene (C=C)', color: '#1E9E5A' });
-        if (bondOfOrder(3, 'C', 'C')) fgs.push({ name: 'Alkyne (C≡C)', color: '#0E9F95' });
-        if (hasEl('N')) fgs.push({ name: 'Amine (-NH₂)', color: '#2F5BEA' });
-        if (hasEl('Cl')) fgs.push({ name: 'Chloro (-Cl)', color: '#1E9E5A' });
-        if (hasEl('Br')) fgs.push({ name: 'Bromo (-Br)', color: '#A64BC9' });
-        if (hasEl('F')) fgs.push({ name: 'Fluoro (-F)', color: '#0E9F95' });
-        if (hasEl('S')) fgs.push({ name: 'Thiol (-SH)', color: '#C98A00' });
-        if (bondOfOrder(3, 'C', 'N')) fgs.push({ name: 'Nitrile (C≡N)', color: '#7A4FD6' });
+        const elements = atoms.map(atom => atom.el);
+        const carbons = elements.filter(el => el === 'C').length;
+        const hydrogen = elements.filter(el => el === 'H').length;
+        const carbonDegree = graph.neighbors.map(edges => edges.filter(edge => elements[edge.index] === 'C').length);
+        const hydrocarbon = carbons + hydrogen === atoms.length;
+        if (hydrocarbon && carbons === 6 && hydrogen === 6 &&
+            elements.every((el, i) => el !== 'C' || carbonDegree[i] === 2) && carbonRingInfo().aromatic) return 'benzene';
+        if (hydrocarbon && CHAIN_NAMES[carbons] && hydrogen === 2 * carbons + 2 &&
+            elements.every((el, i) => el !== 'C' || carbonDegree[i] <= 2)) return CHAIN_NAMES[carbons] + 'ane';
+
+        const attached = (i, element, order) => graph.neighbors[i].filter(edge =>
+            elements[edge.index] === element && edge.order === order);
+        const carbonyl = elements.findIndex((el, i) => el === 'C' && attached(i, 'O', 2).length);
+        if (carbons === 3 && hydrogen === 6 && elements.length === 10 &&
+            carbonyl >= 0 && attached(carbonyl, 'C', 1).length === 2) return 'propan-2-one';
+        if (carbons === 2 && hydrogen === 4 && elements.length === 8 &&
+            carbonyl >= 0 && attached(carbonyl, 'O', 1).some(edge => attached(edge.index, 'H', 1).length)) return 'ethanoic acid';
+        if (carbons === 2 && hydrogen === 6 && elements.length === 9 &&
+            elements.some((el, i) => el === 'O' && attached(i, 'C', 1).length && attached(i, 'H', 1).length)) return 'ethanol';
+        return 'Name unavailable';
+    }
+
+    function detectFG(graph) {
+        const fgs = [];
+        const hasBond = (i, element, order) => graph.neighbors[i].some(edge =>
+            atoms[edge.index].el === element && edge.order === order);
+        const match = (element, predicate) => atoms.some((atom, i) => atom.el === element && predicate(i));
+        const add = (name, color) => fgs.push({ name, color });
+
+        if (graph.valid && graph.connected) {
+            const acid = match('C', i => hasBond(i, 'O', 2) && graph.neighbors[i].some(edge =>
+                edge.order === 1 && atoms[edge.index].el === 'O' && hasBond(edge.index, 'H', 1)));
+            if (match('C', i => hasBond(i, 'O', 2))) add('Carbonyl (C=O)', '#C77700');
+            if (acid) add('Carboxylic acid (–COOH)', '#D92D3A');
+            if (match('O', i => hasBond(i, 'H', 1) && graph.neighbors[i].some(edge =>
+                edge.order === 1 && atoms[edge.index].el === 'C' && !hasBond(edge.index, 'O', 2)))) {
+                add('Hydroxyl (–OH)', '#D92D3A');
+            }
+            const aromatic = carbonRingInfo().aromatic;
+            if (aromatic) add('Aromatic ring', '#1E9E5A');
+            else if (match('C', i => hasBond(i, 'C', 2))) add('Alkene (C=C)', '#1E9E5A');
+            if (match('C', i => hasBond(i, 'C', 3))) add('Alkyne (C≡C)', '#0E9F95');
+            if (match('N', i => graph.neighbors[i].length === 3 &&
+                graph.neighbors[i].every(edge => edge.order === 1 && ['C', 'H'].includes(atoms[edge.index].el)) &&
+                graph.neighbors[i].some(edge => atoms[edge.index].el === 'C') &&
+                graph.neighbors[i].every(edge => !hasBond(edge.index, 'O', 2)))) add('Amine', '#2F5BEA');
+            for (const [element, label] of [['Cl', 'Chloro'], ['Br', 'Bromo'], ['F', 'Fluoro']]) {
+                if (match(element, i => hasBond(i, 'C', 1))) add(label, '#1E9E5A');
+            }
+            if (match('S', i => hasBond(i, 'H', 1) && hasBond(i, 'C', 1))) add('Thiol (–SH)', '#C98A00');
+            if (match('C', i => hasBond(i, 'N', 3))) add('Nitrile (C≡N)', '#7A4FD6');
+        }
 
         const el = document.getElementById('fg-detected');
         el.innerHTML = ''; // Clear previous content safely

@@ -6,6 +6,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Local dependencies
+node_modules/
+
 # Gemini AI artifacts
 .gemini/
 *.pdf

@@ -64,12 +64,12 @@
             ]
         },
         {
-            id: 'diamond', name: 'Diamond / Zinc Blende', lattice: 'FCC derivative', coord: '4', atoms: '8 (corners + faces + 4 internal)', packing: '34.0%',
-            examples: 'Diamond (C), Silicon (Si), GaAs, ZnS', notes: 'FCC lattice with 4 additional atoms in tetrahedral holes.',
+            id: 'diamond', name: 'Diamond Cubic', lattice: 'FCC derivative', coord: '4', atoms: '8 (corners + faces + 4 internal)', packing: '34.0%',
+            examples: 'Diamond (C), Silicon (Si)', notes: 'FCC lattice with 4 additional atoms in tetrahedral holes.',
             bonds: [
                 // Cell outline
                 [0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7],
-                // Tetrahedral bonds (approximate indices for visualization)
+                // Tetrahedral nearest-neighbor bonds
                 [14, 0], [14, 10], [14, 12], [14, 8],  // Internal 1 bonds to corner and 3 faces
                 [15, 2], [15, 11], [15, 13], [15, 8],
                 [16, 5], [16, 11], [16, 12], [16, 9],
@@ -90,7 +90,7 @@
         },
         {
             id: 'hcp', name: 'Hexagonal Close-Packed (HCP)', lattice: 'Hexagonal', coord: '12', atoms: '6', packing: '74.0%',
-            examples: 'Magnesium (Mg), Zinc (Zn), Titanium (Ti)', notes: 'ABA layer sequence. Top/bottom hexagons + 3 central atoms.',
+            examples: 'Magnesium (Mg), Zinc (Zn), Titanium (Ti)', notes: 'Ideal ABAB stacking, c/a ≈ 1.633. Top/bottom hexagons + 3 central atoms.',
             bonds: [
                 // Top hex
                 [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
@@ -101,19 +101,19 @@
             ],
             nodes: [
                 // Top hexagon + face center (z=-1)
-                { x: Math.cos(0), y: Math.sin(0), z: -1.2, r: 12, c: 'A' }, { x: Math.cos(Math.PI / 3), y: Math.sin(Math.PI / 3), z: -1.2, r: 12, c: 'A' },
-                { x: Math.cos(2 * Math.PI / 3), y: Math.sin(2 * Math.PI / 3), z: -1.2, r: 12, c: 'A' }, { x: Math.cos(Math.PI), y: Math.sin(Math.PI), z: -1.2, r: 12, c: 'A' },
-                { x: Math.cos(4 * Math.PI / 3), y: Math.sin(4 * Math.PI / 3), z: -1.2, r: 12, c: 'A' }, { x: Math.cos(5 * Math.PI / 3), y: Math.sin(5 * Math.PI / 3), z: -1.2, r: 12, c: 'A' },
-                { x: 0, y: 0, z: -1.2, r: 12, c: 'B', l: 'Top Face' },
+                { x: Math.cos(0), y: Math.sin(0), z: -Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(Math.PI / 3), y: Math.sin(Math.PI / 3), z: -Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: Math.cos(2 * Math.PI / 3), y: Math.sin(2 * Math.PI / 3), z: -Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(Math.PI), y: Math.sin(Math.PI), z: -Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: Math.cos(4 * Math.PI / 3), y: Math.sin(4 * Math.PI / 3), z: -Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(5 * Math.PI / 3), y: Math.sin(5 * Math.PI / 3), z: -Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: 0, y: 0, z: -Math.sqrt(2 / 3), r: 12, c: 'B', l: 'Top Face' },
                 // Bottom hexagon + face center (z=1)
-                { x: Math.cos(0), y: Math.sin(0), z: 1.2, r: 12, c: 'A' }, { x: Math.cos(Math.PI / 3), y: Math.sin(Math.PI / 3), z: 1.2, r: 12, c: 'A' },
-                { x: Math.cos(2 * Math.PI / 3), y: Math.sin(2 * Math.PI / 3), z: 1.2, r: 12, c: 'A' }, { x: Math.cos(Math.PI), y: Math.sin(Math.PI), z: 1.2, r: 12, c: 'A' },
-                { x: Math.cos(4 * Math.PI / 3), y: Math.sin(4 * Math.PI / 3), z: 1.2, r: 12, c: 'A' }, { x: Math.cos(5 * Math.PI / 3), y: Math.sin(5 * Math.PI / 3), z: 1.2, r: 12, c: 'A' },
-                { x: 0, y: 0, z: 1.2, r: 12, c: 'B', l: 'Bottom Face' },
+                { x: Math.cos(0), y: Math.sin(0), z: Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(Math.PI / 3), y: Math.sin(Math.PI / 3), z: Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: Math.cos(2 * Math.PI / 3), y: Math.sin(2 * Math.PI / 3), z: Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(Math.PI), y: Math.sin(Math.PI), z: Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: Math.cos(4 * Math.PI / 3), y: Math.sin(4 * Math.PI / 3), z: Math.sqrt(2 / 3), r: 12, c: 'A' }, { x: Math.cos(5 * Math.PI / 3), y: Math.sin(5 * Math.PI / 3), z: Math.sqrt(2 / 3), r: 12, c: 'A' },
+                { x: 0, y: 0, z: Math.sqrt(2 / 3), r: 12, c: 'B', l: 'Bottom Face' },
                 // Mid plane (3 atoms)
-                { x: 0.5 * Math.cos(Math.PI / 6), y: 0.5 * Math.sin(Math.PI / 6), z: 0, r: 16, c: 'E', l: 'B Layer' },
-                { x: 0.5 * Math.cos(5 * Math.PI / 6), y: 0.5 * Math.sin(5 * Math.PI / 6), z: 0, r: 16, c: 'E', l: 'B Layer' },
-                { x: 0.5 * Math.cos(9 * Math.PI / 6), y: 0.5 * Math.sin(9 * Math.PI / 6), z: 0, r: 16, c: 'E', l: 'B Layer' }
+                { x: Math.cos(Math.PI / 6) / Math.sqrt(3), y: Math.sin(Math.PI / 6) / Math.sqrt(3), z: 0, r: 16, c: 'E', l: 'B Layer' },
+                { x: Math.cos(5 * Math.PI / 6) / Math.sqrt(3), y: Math.sin(5 * Math.PI / 6) / Math.sqrt(3), z: 0, r: 16, c: 'E', l: 'B Layer' },
+                { x: Math.cos(9 * Math.PI / 6) / Math.sqrt(3), y: Math.sin(9 * Math.PI / 6) / Math.sqrt(3), z: 0, r: 16, c: 'E', l: 'B Layer' }
             ]
         }
     ];
