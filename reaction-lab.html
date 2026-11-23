@@ -25,7 +25,7 @@
         <aside class="palette">
             <div class="palette-header">
                 <h3>Elements</h3>
-                <input type="text" class="palette-search" id="palette-search" placeholder="Filter...">
+                <input type="search" aria-label="Filter element palette" class="palette-search" id="palette-search" placeholder="Filter...">
             </div>
             <div class="palette-list" id="palette-list">
                 <!-- Populated by JS -->
@@ -39,7 +39,17 @@
                 <button class="toolbar-btn react-btn" id="btn-react" title="Trigger reaction">React</button>
                 <button class="toolbar-btn" id="btn-undo" title="Undo last action">Undo</button>
             </div>
-            <canvas id="lab-canvas" class="lab-canvas"></canvas>
+            <div class="canvas-access">
+                <div class="canvas-actions">
+                    <label>Element <select id="lab-element" aria-label="Element to place"></select></label>
+                    <button class="toolbar-btn" id="lab-add" type="button">Place atom</button>
+                    <label>Selected <select id="lab-selected" aria-label="Selected atom"></select></label>
+                    <button class="toolbar-btn" id="lab-remove" type="button">Remove atom</button>
+                </div>
+                <p id="lab-help">Tap empty space to place the chosen element. Drag to move atoms, or select one and use arrow keys with the canvas focused. Use React to test bonding.</p>
+                <p id="lab-summary" role="status">0 atoms, 0 bonds.</p>
+            </div>
+            <canvas tabindex="0" aria-label="Reaction canvas" aria-describedby="lab-help lab-summary" id="lab-canvas" class="lab-canvas"></canvas>
 
             <!-- Energy Bar Overlay -->
             <div class="energy-overlay" id="energy-overlay" style="display:none;">
@@ -152,6 +162,7 @@
 
     <script src="shared.js"></script>
     <script src="reaction-lab.js"></script>
+    <script src="model-sources.js"></script>
     <script src="nav.js"></script>
     <script src="export.js"></script>
 </body>

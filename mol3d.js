@@ -208,6 +208,7 @@ const PRESET_MOLECULES = [
         bonds: [[0, 1, 1.5], [1, 2, 1.5]],
         lonePairs: [[0, 2], [1, 1], [2, 2]]
     },
+    ...Object.values(MOLECULE_RECORDS),
 ];
 
 // ═══════════════════════════════════════════════════════════════
@@ -561,6 +562,11 @@ function bondAngles(mol) {
 function updateInfoPanel(mol) {
     const angleText = bondAngles(mol);
     const bondingLabel = mol.hybridization.startsWith('VSEPR') ? 'Bonding model' : 'Hybridization';
+    document.getElementById('molecule-links').hidden = !mol.id;
+    if (mol.id) {
+        document.getElementById('open-builder').href = `organic.html?molecule=${mol.id}`;
+        document.getElementById('open-spectrum').href = `spectroscopy.html?molecule=${mol.id}`;
+    }
     document.getElementById('info-name').textContent = mol.name;
     document.getElementById('info-formula').textContent = mol.formula;
 
@@ -761,7 +767,7 @@ function animate() {
 
 // ─── Init ───
 buildMoleculeGrid();
-// Load water by default
-buildMolecule(PRESET_MOLECULES[0]);
-document.querySelector('.mol-btn').classList.add('active');
+const moleculeId = new URLSearchParams(location.search).get('molecule');
+const initialIndex = PRESET_MOLECULES.findIndex(molecule => molecule.id === moleculeId);
+document.querySelectorAll('.mol-btn')[Math.max(0, initialIndex)].click();
 animate();

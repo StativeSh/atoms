@@ -7,7 +7,6 @@ import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from subprocess import run
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -36,7 +35,7 @@ class ChemistrySmoke(unittest.TestCase):
     def setUp(self):
         self.page = self.browser.new_page()
         self.addCleanup(self.page.close)
-        self.page.route('https://fonts.googleapis.com/**', lambda route: route.abort())
+        self.page.route('https://**/*', lambda route: route.abort())
         self.errors = []
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
 
@@ -121,18 +120,85 @@ class ChemistrySmoke(unittest.TestCase):
         self.page.locator('#btn-uv').click()
         expect(self.page.get_by_text('279 nm', exact=True)).to_be_visible()
 
-    @unittest.skipUnless(os.environ.get('CHEMVERSE_TEST_WEBGL'), 'Enable with CHEMVERSE_TEST_WEBGL=1')
+    def test_guided_investigation(self):
+        self.open('index.html')
+        self.page.get_by_role('link', name='Run the titration investigation').click()
+        expect(self.page.locator('#analyte-conc-val')).to_have_text('Unknown')
+        expect(self.page.locator('#eq-point')).to_be_hidden()
+        expect(self.page.locator('#btn-add-5')).to_be_disabled()
+        self.page.locator('#predicted-volume').fill('22')
+        self.page.get_by_role('button', name='Record prediction').click()
+        self.page.locator('#measured-volume').fill('20')
+        self.page.get_by_role('button', name='Record measurement').click()
+        expect(self.page.locator('#investigation-feedback')).to_contain_text('Continue the titration')
+        for _ in range(4):
+            self.page.locator('#btn-add-5').click()
+        expect(self.page.locator('#ph-val')).to_have_text('7.00')
+        self.page.get_by_role('button', name='Record measurement').click()
+        self.page.locator('#mole-relationship').select_option('double')
+        self.page.locator('#calculated-concentration').fill('0.080')
+        self.page.get_by_role('button', name='Check my calculation').click()
+        expect(self.page.locator('#investigation-feedback')).to_contain_text('One mole')
+        self.page.locator('#mole-relationship').select_option('equal')
+        self.page.get_by_role('button', name='Check my calculation').click()
+        expect(self.page.locator('#investigation-feedback')).to_contain_text('Correct. The acid is 0.080 M')
+        self.page.get_by_role('link', name='Free exploration').click()
+        expect(self.page.locator('#analyte-conc')).to_be_enabled()
+
+    def test_molecule_handoffs_and_offline_export(self):
+        self.open('organic.html?molecule=acetone')
+        expect(self.page.locator('#iupac-name')).to_have_text('propan-2-one')
+        self.page.get_by_role('link', name='View in 3D').click()
+        expect(self.page.locator('#info-name')).to_have_text('Acetone')
+        self.page.get_by_role('link', name='Compare IR bands').click()
+        expect(self.page.locator('#spec-title')).to_have_text('Acetone')
+        self.page.get_by_text('Compare with measured IR', exact=True).click()
+        expect(self.page.locator('#reference-source')).to_have_attribute('href', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&Mask=80#IR-Spec')
+        self.page.get_by_role('link', name='Open in Organic Builder').click()
+        expect(self.page.locator('#iupac-name')).to_have_text('propan-2-one')
+        self.open('titration.html')
+        self.page.get_by_text('Model & sources', exact=True).click()
+        expect(self.page.get_by_text('Worked example', exact=True)).to_be_visible()
+        with self.page.expect_download() as download:
+            self.page.locator('#export-btn').click()
+        self.assertTrue(download.value.suggested_filename.endswith('.png'))
+
+    def test_mobile_canvas_and_keyboard_controls(self):
+        mobile = self.browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+        self.addCleanup(mobile.close)
+        mobile.route('https://**/*', lambda route: route.abort())
+        mobile.on('pageerror', lambda error: self.errors.append(str(error)))
+        base = f'http://127.0.0.1:{self.server.server_port}'
+        mobile.goto(base + '/organic.html')
+        mobile.locator('#btn-clear').tap()
+        mobile.locator('#org-element').select_option('O')
+        mobile.locator('#org-canvas').tap(position={'x': 84, 'y': 85})
+        mobile.locator('#org-element').select_option('C')
+        mobile.locator('#org-add').press('Enter')
+        expect(mobile.locator('#org-summary')).to_have_text('2 atoms, 1 bonds.')
+        mobile.locator('#org-selected').select_option('0')
+        mobile.locator('#org-bond-order').select_option('2')
+        mobile.locator('#org-connect').press('Enter')
+        expect(mobile.locator('#org-summary')).to_contain_text('Selected atom 1: O')
+        mobile.locator('#org-canvas').press('ArrowRight')
+        expect(mobile.locator('#org-summary')).to_contain_text('Moved atom 1')
+        mobile.locator('#org-canvas').press('Delete')
+        expect(mobile.locator('#org-summary')).to_have_text('1 atoms, 0 bonds.')
+        self.assertLessEqual(mobile.evaluate('document.documentElement.scrollWidth'), 390)
+
+        mobile.goto(base + '/reaction-lab.html')
+        mobile.locator('#lab-element').select_option('8')
+        mobile.locator('#lab-canvas').tap(position={'x': 86, 'y': 88})
+        expect(mobile.locator('#lab-summary')).to_contain_text('Selected: Oxygen')
+        mobile.locator('#lab-add').press('Enter')
+        expect(mobile.locator('#lab-summary')).to_contain_text('2 atoms')
+        mobile.locator('#lab-canvas').press('ArrowDown')
+        expect(mobile.locator('#lab-summary')).to_contain_text('Moved Oxygen')
+        mobile.locator('#lab-remove').press('Enter')
+        expect(mobile.locator('#lab-summary')).to_contain_text('1 atoms')
+        self.assertLessEqual(mobile.evaluate('document.documentElement.scrollWidth'), 390)
+
     def test_webgl_models(self):
-        # Fetch through the system trust store in environments whose Chromium
-        # profile has no CA for the HTTPS proxy.
-        def fetch_module(route):
-            response = run(
-                ['curl', '--fail', '--silent', '--show-error', '--max-time', '20', route.request.url],
-                capture_output=True, check=True
-            )
-            route.fulfill(body=response.stdout, content_type='application/javascript',
-                          headers={'Access-Control-Allow-Origin': '*'})
-        self.page.route('https://cdn.jsdelivr.net/npm/three@*/**', fetch_module)
         self.open('viewer.html?z=24')
         expect(self.page.locator('#electron-config-text')).to_contain_text('4s¹ 3d⁵')
         self.page.locator('#element-select').select_option('29')

@@ -14,17 +14,100 @@
     let atoms = [], bonds = [], selectedAtom = null, dragAtom = null, tool = 'C', bondOrder = 1;
     const canvas = document.getElementById('org-canvas'), ctx = canvas.getContext('2d');
 
-    // ─── Tool Selectors ───
-    document.querySelectorAll('.atom-btn').forEach(b => b.addEventListener('click', () => {
-        tool = b.dataset.atom;
-        document.querySelectorAll('.atom-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-    }));
-    document.querySelectorAll('.bond-btn').forEach(b => b.addEventListener('click', () => {
-        bondOrder = +b.dataset.bond;
-        document.querySelectorAll('.bond-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-    }));
+    const elementPicker = document.getElementById('org-element');
+    const selectedPicker = document.getElementById('org-selected');
+    const targetPicker = document.getElementById('org-bond-target');
+    const orderPicker = document.getElementById('org-bond-order');
+    const connectButton = document.getElementById('org-connect');
+    const removeButton = document.getElementById('org-remove');
+    const summary = document.getElementById('org-summary');
+    const atomButtons = document.querySelectorAll('.atom-btn');
+    const bondButtons = document.querySelectorAll('.bond-btn');
+
+    for (const symbol of Object.keys(ATOM_DATA)) elementPicker.add(new Option(symbol, symbol));
+    function selectElement(symbol) {
+        tool = elementPicker.value = symbol;
+        atomButtons.forEach(button => {
+            const active = button.dataset.atom === tool;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+    function selectOrder(order) {
+        bondOrder = Number(order);
+        orderPicker.value = String(order);
+        bondButtons.forEach(button => {
+            const active = Number(button.dataset.bond) === bondOrder;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+    elementPicker.addEventListener('change', () => selectElement(elementPicker.value));
+    orderPicker.addEventListener('change', () => selectOrder(orderPicker.value));
+    atomButtons.forEach(button => button.addEventListener('click', () => selectElement(button.dataset.atom)));
+    bondButtons.forEach(button => button.addEventListener('click', () => selectOrder(button.dataset.bond)));
+    selectElement('C');
+    selectOrder(1);
+
+    selectedPicker.addEventListener('change', () => {
+        selectedAtom = selectedPicker.value === '' ? null : Number(selectedPicker.value);
+        draw(); updateCanvasControls();
+    });
+    connectButton.addEventListener('click', () => {
+        if (selectedAtom === null || targetPicker.value === '') return;
+        const target = Number(targetPicker.value);
+        setBond(selectedAtom, target, bondOrder);
+        draw(); updateInfo(`Set a ${orderPicker.selectedOptions[0].textContent.toLowerCase()} bond between atoms ${selectedAtom + 1} and ${target + 1}.`);
+    });
+    removeButton.addEventListener('click', removeSelected);
+    document.getElementById('org-add').addEventListener('click', () => {
+        const grid = Array.from({ length: 77 }, (_, i) => ({
+            x: 55 + (i % 11) * 69, y: 45 + Math.floor(i / 11) * 60
+        }));
+        const point = grid.find(({ x, y }) => atoms.every(atom => Math.hypot(x - atom.x, y - atom.y) > 35));
+        if (point) placeAtom(point.x, point.y);
+        else summary.textContent = 'No clear space. Remove or move an atom before placing another.';
+    });
+
+    function updateCanvasControls(message = '') {
+        const previousTarget = targetPicker.value;
+        const options = () => atoms.map((atom, i) => new Option(`${i + 1}. ${atom.el}`, String(i)));
+        selectedPicker.replaceChildren(new Option('None', ''), ...options());
+        selectedPicker.value = selectedAtom === null ? '' : String(selectedAtom);
+        const targets = options().filter(option => option.value !== selectedPicker.value);
+        targetPicker.replaceChildren(...targets);
+        if (targets.some(option => option.value === previousTarget)) targetPicker.value = previousTarget;
+        connectButton.disabled = selectedAtom === null || !targets.length;
+        removeButton.disabled = selectedAtom === null;
+        const selection = selectedAtom === null ? '' : ` Selected atom ${selectedAtom + 1}: ${atoms[selectedAtom].el}.`;
+        summary.textContent = [message, `${atoms.length} atoms, ${bonds.length} bonds.${selection}`].filter(Boolean).join(' ');
+    }
+
+    function setBond(a, b, order) {
+        const current = bonds.find(bond => (bond.a === a && bond.b === b) || (bond.a === b && bond.b === a));
+        if (current) current.order = order;
+        else bonds.push({ a, b, order });
+    }
+
+    function placeAtom(x, y) {
+        const index = atoms.push({ el: tool, x, y }) - 1;
+        if (selectedAtom !== null) {
+            setBond(selectedAtom, index, bondOrder);
+            selectedAtom = null;
+        } else selectedAtom = index;
+        draw(); updateInfo();
+    }
+
+    function removeSelected() {
+        if (selectedAtom === null) return;
+        const removed = selectedAtom;
+        atoms.splice(removed, 1);
+        bonds = bonds.filter(bond => bond.a !== removed && bond.b !== removed).map(({ a, b, order }) => ({
+            a: a > removed ? a - 1 : a, b: b > removed ? b - 1 : b, order
+        }));
+        selectedAtom = null;
+        draw(); updateInfo();
+    }
 
     // ─── Quick Builds ───
     document.querySelectorAll('.quick-btn').forEach(b => b.addEventListener('click', () => {
@@ -35,7 +118,7 @@
     document.getElementById('btn-add-h').addEventListener('click', autoAddH);
 
     function buildChain(n) {
-        atoms = []; bonds = [];
+        atoms = []; bonds = []; selectedAtom = null;
         for (let i = 0; i < n; i++) {
             atoms.push({ el: 'C', x: 150 + i * 80, y: 225 + (i % 2) * 30 });
             if (i > 0) bonds.push({ a: i - 1, b: i, order: 1 });
@@ -45,13 +128,13 @@
 
     function buildPreset(name) {
         atoms = []; bonds = [];
-        if (name === 'ethanol') {
-            atoms.push({ el: 'C', x: 250, y: 225 }, { el: 'C', x: 370, y: 225 }, { el: 'O', x: 490, y: 225 }, { el: 'H', x: 540, y: 225 });
-            bonds.push({ a: 0, b: 1, order: 1 }, { a: 1, b: 2, order: 1 }, { a: 2, b: 3, order: 1 });
-            autoAddH();
-        } else if (name === 'acetone') {
-            atoms.push({ el: 'C', x: 250, y: 225 }, { el: 'C', x: 400, y: 225 }, { el: 'C', x: 550, y: 225 }, { el: 'O', x: 400, y: 120 });
-            bonds.push({ a: 0, b: 1, order: 1 }, { a: 1, b: 2, order: 1 }, { a: 1, b: 3, order: 2 });
+        selectedAtom = null;
+        const record = Object.hasOwn(MOLECULE_RECORDS, name) ? MOLECULE_RECORDS[name] : null;
+        if (record) {
+            const symbols = { 6: 'C', 8: 'O' };
+            atoms = record.layout.map(([x, y], i) => ({ el: symbols[record.atoms[i].z], x, y }));
+            bonds = record.bonds.filter(([a, b]) => a < atoms.length && b < atoms.length)
+                .map(([a, b, order]) => ({ a, b, order }));
             autoAddH();
         } else if (name === 'acetic-acid') {
             atoms.push({ el: 'C', x: 250, y: 225 }, { el: 'C', x: 400, y: 225 }, { el: 'O', x: 400, y: 120 }, { el: 'O', x: 530, y: 225 }, { el: 'H', x: 600, y: 225 });
@@ -91,39 +174,49 @@
     }
 
     // ─── Canvas Interaction ───
-    canvas.addEventListener('mousedown', e => {
-        const { x, y } = canvasCoords(e);
+    canvas.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        const { x, y } = canvasCoords(event);
         const hit = findAtom(x, y);
-        if (hit !== null) {
-            if (selectedAtom !== null && selectedAtom !== hit) {
-                // Bond between selected and hit
-                const existing = bonds.find(b => (b.a === selectedAtom && b.b === hit) || (b.a === hit && b.b === selectedAtom));
-                if (existing) existing.order = Math.min(3, existing.order + 1);
-                else bonds.push({ a: selectedAtom, b: hit, order: bondOrder });
-                selectedAtom = null;
-            } else {
-                selectedAtom = hit; dragAtom = hit;
-            }
+        if (hit === null) {
+            placeAtom(x, y);
+            return;
+        }
+        if (selectedAtom !== null && selectedAtom !== hit) {
+            setBond(selectedAtom, hit, bondOrder);
+            selectedAtom = null;
         } else {
-            // New atom
-            atoms.push({ el: tool, x, y });
-            if (selectedAtom !== null) {
-                bonds.push({ a: selectedAtom, b: atoms.length - 1, order: bondOrder });
-                selectedAtom = null;
-            } else {
-                selectedAtom = atoms.length - 1;
-            }
+            selectedAtom = dragAtom = hit;
+            canvas.setPointerCapture(event.pointerId);
         }
         draw(); updateInfo();
     });
-
-    canvas.addEventListener('mousemove', e => {
-        if (dragAtom === null) return;
-        const { x, y } = canvasCoords(e);
-        atoms[dragAtom].x = x; atoms[dragAtom].y = y;
-        draw();
+    canvas.addEventListener('pointermove', event => {
+        if (dragAtom === null || !canvas.hasPointerCapture(event.pointerId)) return;
+        const { x, y } = canvasCoords(event);
+        moveAtom(atoms[dragAtom], x, y);
     });
-    canvas.addEventListener('mouseup', () => { dragAtom = null; });
+    canvas.addEventListener('lostpointercapture', () => { dragAtom = null; });
+    canvas.addEventListener('keydown', event => {
+        if (selectedAtom === null) return;
+        if (event.key === 'Delete') {
+            event.preventDefault();
+            removeSelected();
+            return;
+        }
+        const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const atom = atoms[selectedAtom];
+        moveAtom(atom, atom.x + delta[0], atom.y + delta[1]);
+        summary.textContent = `Moved atom ${selectedAtom + 1}: ${atom.el} to ${Math.round(atom.x)}, ${Math.round(atom.y)}.`;
+    });
+
+    function moveAtom(atom, x, y) {
+        atom.x = Math.max(20, Math.min(canvas.width - 20, x));
+        atom.y = Math.max(20, Math.min(canvas.height - 20, y));
+        draw();
+    }
 
     function canvasCoords(e) {
         const rect = canvas.getBoundingClientRect();
@@ -179,15 +272,17 @@
 
         if (atoms.length === 0) {
             ctx.fillStyle = '#8A8A90'; ctx.font = '500 16px "Inter Tight", Inter, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('Click to place atoms • Click two atoms to bond them', w / 2, h / 2);
+            ctx.fillText('Place an atom to start', w / 2, h / 2);
         }
     }
 
     // ═══════════════════════════════════
     // Analysis: Formula, IUPAC, FG
     // ═══════════════════════════════════
-    function updateInfo() {
+    function updateInfo(message) {
+        updateCanvasControls(message);
         if (atoms.length === 0) {
+            document.getElementById('molecule-links').hidden = true;
             ['iupac-name', 'mol-formula2', 'mol-weight', 'dou'].forEach(id => document.getElementById(id).textContent = '—');
             document.getElementById('fg-detected').innerHTML = '<span style="color:#8A8A90">No molecule</span>';
             document.getElementById('mol-formula').textContent = '—'; document.getElementById('mol-mw').textContent = '—';
@@ -219,7 +314,14 @@
         document.getElementById('dou').textContent = graph.valid && graph.connected && graph.complete && dou >= 0 ? dou.toFixed(0) : '—';
 
         // IUPAC naming (simple alkanes/alkenes/alkynes/alcohols)
-        document.getElementById('iupac-name').textContent = getIUPAC(graph);
+        const iupac = getIUPAC(graph);
+        document.getElementById('iupac-name').textContent = iupac;
+        const record = Object.values(MOLECULE_RECORDS).find(molecule => molecule.iupac === iupac);
+        document.getElementById('molecule-links').hidden = !record;
+        if (record) {
+            document.getElementById('open-3d').href = `mol3d.html?molecule=${record.id}`;
+            document.getElementById('open-spectrum').href = `spectroscopy.html?molecule=${record.id}`;
+        }
 
         // Functional group detection
         detectFG(graph);
@@ -361,7 +463,9 @@
 
     // ─── Init ───
     draw(); updateInfo();
-    buildChain(3); // Start with propane
+    const moleculeId = new URLSearchParams(location.search).get('molecule');
+    if (Object.hasOwn(MOLECULE_RECORDS, moleculeId)) buildPreset(moleculeId);
+    else buildChain(3);
 })();
 
     // ─── Explain Mode Hooks ───

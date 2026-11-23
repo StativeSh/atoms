@@ -238,3 +238,34 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.investigation {
+    width: min(var(--tool-width), 100% - 32px);
+    margin: 0 auto 24px;
+    padding: clamp(16px, 3vw, 28px);
+    color: var(--ink);
+    background: var(--surface, #fff);
+    border: 1px solid var(--card-edge);
+    border-radius: 24px;
+}
+.investigation-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.investigation-heading h2 { margin: 0 0 8px; }
+.investigation p { margin: 0; }
+.investigation-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 16px 30px;
+    padding-inline-start: 1.5rem;
+}
+.investigation-steps form { display: grid; gap: 8px; }
+.investigation-steps label { font-weight: 650; }
+.investigation-steps input,
+.investigation-steps select { min-height: 44px; width: 100%; }
+.investigation .action-btn { min-height: 44px; margin: 0; }
+.investigation .investigation-feedback { margin: 14px 0; }

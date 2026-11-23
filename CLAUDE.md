@@ -15,7 +15,7 @@ python3 -m http.server 8080
 ```
 
 ### Chemistry regression checks
-Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium. Set `CHEMVERSE_TEST_WEBGL=1` to include the CDN-dependent 3D checks.
+Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium. The default suite includes the locally bundled 3D tools.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ Each chemistry tool is a **self-contained HTML + JS + CSS triplet** (e.g., `reac
 | Electrochemistry | `electrochem` | Canvas animation, Nernst equation |
 
 ### Rendering
-- **Three.js** (CDN import map) for the 3D modules (`mol3d`, `viewer`/`main.js`).
+- **Three.js** (local import map) for the 3D modules (`mol3d`, `viewer`/`main.js`).
 - **HTML5 Canvas 2D** + `requestAnimationFrame` for all 2D modules.
 - No server backend — all chemistry calculations run in the browser.
 

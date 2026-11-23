@@ -97,6 +97,10 @@
                 </div>
             </div>
 
+            <p class="molecule-links" id="molecule-links" hidden>
+                <a id="open-builder">Open in Organic Builder</a>
+                <a id="open-spectrum">Compare IR bands</a>
+            </p>
             <div class="info-section" id="bond-section" style="display:none;">
                 <h3>Bonds</h3>
                 <div id="bond-list" class="bond-list-3d">
@@ -114,15 +118,17 @@
     </div>
 
     <script src="shared.js"></script>
+    <script src="molecule-records.js"></script>
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            "three": "./vendor/three-0.170.0/three.module.js",
+            "three/addons/": "./vendor/three-0.170.0/addons/"
         }
     }
     </script>
     <script type="module" src="mol3d.js"></script>
+    <script src="model-sources.js"></script>
     <script src="nav.js"></script>
     <script src="export.js"></script>
 </body>

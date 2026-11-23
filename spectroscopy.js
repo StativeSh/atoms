@@ -33,14 +33,7 @@
 
     // ─── Preset Molecules ───
     const MOLECULES = [
-        {
-            name: 'Ethanol',
-            formula: 'C₂H₅OH',
-            groups: ['O-H (alcohol)', 'C-H (sp³)', 'C-O'],
-            uvLambda: null,
-            uvDesc: 'No significant UV absorption',
-            structure: 'CH₃-CH₂-OH',
-        },
+        MOLECULE_RECORDS.ethanol,
         {
             name: 'Acetic Acid',
             formula: 'CH₃COOH',
@@ -49,14 +42,7 @@
             uvDesc: 'n→π* transition of C=O',
             structure: 'CH₃-C(=O)-OH',
         },
-        {
-            name: 'Acetone',
-            formula: '(CH₃)₂CO',
-            groups: ['C-H (sp³)', 'C=O (ketone)'],
-            uvLambda: 279,
-            uvDesc: 'n→π* transition of C=O',
-            structure: 'CH₃-C(=O)-CH₃',
-        },
+        MOLECULE_RECORDS.acetone,
         {
             name: 'Benzene',
             formula: 'C₆H₆',
@@ -157,7 +143,10 @@
         activeMode = mode;
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
         document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
-        if (activeMol !== null) drawSpectrum();
+        if (activeMol !== null) {
+            updateReference(MOLECULES[activeMol]);
+            drawSpectrum();
+        }
     }
 
     // ─── Select Molecule ───
@@ -171,6 +160,13 @@
         });
 
         // Update header
+        const links = document.getElementById('molecule-links');
+        links.hidden = !mol.id;
+        if (mol.id) {
+            document.getElementById('open-builder').href = `organic.html?molecule=${mol.id}`;
+            document.getElementById('open-3d').href = `mol3d.html?molecule=${mol.id}`;
+        }
+        updateReference(mol);
         document.getElementById('spec-title').textContent = mol.name;
         document.getElementById('spec-formula').textContent = mol.formula;
 
@@ -188,6 +184,36 @@
         drawSpectrum();
         buildPeakTable(peaks);
     }
+
+    const reference = document.getElementById('measured-spectrum');
+    const referenceImage = document.getElementById('reference-spectrum');
+    const referenceSource = document.getElementById('reference-source');
+    const referenceError = document.getElementById('reference-error');
+    const webbook = 'https://webbook.nist.gov/cgi/cbook.cgi';
+
+    function updateReference(mol) {
+        reference.hidden = !mol.cas || activeMode !== 'ir';
+        if (reference.hidden) {
+            reference.open = false;
+            return;
+        }
+        referenceSource.href = `${webbook}?ID=${mol.cas}&Mask=80#IR-Spec`;
+        document.getElementById('reference-conditions').textContent =
+            `NIST Chemistry WebBook, ${mol.name}, IR spectrum 0. Check NIST’s listed phase, instrument and sample preparation before comparing bands.`;
+        if (reference.open) loadReference();
+    }
+    function loadReference() {
+        const mol = MOLECULES[activeMol];
+        if (reference.hidden || !reference.open) return;
+        referenceImage.hidden = false;
+        referenceError.hidden = true;
+        referenceImage.src = `${webbook}?Spec=${mol.cas}&Index=0&Type=IR`;
+    }
+    reference.addEventListener('toggle', loadReference);
+    referenceImage.addEventListener('error', () => {
+        referenceImage.hidden = true;
+        referenceError.hidden = false;
+    });
 
     function getActivePeaks(mol) {
         return IR_DATABASE.filter(entry => mol.groups.includes(entry.group));
@@ -661,6 +687,7 @@
     ctx.fillText('Select a molecule to view its spectrum', canvas.width / 2, canvas.height / 2);
 
     // Auto-select first molecule
-    selectMolecule(0);
+    const moleculeId = new URLSearchParams(location.search).get('molecule');
+    selectMolecule(Math.max(0, MOLECULES.findIndex(molecule => molecule.id === moleculeId)));
 
 })();

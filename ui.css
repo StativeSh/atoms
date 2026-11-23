@@ -671,3 +671,40 @@ input[type="range"]::-moz-range-thumb {
     background: #B8B8C0;
     background-clip: content-box;
 }
+
+[hidden] { display: none !important; }
+
+.model-panel {
+    margin-block: 14px;
+    padding: 12px 14px;
+    background: var(--card, white);
+    border: 1px solid var(--card-edge);
+    border-radius: 14px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+.model-panel summary {
+    cursor: pointer;
+    font-weight: 650;
+    padding-block: 5px;
+}
+.model-panel p { margin: 8px 0; }
+.model-panel figure { margin: 8px 0; }
+.model-panel img { display: block; width: 100%; height: auto; }
+body > .model-panel-tool { width: min(var(--tool-width), 100% - 32px); margin: 20px auto; }
+.molecule-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0; }
+.canvas-access { display: grid; gap: 8px; padding: 10px 0; }
+.canvas-access p { margin: 0; }
+.canvas-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.canvas-actions button, .canvas-actions select { min-height: 44px; }
+canvas[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+.canvas-actions button {
+    padding: 0 12px;
+    border: 1px solid var(--card-edge);
+    border-radius: 12px;
+    background: var(--chip);
+    color: var(--ink);
+    font: inherit;
+}
+.canvas-actions button:disabled { opacity: 0.55; }

@@ -19,6 +19,9 @@
         'universal': { low: 0, high: 14, colorBelow: '', colorAbove: '' }
     };
 
+    const investigation = new URLSearchParams(location.search).get('investigation') === 'unknown-acid';
+    const unknownConcentration = 0.080;
+    let investigationStage = 0;
     let dataPoints = [], volAdded = 0;
     const flaskCanvas = document.getElementById('flask-canvas'), fctx = flaskCanvas.getContext('2d');
     const phCanvas = document.getElementById('ph-canvas'), pctx = phCanvas.getContext('2d');
@@ -49,13 +52,13 @@
 
     function getAnalyte() { return SPECIES[anSel.value]; }
     function getTitrant() { return SPECIES[tiSel.value]; }
-    function getCa() { return Math.pow(10, parseFloat(anConcSlider.value)); }
+    function getCa() { return investigation ? unknownConcentration : Math.pow(10, parseFloat(anConcSlider.value)); }
     function getVa() { return parseFloat(anVolSlider.value); }
     function getCt() { return Math.pow(10, parseFloat(tiConcSlider.value)); }
 
     function reset() {
         volAdded = 0; dataPoints = [{ v: 0, ph: calcPH(0) }];
-        document.getElementById('analyte-conc-val').textContent = getCa().toFixed(3) + ' M';
+        document.getElementById('analyte-conc-val').textContent = investigation ? 'Unknown' : getCa().toFixed(3) + ' M';
         document.getElementById('analyte-vol-val').textContent = getVa() + ' mL';
         document.getElementById('titrant-conc-val').textContent = getCt().toFixed(3) + ' M';
         updateAnalysis(); updatePH(); drawFlask(); drawCurve();
@@ -96,6 +99,7 @@
     }
 
     function addTitrant(vol) {
+        if (investigation && investigationStage !== 1) return;
         const maxVol = plotLimit();
         const steps = Math.round(vol / 0.05);
         for (let i = 0; i < steps && volAdded < maxVol; i++) {
@@ -211,7 +215,7 @@
 
         const pad = { l: 45, r: 15, t: 20, b: 35 };
         const gw = w - pad.l - pad.r, gh = h - pad.t - pad.b;
-        const maxV = plotLimit();
+        const maxV = investigation ? 35 : plotLimit();
         const tick = Math.max(5, Math.ceil(maxV / 50) * 5);
 
         // Grid
@@ -238,12 +242,15 @@
         pctx.save(); pctx.translate(12, h / 2); pctx.rotate(-Math.PI / 2); pctx.fillText('pH', 0, 0); pctx.restore();
 
         // Equivalence point line
-        const eqVol = getCa() * getVa() / getCt();
-        const eqX = pad.l + (eqVol / maxV) * gw;
-        pctx.strokeStyle = 'rgba(201,138,0,0.55)'; pctx.setLineDash([4, 4]); pctx.lineWidth = 1;
-        pctx.beginPath(); pctx.moveTo(eqX, pad.t); pctx.lineTo(eqX, h - pad.b); pctx.stroke();
-        pctx.setLineDash([]); pctx.fillStyle = '#9A6A00'; pctx.font = '500 12px Inter, sans-serif';
-        pctx.fillText('Eq.Pt', eqX, pad.t - 5);
+        if (!investigation) {
+            const eqVol = getCa() * getVa() / getCt();
+            const eqX = pad.l + (eqVol / maxV) * gw;
+            pctx.strokeStyle = 'rgba(201,138,0,0.55)'; pctx.setLineDash([4, 4]); pctx.lineWidth = 1;
+            pctx.beginPath(); pctx.moveTo(eqX, pad.t); pctx.lineTo(eqX, h - pad.b); pctx.stroke();
+            pctx.setLineDash([]); pctx.fillStyle = '#9A6A00'; pctx.font = '500 12px Inter, sans-serif';
+            pctx.fillText('Eq.Pt', eqX, pad.t - 5);
+
+        }
 
         // pH=7 line
         const y7 = pad.t + gh - (7 / 14) * gh;
@@ -270,7 +277,75 @@
         }
     }
 
+    function setupInvestigation() {
+        document.getElementById('unknown-acid').hidden = false;
+        document.getElementById('open-investigation').hidden = true;
+        for (const control of [anSel, tiSel, anConcSlider, anVolSlider, tiConcSlider]) {
+            control.disabled = true;
+        }
+        anConcSlider.hidden = true;
+        for (const id of ['eq-point', 'half-eq', 'eq-ph']) {
+            document.getElementById(id).closest('.readout, .info-card').hidden = true;
+        }
+
+        const predictionForm = document.getElementById('prediction-form');
+        const measurementForm = document.getElementById('measurement-form');
+        const calculationForm = document.getElementById('calculation-form');
+        const feedback = document.getElementById('investigation-feedback');
+        const additions = document.querySelectorAll('.flask-controls button');
+        const resetButton = document.getElementById('btn-reset');
+        const prediction = document.getElementById('predicted-volume');
+        const measurement = document.getElementById('measured-volume');
+        const result = document.getElementById('calculated-concentration');
+        const relationship = document.getElementById('mole-relationship');
+        const setEnabled = (form, enabled) => {
+            for (const control of form.elements) control.disabled = !enabled;
+        };
+        for (const button of additions) button.disabled = true;
+        resetButton.disabled = true;
+        predictionForm.addEventListener('submit', event => {
+            event.preventDefault();
+            investigationStage = 1;
+            setEnabled(predictionForm, false);
+            setEnabled(measurementForm, true);
+            for (const button of additions) button.disabled = false;
+            resetButton.disabled = false;
+            feedback.textContent = `Prediction recorded at ${prediction.value} mL. Add NaOH below and record your equivalence volume.`;
+            additions[0].focus();
+        });
+        measurementForm.addEventListener('submit', event => {
+            event.preventDefault();
+            const equivalence = getCa() * getVa() / getCt();
+            if (volAdded + 1e-8 < equivalence) {
+                feedback.textContent = 'Continue the titration. You have yet to reach the steep jump near pH 7.';
+                return;
+            }
+            if (Math.abs(measurement.valueAsNumber - equivalence) > 0.051) {
+                feedback.textContent = 'Check the volume at pH 7.00. If you passed it, reset and use smaller additions near the jump.';
+                return;
+            }
+            investigationStage = 2;
+            setEnabled(measurementForm, false);
+            setEnabled(calculationForm, true);
+            for (const button of additions) button.disabled = true;
+            resetButton.disabled = true;
+            feedback.textContent = `You measured ${measurement.value} mL. Use that volume to calculate the moles of NaOH delivered.`;
+            relationship.focus();
+        });
+        calculationForm.addEventListener('submit', event => {
+            event.preventDefault();
+            if (relationship.value !== 'equal') {
+                feedback.textContent = 'Check the balanced equation. One mole of HCl reacts with one mole of NaOH.';
+            } else if (Math.abs(result.valueAsNumber - getCa()) > 0.0011) {
+                feedback.textContent = 'Multiply 0.100 M by the measured NaOH volume in litres for moles. Divide those moles by 0.02500 L.';
+            } else {
+                feedback.textContent = `Correct. The acid is ${getCa().toFixed(3)} M. The NaOH delivered ${(getCa() * getVa() / 1000).toFixed(5)} mol, equal to the HCl in 25.00 mL.`;
+            }
+        });
+    }
+
     // ─── Init ───
+    if (investigation) setupInvestigation();
     updateTitrants();
 })();
 

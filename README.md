@@ -53,7 +53,11 @@ open http://localhost:8080
 
 ## Chemistry regression checks
 
-Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium installed. Set `CHEMVERSE_TEST_WEBGL=1` to include the 3D checks, which need network access to the Three.js CDN.
+Run `python3 tests/chemistry_smoke.py` with Playwright and Chromium installed. The browser tests block external HTTPS requests and exercise the local 3D and export dependencies.
+
+## Publishing
+
+For verified releases, select **GitHub Actions** as the source under **Settings → Pages**. The Pages workflow runs the smoke tests before deploying from `main`. It then checks the public `version.json` against the expected commit and confirms that the investigation page is present.
 
 ## 🛠️ Tech Stack
 

@@ -44,9 +44,24 @@
                 <span class="spec-formula" id="spec-formula"></span>
             </div>
             <p>These schematic traces show selected bands. Compare peak shapes and intensities with measured spectra and sample conditions in the NIST Chemistry WebBook, for example <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&amp;Mask=80#IR-Spec">acetone IR</a> or <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C71432&amp;Mask=400#UV-Vis-Spec">benzene UV–Vis</a>.</p>
-            <div class="canvas-wrapper">
-                <canvas id="spectrum-canvas" width="900" height="400"></canvas>
+            <div class="spectrum-comparison">
+                <div class="canvas-wrapper">
+                    <canvas id="spectrum-canvas" width="900" height="400"></canvas>
+                </div>
+                <details class="model-panel" id="measured-spectrum" hidden>
+                    <summary>Compare with measured IR</summary>
+                    <figure>
+                        <img id="reference-spectrum" alt="Measured infrared transmission spectrum from the NIST Chemistry WebBook">
+                        <figcaption id="reference-conditions"></figcaption>
+                    </figure>
+                    <p id="reference-error" role="status" hidden>The reference image could not load here.</p>
+                    <a id="reference-source">Open the NIST spectrum and sample conditions</a>
+                </details>
             </div>
+            <p class="molecule-links" id="molecule-links" hidden>
+                <a id="open-builder">Open in Organic Builder</a>
+                <a id="open-3d">View in 3D</a>
+            </p>
             <div class="peak-info" id="peak-info">
                 <p class="peak-hint">Click or hover over peaks for details</p>
             </div>
@@ -69,7 +84,9 @@
     </div>
 
     <script src="shared.js"></script>
+    <script src="molecule-records.js"></script>
     <script src="spectroscopy.js"></script>
+    <script src="model-sources.js"></script>
     <script src="nav.js"></script>
     <script src="export.js"></script>
 </body>

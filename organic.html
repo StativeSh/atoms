@@ -62,8 +62,25 @@
             </div>
         </aside>
         <main class="org-viewport">
+            <div class="canvas-access">
+                <div class="canvas-actions">
+                    <label>Element <select id="org-element" aria-label="Element to place"></select></label>
+                    <button class="toolbar-btn" id="org-add" type="button">Place atom</button>
+                    <label>Selected <select id="org-selected" aria-label="Selected atom"></select></label>
+                    <button class="toolbar-btn" id="org-remove" type="button">Remove atom</button>
+                </div>
+                <div class="canvas-actions">
+                    <label>Bond to <select id="org-bond-target" aria-label="Bond target"></select></label>
+                    <label>Order <select id="org-bond-order" aria-label="Bond order">
+                        <option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option>
+                    </select></label>
+                    <button class="toolbar-btn" id="org-connect" type="button">Set bond</button>
+                </div>
+                <p id="org-help">Tap empty space to place an atom. Tap atoms to connect them. With the canvas focused, arrow keys move the selected atom and Delete removes it.</p>
+                <p id="org-summary" role="status"></p>
+            </div>
             <div class="canvas-container">
-                <canvas id="org-canvas" width="800" height="450"></canvas>
+                <canvas tabindex="0" aria-label="Organic molecule canvas" aria-describedby="org-help org-summary" id="org-canvas" width="800" height="450"></canvas>
             </div>
             <div class="org-status">
                 <span id="mol-formula">—</span>
@@ -88,6 +105,10 @@
                 <div class="info-label">Degree of Unsaturation</div>
                 <div class="info-value" id="dou">—</div>
             </div>
+            <p class="molecule-links" id="molecule-links" hidden>
+                <a id="open-3d">View in 3D</a>
+                <a id="open-spectrum">Compare IR bands</a>
+            </p>
             <div class="fg-section">
                 <h3>Functional groups</h3>
                 <div id="fg-detected">—</div>
@@ -95,7 +116,9 @@
         </aside>
     </div>
     <script src="explain.js"></script>
+    <script src="molecule-records.js"></script>
     <script src="organic.js"></script>
+    <script src="model-sources.js"></script>
     <script src="nav.js"></script>
     <script src="export.js"></script>
 </body>

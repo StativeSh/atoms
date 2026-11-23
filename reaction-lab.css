@@ -593,3 +593,7 @@
         flex: 1 1 180px;
     }
 }
+
+.palette-item { font: inherit; text-align: start; color: var(--ink); }
+.palette-item[aria-pressed="true"] { border-color: var(--accent); }
+.lab-canvas { height: clamp(300px, 50vw, 500px); min-height: 0; }

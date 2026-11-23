@@ -312,3 +312,11 @@
         max-height: 260px;
     }
 }
+
+.spectrum-comparison { display: grid; gap: 12px; align-items: start; }
+.spectrum-comparison > details { margin: 0; }
+@media (min-width: 1200px) {
+    .spectrum-comparison:has(> details[open]) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}

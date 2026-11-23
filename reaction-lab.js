@@ -18,11 +18,9 @@
     let W, H;
 
     function resize() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        W = canvas.width = rect.width * devicePixelRatio;
-        H = canvas.height = rect.height * devicePixelRatio;
-        canvas.style.width = rect.width + 'px';
-        canvas.style.height = rect.height + 'px';
+        const rect = canvas.getBoundingClientRect();
+        W = canvas.width = Math.round(rect.width * devicePixelRatio);
+        H = canvas.height = Math.round(rect.height * devicePixelRatio);
         ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
     }
     window.addEventListener('resize', resize);
@@ -35,11 +33,17 @@
     let nextId = 1;
     let dragging = null;
     let dragOffX = 0, dragOffY = 0;
+    let dragSaved = false;
     let undoStack = [];
     let activePreset = null;
     let score = 0;
     let reacting = false;
     let hoveredAtom = null;
+    let selectedAtom = null;
+    const elementPicker = document.getElementById('lab-element');
+    const selectedPicker = document.getElementById('lab-selected');
+    const removeButton = document.getElementById('lab-remove');
+    const summary = document.getElementById('lab-summary');
 
     const BASE_RADIUS = 22;
     const BOND_DIST = 72;
@@ -122,6 +126,48 @@
         return MOLECULAR_SHAPES[key] || null;
     }
 
+    for (const z of LAB_ELEMENTS) {
+        const element = getElementInfo(z);
+        elementPicker.add(new Option(`${element.name} (${element.symbol})`, String(z)));
+    }
+    function selectElement(z) {
+        elementPicker.value = String(z);
+        document.querySelectorAll('.palette-item').forEach(button =>
+            button.setAttribute('aria-pressed', String(Number(button.dataset.z) === z)));
+    }
+    elementPicker.addEventListener('change', () => selectElement(Number(elementPicker.value)));
+    selectedPicker.addEventListener('change', () => {
+        selectedAtom = atoms.find(atom => atom.id === Number(selectedPicker.value)) ?? null;
+        updateCanvasControls();
+        render();
+    });
+    document.getElementById('lab-add').addEventListener('click', () => {
+        if (reacting) return;
+        const width = W / devicePixelRatio, height = H / devicePixelRatio;
+        for (let y = 48; y < height - 30; y += 60) {
+            for (let x = 42; x < width - 30; x += 60) {
+                if (atoms.every(atom => Math.hypot(atom.x - x, atom.y - y) >= 48)) {
+                    addAtom(Number(elementPicker.value), x, y);
+                    return;
+                }
+            }
+        }
+        summary.textContent = 'No clear space. Remove or move an atom before placing another.';
+    });
+    removeButton.addEventListener('click', () => {
+        if (!reacting && selectedAtom) removeAtom(selectedAtom);
+    });
+
+    function updateCanvasControls() {
+        if (!atoms.includes(selectedAtom)) selectedAtom = null;
+        const options = atoms.map((atom, i) => new Option(`${i + 1}. ${getElementInfo(atom.z).name}`, atom.id));
+        selectedPicker.replaceChildren(new Option('None', ''), ...options);
+        selectedPicker.value = selectedAtom?.id ?? '';
+        removeButton.disabled = !selectedAtom || reacting;
+        const selection = selectedAtom ? ` Selected: ${getElementInfo(selectedAtom.z).name}.` : '';
+        summary.textContent = `${atoms.length} atoms, ${bonds.length} bonds.${selection}`;
+    }
+
     // ─── Build Palette ───
     function buildPalette() {
         const list = document.getElementById('palette-list');
@@ -132,7 +178,8 @@
             const el = getElementInfo(z);
             if (searchVal && !el.name.toLowerCase().includes(searchVal) && !el.symbol.toLowerCase().includes(searchVal)) return;
 
-            const item = document.createElement('div');
+            const item = document.createElement('button');
+            item.type = 'button';
             item.className = 'palette-item';
             item.draggable = true;
             item.dataset.z = z;
@@ -162,10 +209,10 @@
                 e.dataTransfer.effectAllowed = 'copy';
             });
 
+            item.setAttribute('aria-pressed', String(Number(elementPicker.value) === z));
             item.addEventListener('click', () => {
-                const cw = W / devicePixelRatio;
-                const ch = H / devicePixelRatio;
-                addAtom(z, cw / 2 + (Math.random() - 0.5) * 100, ch / 2 + (Math.random() - 0.5) * 100);
+                selectElement(z);
+                summary.textContent = `${el.name} selected. Tap the canvas or choose Place atom.`;
             });
 
             list.appendChild(item);
@@ -180,7 +227,7 @@
     canvas.addEventListener('drop', (e) => {
         e.preventDefault();
         const z = parseInt(e.dataTransfer.getData('text/plain'));
-        if (!z) return;
+        if (reacting || !LAB_ELEMENTS.includes(z)) return;
         const rect = canvas.getBoundingClientRect();
         addAtom(z, e.clientX - rect.left, e.clientY - rect.top);
     });
@@ -190,6 +237,7 @@
         saveUndo();
         const atom = { id: nextId++, z, x, y, bonds: [], charge: 0 };
         atoms.push(atom);
+        selectedAtom = atom;
         // No auto-bonding — user clicks React! to trigger bonds
         updateBondInfo();
         render();
@@ -277,48 +325,65 @@
         return null;
     }
 
-    canvas.addEventListener('mousedown', (e) => {
-        if (reacting) return;
+    canvas.addEventListener('pointerdown', event => {
+        if (reacting || !event.isPrimary || (event.button !== 0 && event.button !== 2)) return;
         const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const x = event.clientX - rect.left, y = event.clientY - rect.top;
         const atom = getAtomAt(x, y);
-
-        if (e.button === 2 && atom) { e.preventDefault(); removeAtom(atom); return; }
-
-        if (atom) {
-            dragging = atom;
-            dragOffX = atom.x - x;
-            dragOffY = atom.y - y;
-            canvas.style.cursor = 'grabbing';
+        if (event.button === 2) {
+            if (atom) removeAtom(atom);
+            return;
         }
+        if (!atom) {
+            addAtom(Number(elementPicker.value), x, y);
+            return;
+        }
+        selectedAtom = dragging = atom;
+        dragSaved = false;
+        dragOffX = atom.x - x;
+        dragOffY = atom.y - y;
+        canvas.setPointerCapture(event.pointerId);
+        updateCanvasControls();
+        render();
     });
-
-    canvas.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('pointermove', event => {
         if (reacting) return;
         const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
-
-        if (dragging) {
-            dragging.x = x + dragOffX;
-            dragging.y = y + dragOffY;
-            render();
-        } else {
-            const atom = getAtomAt(x, y);
-            hoveredAtom = atom;
-            canvas.style.cursor = atom ? 'grab' : 'crosshair';
-            render();
+        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        if (dragging && canvas.hasPointerCapture(event.pointerId)) {
+            if (!dragSaved && Math.hypot(x + dragOffX - dragging.x, y + dragOffY - dragging.y) > 3) {
+                saveUndo();
+                dragSaved = true;
+            }
+            if (dragSaved) moveAtom(dragging, x + dragOffX, y + dragOffY);
+        } else if (event.pointerType === 'mouse') {
+            hoveredAtom = getAtomAt(x, y);
+            canvas.style.cursor = hoveredAtom ? 'grab' : 'crosshair';
         }
     });
-
-    canvas.addEventListener('mouseup', () => {
-        if (reacting) return;
-        if (dragging) {
-            // Just drop the atom — no auto-bonding on drag
-            dragging = null;
-            canvas.style.cursor = 'crosshair';
-            render();
+    canvas.addEventListener('lostpointercapture', () => { dragging = null; });
+    canvas.addEventListener('pointerleave', () => { hoveredAtom = null; });
+    canvas.addEventListener('keydown', event => {
+        if (!selectedAtom || reacting) return;
+        if (event.key === 'Delete') {
+            event.preventDefault();
+            removeAtom(selectedAtom);
+            return;
         }
+        const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        saveUndo();
+        moveAtom(selectedAtom, selectedAtom.x + delta[0], selectedAtom.y + delta[1]);
+        summary.textContent = `Moved ${getElementInfo(selectedAtom.z).name} to ${Math.round(selectedAtom.x)}, ${Math.round(selectedAtom.y)}.`;
     });
+
+    function moveAtom(atom, x, y) {
+        const radius = atomRadius(atom.z);
+        atom.x = Math.max(radius, Math.min(W / devicePixelRatio - radius, x));
+        atom.y = Math.max(radius, Math.min(H / devicePixelRatio - radius, y));
+        render();
+    }
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -360,6 +425,7 @@
         document.getElementById('bond-info-section').style.display = 'none';
         document.getElementById('energy-overlay').style.display = 'none';
         document.getElementById('thermo-section').style.display = 'none';
+        updateCanvasControls();
         render();
     });
 
@@ -592,7 +658,6 @@
         const atomPool = {};
         atoms.forEach(a => { if (!atomPool[a.z]) atomPool[a.z] = []; atomPool[a.z].push(a); });
 
-        let groupIdx = 0;
         for (const product of preset.products) {
             for (let pi = 0; pi < product.count; pi++) {
                 const atomRefs = [];
@@ -602,9 +667,7 @@
                     atomRefs.push(atomPool[z].shift());
                 }
                 if (valid) {
-                    const cx = 120 + groupIdx * 160;
-                    productAtomGroups.push({ atomRefs, blueprint: product, centerX: cx, centerY: ch / 2 });
-                    groupIdx++;
+                    productAtomGroups.push({ atomRefs, blueprint: product });
                 }
             }
         }
@@ -633,10 +696,11 @@
         }));
 
         const targetPositions = new Map();
-        productAtomGroups.forEach(group => {
+        productAtomGroups.forEach((group, groupIndex) => {
+            const center = groupCenter(groupIndex, productAtomGroups.length);
             group.atomRefs.forEach((atom, i) => {
                 const layout = group.blueprint.layout[i];
-                targetPositions.set(atom.id, { x: group.centerX + layout.x, y: group.centerY + layout.y });
+                targetPositions.set(atom.id, { x: center.x + layout.x, y: center.y + layout.y });
             });
         });
         atoms.forEach(a => { if (!targetPositions.has(a.id)) targetPositions.set(a.id, { x: a.x, y: a.y }); });
@@ -765,6 +829,7 @@
 
     // ─── Bond Info Panel ───
     function updateBondInfo() {
+        updateCanvasControls();
         const section = document.getElementById('bond-info-section');
         const content = document.getElementById('bond-info-content');
 
@@ -820,6 +885,18 @@
     }
 
     // ─── Load Preset ───
+    function groupCenter(index, count) {
+        const width = W / devicePixelRatio, height = H / devicePixelRatio;
+        const columns = Math.min(count, Math.max(1, Math.floor(width / 110)));
+        const rows = Math.ceil(count / columns);
+        const row = Math.floor(index / columns);
+        const inRow = Math.min(columns, count - row * columns);
+        return {
+            x: ((index % columns) + 0.5) * width / inRow,
+            y: (row + 0.5) * height / rows
+        };
+    }
+
     function loadPreset(idx) {
         if (reacting) return;
         const preset = PRESET_REACTIONS[idx];
@@ -827,19 +904,18 @@
         atoms.length = 0; bonds.length = 0; particles.length = 0;
         undoStack.length = 0;
 
-        const cw = W / devicePixelRatio;
-        const ch = H / devicePixelRatio;
-        let xOff = 80;
-        const yCenter = ch / 2;
+        const totalGroups = preset.reactantMolecules.reduce((count, mol) => count + mol.count, 0);
+        let groupIndex = 0;
 
         for (const mol of preset.reactantMolecules) {
             for (let mi = 0; mi < mol.count; mi++) {
+                const center = groupCenter(groupIndex++, totalGroups);
                 const molAtoms = [];
                 mol.atoms.forEach((z, ai) => {
                     const angle = mol.atoms.length > 1 ? (ai / mol.atoms.length) * Math.PI * 2 : 0;
                     const spread = mol.atoms.length > 1 ? 28 : 0;
-                    const x = xOff + Math.cos(angle) * spread;
-                    const y = yCenter + Math.sin(angle) * spread + (Math.random() - 0.5) * 30;
+                    const x = center.x + Math.cos(angle) * spread;
+                    const y = center.y + Math.sin(angle) * spread;
                     molAtoms.push(addAtomSilent(z, x, y));
                 });
 
@@ -856,9 +932,7 @@
                         atomB.bonds.push(bond);
                     });
                 }
-                xOff += 90;
             }
-            xOff += 40;
         }
 
         // Show equation + metadata
@@ -977,7 +1051,7 @@
             const color = getElementColor(atom.z);
             const r = atomRadius(atom.z);
             const props = getProps(atom.z);
-            const isHovered = hoveredAtom === atom;
+            const isHovered = hoveredAtom === atom || selectedAtom === atom;
 
             // Electron cloud (covalent radius visualization)
             const cloudR = r * 1.8;
