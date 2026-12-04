@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Stoichiometry &amp; Limiting Reagent Lab</title>
+    <meta name="description" content="Convert masses to moles, find the limiting reagent, theoretical yield, leftover excess and percent yield for balanced reactions.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/stoichiometry.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Stoichiometry &amp; Limiting Reagent Lab">
+    <meta property="og:description" content="Convert masses to moles, find the limiting reagent, theoretical yield, leftover excess and percent yield for balanced reactions.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/stoichiometry.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Stoichiometry &amp; Limiting Reagent Lab">
+    <meta name="twitter:description" content="Convert masses to moles, find the limiting reagent, theoretical yield, leftover excess and percent yield for balanced reactions.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="stoichiometry.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main" id="main">
+        <header class="st-header">
+            <h1>Stoichiometry &amp; limiting reagent</h1>
+            <p class="how-to">Pick a balanced reaction, enter how much of each reactant you have, then run the reaction to see which one runs out first.</p>
+        </header>
+
+        <div class="st-layout cv-stack">
+            <section class="panel st-controls" aria-labelledby="setup-title">
+                <h2 id="setup-title">Setup</h2>
+                <div class="st-field">
+                    <label for="reaction-select">Balanced reaction</label>
+                    <select id="reaction-select"></select>
+                </div>
+                <p class="st-equation" id="equation" aria-live="polite"></p>
+                <p class="st-warning" id="balance-warning" role="alert" hidden></p>
+
+                <fieldset class="st-amounts">
+                    <legend>Reactant amounts</legend>
+                    <div id="reactant-inputs"></div>
+                </fieldset>
+
+                <div class="st-field">
+                    <label for="yield-product">Product to collect</label>
+                    <select id="yield-product"></select>
+                </div>
+                <div class="st-field">
+                    <label for="actual-yield">Actual yield (g), optional</label>
+                    <input type="number" id="actual-yield" min="0" step="any" inputmode="decimal" placeholder="e.g. 15.2">
+                </div>
+                <div class="st-buttons">
+                    <button type="button" class="btn btn-primary" id="btn-run">Run reaction</button>
+                    <button type="button" class="btn btn-quiet" id="btn-reset">Reset amounts</button>
+                </div>
+            </section>
+
+            <section class="stage st-stage cv-order-first" aria-labelledby="stage-title">
+                <div class="st-stage-inner">
+                    <h2 id="stage-title" class="kicker">Amounts during the reaction (mol)</h2>
+                    <canvas id="stoich-canvas" width="720" height="360"></canvas>
+                    <p class="sr-only" id="canvas-summary"></p>
+                    <div class="st-progress">
+                        <label for="progress">Reaction progress</label>
+                        <input type="range" id="progress" min="0" max="100" step="1" value="100">
+                        <output id="progress-val" for="progress">100%</output>
+                    </div>
+                    <div class="st-tiles" aria-live="polite">
+                        <div class="stat-tile" id="tile-limiting"><div class="label">Limiting reagent</div><div class="value" id="limiting-val">—</div></div>
+                        <div class="stat-tile" id="tile-yield"><div class="label">Theoretical yield</div><div class="value" id="theoretical-val">—</div></div>
+                        <div class="stat-tile" id="tile-excess"><div class="label">Excess left</div><div class="value" id="excess-val">—</div></div>
+                        <div class="stat-tile" id="tile-percent"><div class="label">Percent yield</div><div class="value" id="percent-val">—</div></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel st-results" aria-labelledby="results-title">
+            <h2 id="results-title">Mole bookkeeping</h2>
+            <div class="st-table-wrap">
+                <table class="st-table" id="results-table">
+                    <caption class="sr-only">Moles of each species before and after the reaction</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Species</th>
+                            <th scope="col">M (g/mol)</th>
+                            <th scope="col">Start (mol)</th>
+                            <th scope="col">n ÷ coeff.</th>
+                            <th scope="col">Change (mol)</th>
+                            <th scope="col">End (mol)</th>
+                            <th scope="col">End (g)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body"></tbody>
+                </table>
+            </div>
+            <p class="st-steps" id="steps"></p>
+        </section>
+
+        <details class="model-panel" id="model">
+            <summary>Model &amp; assumptions</summary>
+            <p>Each amount is converted to moles with the molar mass, summed from the standard atomic masses in the periodic table data: <code>n = m / M</code>, where <code>M = Σ (atom count × atomic mass)</code>. Parentheses and hydrates (for example <code>Ca(OH)2</code>, <code>CuSO4·5H2O</code>) are expanded by the formula parser.</p>
+            <p>For a balanced equation with coefficients ν<sub>i</sub>, each reactant could run the reaction <code>ξ<sub>i</sub> = n<sub>i</sub> / ν<sub>i</sub></code> times. The <strong>limiting reagent</strong> has the smallest ξ<sub>i</sub>, and the reaction extent is <code>ξ = min ξ<sub>i</sub></code>.</p>
+            <p>Theoretical yield of a product: <code>n<sub>P</sub> = ν<sub>P</sub> ξ</code>, mass <code>m<sub>P</sub> = n<sub>P</sub> M<sub>P</sub></code>. Excess remaining: <code>n<sub>i</sub> − ν<sub>i</sub> ξ</code>. Percent yield = actual ÷ theoretical × 100%.</p>
+            <p>Assumptions: the reaction goes to completion with no side reactions; reactants are pure; masses are not corrected for significant figures beyond the display (3 significant figures).</p>
+            <p>Source: <a href="https://openstax.org/books/chemistry-2e/pages/4-4-reaction-yields" rel="noopener">OpenStax Chemistry 2e, §4.3–4.4 Reaction Stoichiometry and Reaction Yields</a> (CC BY 4.0).</p>
+        </details>
+    </main>
+    <script src="shared.js"></script>
+    <script src="explain.js"></script>
+    <script src="stoichiometry.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

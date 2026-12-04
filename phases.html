@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Phase Diagrams &amp; Intermolecular Forces</title>
+    <meta name="description" content="Explore the phase diagrams of water and carbon dioxide, Clausius–Clapeyron vapour-pressure curves, boiling points at altitude, and how intermolecular forces set boiling-point trends.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/phases.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Phase Diagrams &amp; Intermolecular Forces">
+    <meta property="og:description" content="Explore the phase diagrams of water and carbon dioxide, Clausius–Clapeyron vapour-pressure curves, boiling points at altitude, and how intermolecular forces set boiling-point trends.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/phases.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Phase Diagrams &amp; Intermolecular Forces">
+    <meta name="twitter:description" content="Explore the phase diagrams of water and carbon dioxide, Clausius–Clapeyron vapour-pressure curves, boiling points at altitude, and how intermolecular forces set boiling-point trends.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="phases.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main ph-main" id="main">
+        <header class="ph-intro">
+            <p class="kicker">States of matter</p>
+            <h1>Phase diagrams &amp; intermolecular forces</h1>
+            <nav class="ph-toc" aria-label="On this page">
+                <a href="#phase-diagram">Phase diagram</a>
+                <a href="#vapour-pressure">Vapour pressure</a>
+                <a href="#imf">Intermolecular forces</a>
+                <a href="#model">Model &amp; assumptions</a>
+            </nav>
+        </header>
+
+        <!-- 1. Phase diagram -->
+        <section class="ph-section" id="phase-diagram" aria-labelledby="pd-title">
+            <h2 id="pd-title">Phase diagram</h2>
+            <p class="how-to">Drag the state point, or focus the diagram and use the arrow keys (<kbd>Shift</kbd> for bigger steps).</p>
+            <div class="ph-grid">
+                <div class="panel ph-controls">
+                    <div class="ph-field">
+                        <label for="pd-substance">Substance</label>
+                        <select id="pd-substance">
+                            <option value="h2o">Water (H₂O)</option>
+                            <option value="co2">Carbon dioxide (CO₂)</option>
+                        </select>
+                    </div>
+                    <label class="ph-check"><input type="checkbox" id="pd-log" checked> Logarithmic pressure axis</label>
+                    <div class="ph-field">
+                        <label for="pd-temp">Temperature</label>
+                        <input type="range" id="pd-temp" min="200" max="700" step="0.01" value="298.15">
+                        <output id="pd-temp-val" for="pd-temp" class="ph-out">25.0 °C</output>
+                    </div>
+                    <div class="ph-field">
+                        <label for="pd-pres">Pressure (log scale)</label>
+                        <input type="range" id="pd-pres" min="1" max="8.3" step="0.001" value="5.0057">
+                        <output id="pd-pres-val" for="pd-pres" class="ph-out">101 kPa</output>
+                    </div>
+                    <fieldset class="ph-presets">
+                        <legend>Jump to</legend>
+                        <button type="button" class="btn btn-quiet" data-jump="triple">Triple point</button>
+                        <button type="button" class="btn btn-quiet" data-jump="critical">Critical point</button>
+                        <button type="button" class="btn btn-quiet" data-jump="normal">1 atm, 25 °C</button>
+                    </fieldset>
+                    <dl class="ph-facts">
+                        <div class="stat-tile"><dt>Phase</dt><dd id="pd-phase">Liquid</dd></div>
+                        <div class="stat-tile"><dt>Triple point</dt><dd id="pd-triple">—</dd></div>
+                        <div class="stat-tile"><dt>Critical point</dt><dd id="pd-critical">—</dd></div>
+                    </dl>
+                    <p class="ph-note" id="pd-note"></p>
+                </div>
+                <div class="stage ph-stage">
+                    <canvas id="pd-canvas" width="720" height="520"></canvas>
+                    <p class="sr-only" id="pd-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Vapour pressure -->
+        <section class="ph-section" id="vapour-pressure" aria-labelledby="vp-title">
+            <h2 id="vp-title">Vapour pressure and boiling point</h2>
+            <p class="how-to">A liquid boils when its vapour pressure equals the pressure above it. Change the altitude to lower the air pressure.</p>
+            <div class="ph-grid">
+                <div class="panel ph-controls">
+                    <div class="ph-field">
+                        <label for="vp-place">Location</label>
+                        <select id="vp-place">
+                            <option value="0">Sea level (0 m)</option>
+                            <option value="1609">Denver (1609 m)</option>
+                            <option value="2240">Mexico City (2240 m)</option>
+                            <option value="3640">La Paz (3640 m)</option>
+                            <option value="4808">Mont Blanc summit (4808 m)</option>
+                            <option value="8849">Everest summit (8849 m)</option>
+                            <option value="custom">Custom altitude</option>
+                        </select>
+                    </div>
+                    <div class="ph-field">
+                        <label for="vp-alt">Altitude (m)</label>
+                        <input type="range" id="vp-alt" min="0" max="9000" step="1" value="0">
+                        <output id="vp-alt-val" for="vp-alt" class="ph-out">0 m · 101.3 kPa</output>
+                    </div>
+                    <div class="ph-field">
+                        <label for="vp-liquid">Highlight liquid</label>
+                        <select id="vp-liquid"></select>
+                    </div>
+                    <label class="ph-check"><input type="checkbox" id="vp-log"> Logarithmic pressure axis</label>
+                    <dl class="ph-facts">
+                        <div class="stat-tile"><dt>Boiling point here</dt><dd id="vp-bp">—</dd></div>
+                        <div class="stat-tile"><dt>Normal boiling point</dt><dd id="vp-nbp">—</dd></div>
+                        <div class="stat-tile"><dt>ΔH<sub>vap</sub></dt><dd id="vp-dh">—</dd></div>
+                    </dl>
+                </div>
+                <div class="stage ph-stage">
+                    <canvas id="vp-canvas" width="720" height="460"></canvas>
+                    <p class="sr-only" id="vp-summary"></p>
+                    <div class="ph-table-wrap">
+                        <table class="ph-table" id="vp-table">
+                            <caption>Boiling point at the chosen pressure</caption>
+                            <thead>
+                                <tr><th scope="col">Liquid</th><th scope="col">ΔH<sub>vap</sub> (kJ/mol)</th><th scope="col">Normal bp</th><th scope="col">bp here</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Intermolecular forces -->
+        <section class="ph-section" id="imf" aria-labelledby="imf-title">
+            <h2 id="imf-title">Intermolecular forces and boiling-point trends</h2>
+            <p class="how-to">Pick a series. Bars show the normal boiling point; the chips show which attractions act between the molecules.</p>
+            <div class="ph-grid">
+                <div class="panel ph-controls">
+                    <div class="ph-field">
+                        <label for="imf-series">Series</label>
+                        <select id="imf-series">
+                            <option value="hydrides2">Period 2 hydrides: CH₄, NH₃, H₂O, HF</option>
+                            <option value="halogens">Halogens: F₂, Cl₂, Br₂, I₂</option>
+                            <option value="group16">Group 16 hydrides: H₂O, H₂S, H₂Se, H₂Te</option>
+                            <option value="alkanes">Alkanes: CH₄ to C₅H₁₂</option>
+                            <option value="mass">Similar molar mass (44–46 g/mol)</option>
+                        </select>
+                    </div>
+                    <ul class="ph-legend" aria-label="Kinds of intermolecular force">
+                        <li><span class="imf-chip imf-d">D</span> London dispersion: every molecule; grows with the number of electrons and surface area</li>
+                        <li><span class="imf-chip imf-p">P</span> Dipole–dipole: polar molecules</li>
+                        <li><span class="imf-chip imf-h">H</span> Hydrogen bonding: H on N, O or F</li>
+                    </ul>
+                    <p class="ph-explain" id="imf-explain"></p>
+                </div>
+                <div class="stage ph-stage">
+                    <canvas id="imf-canvas" width="720" height="440"></canvas>
+                    <p class="sr-only" id="imf-summary"></p>
+                    <div class="ph-table-wrap">
+                        <table class="ph-table" id="imf-table">
+                            <caption>Molecules in this series</caption>
+                            <thead>
+                                <tr><th scope="col">Molecule</th><th scope="col">M (g/mol)</th><th scope="col">Electrons</th><th scope="col">Dipole (D)</th><th scope="col">Forces</th><th scope="col">bp (°C)</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <details class="model-panel" id="model">
+            <summary>Model &amp; assumptions</summary>
+            <p><strong>Phase boundaries.</strong> Water uses the IAPWS saturation-pressure equation (Wagner &amp; Pruß), the IAPWS ice&nbsp;Ih sublimation and melting equations, and CO₂ uses the Span–Wagner vapour-pressure, sublimation and melting equations. For example, the liquid–vapour line of water is
+                <span class="ph-eq">ln(p/p<sub>c</sub>) = (T<sub>c</sub>/T)(a₁τ + a₂τ<sup>1.5</sup> + a₃τ³ + a₄τ<sup>3.5</sup> + a₅τ⁴ + a₆τ<sup>7.5</sup>), τ = 1 − T/T<sub>c</sub></span>.
+                Water: triple point 273.16 K (0.01 °C), 611.657 Pa; critical point 647.096 K, 22.064 MPa. CO₂: triple point 216.592 K, 0.51795 MPa; critical point 304.128 K, 7.3773 MPa.</p>
+            <p><strong>Vapour pressure.</strong> The integrated Clausius–Clapeyron equation with constant ΔH<sub>vap</sub>:
+                <span class="ph-eq">ln(P/P°) = −(ΔH<sub>vap</sub>/R)(1/T − 1/T<sub>b</sub>)</span>, so the boiling point at pressure P is
+                <span class="ph-eq">1/T = 1/T<sub>b</sub> − (R/ΔH<sub>vap</sub>) ln(P/P°)</span> with P° = 101.325 kPa. Air pressure at altitude h uses the ISA troposphere:
+                <span class="ph-eq">P = 101.325 kPa × (1 − 2.25577×10⁻⁵ h/m)<sup>5.25588</sup></span>.</p>
+            <p><strong>Assumptions.</strong> ΔH<sub>vap</sub> is taken at the normal boiling point and held constant, so curves drift far from T<sub>b</sub>. High-pressure ices (II–VII) and dry-ice polymorphs are not drawn; the water diagram stops at 200 MPa. Vapour behaves as an ideal gas. Weather changes real air pressure by a few kPa.</p>
+            <p><strong>Worked example.</strong> On Everest (≈33.7 kPa), water boils at 1/T = 1/373.15 − (8.314/40 650) ln(33.7/101.325) → T ≈ 344 K ≈ 71 °C.</p>
+            <p><strong>Sources.</strong> <a href="https://openstax.org/books/chemistry-2e/pages/10-1-intermolecular-forces">OpenStax Chemistry 2e, 10.1 Intermolecular forces</a>;
+                <a href="https://openstax.org/books/chemistry-2e/pages/10-3-phase-transitions">10.3 Phase transitions</a>;
+                <a href="https://openstax.org/books/chemistry-2e/pages/10-4-phase-diagrams">10.4 Phase diagrams</a>.
+                IAPWS R14-08 and SR1-86; Span &amp; Wagner, J. Phys. Chem. Ref. Data 25, 1509 (1996). ΔH<sub>vap</sub>, boiling points and dipole moments: CRC Handbook of Chemistry and Physics.</p>
+        </details>
+    </main>
+    <script src="explain.js"></script>
+    <script src="shared.js"></script>
+    <script src="phases.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

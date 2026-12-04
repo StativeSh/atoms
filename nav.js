@@ -83,7 +83,7 @@
             }
         });
         menu.addEventListener('keydown', (e) => {
-            if (!isOpen()) return;
+            if (!isOpen() || e.target === trigger && e.key !== 'Escape') return;
             const l = panelLinks();
             const i = l.indexOf(document.activeElement);
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); trigger.focus(); return; }

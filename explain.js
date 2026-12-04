@@ -1,11 +1,20 @@
 // ChemVerse — Explain Mode Utility
+// Tools call ChemExplain.register(selectorOrElement, title, html). When Explain is on,
+// registered elements show a tooltip on hover, on keyboard focus and on tap.
 const ChemExplain = (function () {
     'use strict';
 
+    const TOOLTIP_ID = 'chem-tooltip';
     let isActive = false;
     let tooltipEl = null;
     let toggleBtn = null;
-    const items = new Map(); // element -> { title, content }
+    let current = null;          // element whose tooltip is showing
+    const items = new Map();     // element -> { title, content }
+    const addedTabindex = new Set();
+
+    function prefs() {
+        return (window.ChemVerse && window.ChemVerse.prefs) || null;
+    }
 
     function init() {
         if (document.getElementById('explain-toggle')) return;
@@ -18,42 +27,62 @@ const ChemExplain = (function () {
             document.head.appendChild(link);
         }
 
-        // Create toggle button
-        toggleBtn = document.createElement('div');
+        // Toggle: a real button
+        toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
         toggleBtn.id = 'explain-toggle';
         toggleBtn.className = 'explain-toggle';
         toggleBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 11.5h5M6.2 13.5h3.6M8 2a4 4 0 0 0-2.3 7.3c.4.3.6.7.6 1.2h3.4c0-.5.2-.9.6-1.2A4 4 0 0 0 8 2z"/></svg><span>Explain</span>';
-        toggleBtn.setAttribute('role', 'button');
-        toggleBtn.setAttribute('tabindex', '0');
         toggleBtn.setAttribute('aria-pressed', 'false');
-        toggleBtn.title = 'Toggle explain mode';
-        toggleBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+        toggleBtn.setAttribute('aria-label', 'Explain mode');
+        toggleBtn.title = 'Explain mode: hover, focus or tap a highlighted part to learn what it shows';
+        toggleBtn.addEventListener('click', toggle);
         document.body.appendChild(toggleBtn);
 
-        // Create tooltip element
+        // Tooltip
         tooltipEl = document.createElement('div');
-        tooltipEl.id = 'chem-tooltip';
+        tooltipEl.id = TOOLTIP_ID;
         tooltipEl.className = 'chem-tooltip';
+        tooltipEl.setAttribute('role', 'tooltip');
         document.body.appendChild(tooltipEl);
 
-        // Bind events
-        toggleBtn.addEventListener('click', toggle);
-
-        // Setup global mouse move to track hover over explainable elements
         document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('focusin', handleFocusIn);
+        document.addEventListener('focusout', handleFocusOut);
+        document.addEventListener('pointerdown', handlePointerDown, true);
+        document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('scroll', () => { if (current && !current.contains(document.activeElement)) hideTooltip(); }, { passive: true });
+
+        const p = prefs();
+        if (p && p.get('explain', false) === true) setActive(true);
+    }
+
+    function setActive(on) {
+        isActive = !!on;
+        if (!toggleBtn) return;
+        toggleBtn.classList.toggle('active', isActive);
+        toggleBtn.setAttribute('aria-pressed', String(isActive));
+        document.body.classList.toggle('explain-mode-active', isActive);
+        items.forEach((_, el) => setFocusable(el, isActive));
+        if (!isActive) hideTooltip();
+        const p = prefs();
+        if (p) p.set('explain', isActive);
     }
 
     function toggle() {
-        isActive = !isActive;
-        if (isActive) {
-            toggleBtn.classList.add('active');
-            toggleBtn.setAttribute('aria-pressed', 'true');
-            document.body.classList.add('explain-mode-active');
-        } else {
-            toggleBtn.classList.remove('active');
-            toggleBtn.setAttribute('aria-pressed', 'false');
-            document.body.classList.remove('explain-mode-active');
-            hideTooltip();
+        setActive(!isActive);
+    }
+
+    // While Explain is on, registered elements that are not focusable join the tab order.
+    function setFocusable(el, on) {
+        if (on) {
+            if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) {
+                el.setAttribute('tabindex', '0');
+                addedTabindex.add(el);
+            }
+        } else if (addedTabindex.has(el)) {
+            el.removeAttribute('tabindex');
+            addedTabindex.delete(el);
         }
     }
 
@@ -63,57 +92,95 @@ const ChemExplain = (function () {
 
         el.classList.add('explainable');
         items.set(el, { title, content });
+        if (isActive) setFocusable(el, true);
+    }
+
+    function findItem(node) {
+        let target = node;
+        while (target && target !== document.body && target.nodeType === 1) {
+            if (items.has(target)) return target;
+            target = target.parentElement;
+        }
+        return null;
     }
 
     function handleMouseMove(e) {
         if (!isActive) return;
+        const found = findItem(e.target);
+        if (found) showTooltip(found, e.clientX, e.clientY);
+        else if (current && !current.contains(document.activeElement)) hideTooltip();
+    }
 
-        // Check if hovering an explainable element
-        let target = e.target;
-        let found = null;
+    function handleFocusIn(e) {
+        if (!isActive) return;
+        const found = findItem(e.target);
+        if (found) showAtElement(found);
+    }
 
-        while (target && target !== document.body) {
-            if (items.has(target)) {
-                found = target;
-                break;
-            }
-            target = target.parentElement;
-        }
+    function handleFocusOut(e) {
+        if (!isActive || !current) return;
+        if (!e.relatedTarget || !current.contains(e.relatedTarget)) hideTooltip();
+    }
 
-        if (found) {
-            showTooltip(found, e.clientX, e.clientY);
-        } else {
+    // Tap (touch / pen): show for the tapped item, hide when tapping elsewhere.
+    function handlePointerDown(e) {
+        if (!isActive || e.pointerType === 'mouse') return;
+        if (toggleBtn && toggleBtn.contains(e.target)) return;
+        const found = findItem(e.target);
+        if (found) showTooltip(found, e.clientX, e.clientY);
+        else hideTooltip();
+    }
+
+    function handleKeyDown(e) {
+        if (e.key === 'Escape' && current) {
             hideTooltip();
+            e.stopPropagation();
         }
+    }
+
+    function showAtElement(el) {
+        const r = el.getBoundingClientRect();
+        showTooltip(el, Math.min(r.left + 16, window.innerWidth - 16), Math.min(r.top + 16, r.bottom), true);
     }
 
     function showTooltip(el, x, y) {
         const data = items.get(el);
         if (!data) return;
 
-        tooltipEl.innerHTML = `<h4>${data.title}</h4>${data.content}`;
+        if (current !== el) {
+            unlink();
+            tooltipEl.innerHTML = `<h4>${data.title}</h4>${data.content}`;
+            current = el;
+            const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            if (!ids.includes(TOOLTIP_ID)) el.setAttribute('aria-describedby', ids.concat(TOOLTIP_ID).join(' '));
+        }
 
         // Positioning
-        const pad = +15;
+        const pad = 15;
         let top = y + pad;
         let left = x + pad;
 
-        // Prevent off-screen
         tooltipEl.classList.add('visible'); // make block to measure
         const rect = tooltipEl.getBoundingClientRect();
 
-        if (left + rect.width > window.innerWidth) {
-            left = x - rect.width - pad;
-        }
-        if (top + rect.height > window.innerHeight) {
-            top = y - rect.height - pad;
-        }
+        if (left + rect.width > window.innerWidth) left = Math.max(8, x - rect.width - pad);
+        if (top + rect.height > window.innerHeight) top = Math.max(8, y - rect.height - pad);
 
         tooltipEl.style.transform = `translate(${left}px, ${top}px)`;
     }
 
+    function unlink() {
+        if (!current) return;
+        const ids = (current.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== TOOLTIP_ID);
+        if (ids.length) current.setAttribute('aria-describedby', ids.join(' '));
+        else current.removeAttribute('aria-describedby');
+        current = null;
+    }
+
     function hideTooltip() {
+        if (!tooltipEl) return;
         tooltipEl.classList.remove('visible');
+        unlink();
     }
 
     // Auto-init on load
@@ -123,5 +190,5 @@ const ChemExplain = (function () {
         init();
     }
 
-    return { register, toggle, init };
+    return { register, toggle, init, setActive, isActive: () => isActive };
 })();

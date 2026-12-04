@@ -4,14 +4,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — Electrochemistry Cell Builder</title>
-    <meta name="description"
-        content="Build galvanic and electrolytic cells, calculate E°cell, and explore the Nernst equation.">
+    <meta name="description" content="Build galvanic and electrolytic cells, calculate E°cell, and explore the Nernst equation.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/electrochem.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Electrochemistry Cell Builder">
+    <meta property="og:description" content="Build galvanic and electrolytic cells, calculate E°cell, and explore the Nernst equation.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/electrochem.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/electrochemistry.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Electrochemistry Cell Builder">
+    <meta name="twitter:description" content="Build galvanic and electrolytic cells, calculate E°cell, and explore the Nernst equation.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/electrochemistry.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
     <link rel="stylesheet" href="electrochem.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>

@@ -1,0 +1,25 @@
+{
+  "name": "ChemVerse — Interactive Chemistry",
+  "short_name": "ChemVerse",
+  "description": "Interactive chemistry tools that run entirely in your browser: periodic table, orbitals, molecules, reactions, titrations, electrochemistry and crystals.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBFBFD",
+  "theme_color": "#2F5BEA",
+  "lang": "en",
+  "categories": ["education", "science"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Periodic Table", "url": "./periodic-table.html" },
+    { "name": "Titration Simulator", "url": "./titration.html" },
+    { "name": "3D Molecular Viewer", "url": "./mol3d.html" },
+    { "name": "Reaction Lab", "url": "./reaction-lab.html" }
+  ]
+}

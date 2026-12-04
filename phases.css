@@ -1,0 +1,248 @@
+/* ChemVerse — Phase diagrams & intermolecular forces (layout only; tokens from ui.css) */
+.ph-main {
+    display: grid;
+    gap: 28px;
+}
+
+.ph-intro h1 {
+    margin: 4px 0 10px;
+    font-size: clamp(26px, 4vw, 38px);
+    line-height: 1.1;
+}
+
+.ph-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 15px;
+}
+
+.ph-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.ph-section {
+    display: grid;
+    gap: 6px;
+    scroll-margin-top: 90px;
+}
+
+.ph-section > h2 {
+    font-size: clamp(20px, 2.6vw, 26px);
+}
+
+.ph-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.ph-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.ph-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ph-field label,
+.ph-presets legend {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.ph-field select {
+    width: 100%;
+}
+
+.ph-out {
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.ph-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.ph-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ph-presets legend {
+    margin-bottom: 6px;
+}
+
+.ph-presets .btn {
+    min-height: 44px;
+}
+
+.ph-facts {
+    display: grid;
+    gap: 8px;
+}
+
+.ph-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.ph-facts dd {
+    margin-top: 2px;
+    font: 600 16px/1.3 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.ph-note,
+.ph-explain {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.ph-stage {
+    min-width: 0;
+    padding: 16px;
+}
+
+.ph-stage canvas {
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+#pd-canvas {
+    cursor: crosshair;
+}
+
+.ph-table-wrap {
+    margin-top: 14px;
+    overflow-x: auto;
+}
+
+.ph-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ph-table caption {
+    text-align: left;
+    padding-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.ph-table th,
+.ph-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: left;
+}
+
+.ph-table th {
+    font-weight: 600;
+    color: var(--muted-strong);
+}
+
+.ph-table tr.is-current td {
+    background: var(--accent-soft);
+}
+
+.ph-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+    vertical-align: baseline;
+}
+
+.ph-legend {
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted-strong);
+}
+
+.ph-legend li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: start;
+}
+
+.imf-chip {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 980px;
+    font: 600 12px var(--font-mono);
+    color: #fff;
+}
+
+.imf-d { background: var(--text-blue); }
+.imf-p { background: var(--text-orange); }
+.imf-h { background: var(--text-red); }
+
+.ph-eq {
+    display: block;
+    margin: 6px 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--chip);
+    font: 400 14px var(--font-mono);
+}
+
+@media (max-width: 900px) {
+    .ph-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ph-stage {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .ph-stage {
+        padding: 8px;
+    }
+
+    .ph-table th,
+    .ph-table td {
+        padding: 6px 4px;
+        font-size: 13px;
+    }
+}

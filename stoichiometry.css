@@ -1,0 +1,253 @@
+/* ChemVerse — Stoichiometry & limiting reagent lab (layout only; tokens from ui.css) */
+.st-header h1 {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.st-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 12px;
+}
+
+.st-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.st-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.st-field label,
+.st-amounts legend {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.st-field select,
+.st-field input {
+    width: 100%;
+}
+
+.st-equation {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--chip);
+    border-radius: 14px;
+    font: 500 15px var(--font-body);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.st-warning {
+    margin: 0;
+    color: var(--text-red);
+    font-size: 14px;
+}
+
+.st-amounts {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.st-amounts legend {
+    margin-bottom: 8px;
+}
+
+.st-amount-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 76px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.st-amount-row label {
+    font: 600 14px var(--font-body);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.st-amount-row input,
+.st-amount-row select {
+    width: 100%;
+    min-width: 0;
+}
+
+.st-amount-row select {
+    padding: 0 6px;
+}
+
+.st-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.st-buttons .btn {
+    flex: 1 1 auto;
+}
+
+.st-stage {
+    min-width: 0;
+}
+
+.st-stage-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+}
+
+.st-stage-inner .kicker {
+    margin: 0;
+}
+
+#stoich-canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    border-radius: 20px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+.st-progress {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 52px;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.st-progress output {
+    font: 500 14px var(--font-mono);
+    color: var(--ink);
+    text-align: right;
+}
+
+.st-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.st-tiles .value {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.st-results {
+    margin-top: 20px;
+}
+
+.st-table-wrap {
+    overflow-x: auto;
+}
+
+.st-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.st-table th,
+.st-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.st-table th:first-child,
+.st-table td:first-child {
+    text-align: left;
+}
+
+.st-table thead th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.st-table td {
+    font-family: var(--font-mono);
+}
+
+.st-table td:first-child {
+    font-family: var(--font-body);
+    font-weight: 500;
+}
+
+.st-table tr.is-limiting td:first-child::after {
+    content: " limiting";
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 980px;
+    background: rgba(217, 45, 58, 0.10);
+    color: var(--text-red);
+    font: 600 11px var(--font-body);
+}
+
+.st-table tr.is-product td:first-child {
+    color: var(--text-green);
+}
+
+.st-steps {
+    margin: 14px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted-strong);
+}
+
+#model {
+    margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+    .st-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .st-stage {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .st-stage-inner {
+        padding: 14px;
+    }
+
+    #stoich-canvas {
+        aspect-ratio: 4 / 3;
+    }
+
+    .st-progress {
+        grid-template-columns: minmax(0, 1fr) 52px;
+    }
+
+    .st-progress label {
+        grid-column: 1 / -1;
+    }
+
+    .st-table th,
+    .st-table td {
+        padding: 6px;
+    }
+}

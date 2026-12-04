@@ -1,0 +1,243 @@
+/* ChemVerse — Solubility, Ksp & precipitation (layout only; tokens from ui.css) */
+.sol-main {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.sol-intro {
+    display: grid;
+    gap: 6px;
+    max-width: 760px;
+}
+
+.sol-intro h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.1;
+}
+
+.sol-intro p:last-child {
+    color: var(--muted-strong);
+}
+
+.sol-section {
+    display: grid;
+    gap: 14px;
+}
+
+.sol-h2 {
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+.sol-grid {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.sol-grid-even {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.sol-grid > * {
+    min-width: 0;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.panel > .panel-title {
+    margin-bottom: 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.field select,
+.field input[type="number"] {
+    width: 100%;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.solution-set {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+}
+
+.solution-set legend {
+    padding: 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sol-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+}
+
+.sol-stage canvas {
+    border-radius: 20px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+#beaker-canvas {
+    aspect-ratio: 560 / 380;
+}
+
+#sel-canvas {
+    aspect-ratio: 560 / 340;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.stat-tile .value {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.working {
+    font: 400 13px/1.6 var(--font-mono);
+    color: var(--muted-strong);
+    overflow-wrap: anywhere;
+}
+
+.verdict {
+    font-weight: 600;
+}
+
+.verdict.yes {
+    color: var(--text-green);
+}
+
+.verdict.no {
+    color: var(--muted-strong);
+}
+
+/* Ksp table */
+.table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.ksp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.ksp-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--hairline);
+}
+
+.ksp-table td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--hairline);
+    vertical-align: middle;
+}
+
+.ksp-table td.num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.ksp-table td.eq {
+    color: var(--muted-strong);
+    font-size: 13px;
+}
+
+.ksp-table tr.selected td {
+    background: var(--accent-soft);
+}
+
+.ksp-table button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--card-edge);
+    border-radius: 980px;
+    background: var(--chip);
+    font-size: 13px;
+}
+
+.ksp-table button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: rgba(47, 91, 234, 0.35);
+    color: var(--accent);
+}
+
+.source-note {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.model-panel {
+    margin: 0;
+}
+
+.model-panel p {
+    max-width: 880px;
+}
+
+@media (max-width: 960px) {
+    .sol-grid,
+    .sol-grid-even {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .sol-main {
+        gap: 20px;
+    }
+
+    .sol-stage {
+        padding: 12px;
+    }
+
+    .solution-set {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ksp-table td.eq,
+    .ksp-table th:nth-child(2) {
+        display: none;
+    }
+}

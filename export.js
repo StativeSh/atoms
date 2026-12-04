@@ -8,8 +8,8 @@ const ChemExport = (function () {
         // Add the export button to the navigation actions
         const nav = document.querySelector('.top-nav');
         if (nav && !document.getElementById('export-btn')) {
-            const btn = document.createElement('a');
-            btn.href = '#';
+            const btn = document.createElement('button');
+            btn.type = 'button';
             btn.id = 'export-btn';
             btn.className = 'export-btn';
             btn.setAttribute('aria-label', 'Export image');
@@ -90,7 +90,8 @@ const ChemExport = (function () {
                 scale: 2, // High-res
                 logging: false,
                 ignoreElements: (el) => {
-                    return el.classList.contains('exporting-overlay') || el.classList.contains('export-btn');
+                    return el.classList.contains('exporting-overlay') || el.classList.contains('export-btn') ||
+                        el.classList.contains('skip-link') || el.classList.contains('chem-tooltip');
                 }
             });
 

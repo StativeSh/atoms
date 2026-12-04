@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Solubility, Ksp &amp; Precipitation</title>
+    <meta name="description" content="Molar solubility from Ksp for any salt, the common-ion effect, Q versus Ksp when two solutions are mixed, and selective precipitation of halides with silver ions.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/solubility.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Solubility, Ksp &amp; Precipitation">
+    <meta property="og:description" content="Molar solubility from Ksp for any salt, the common-ion effect, Q versus Ksp when two solutions are mixed, and selective precipitation of halides with silver ions.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/solubility.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Solubility, Ksp &amp; Precipitation">
+    <meta name="twitter:description" content="Molar solubility from Ksp for any salt, the common-ion effect, Q versus Ksp when two solutions are mixed, and selective precipitation of halides with silver ions.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="solubility.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main sol-main" id="main">
+        <header class="sol-intro">
+            <p class="kicker">Equilibrium</p>
+            <h1>Solubility, K<sub>sp</sub> &amp; precipitation</h1>
+            <p>How much of an “insoluble” salt dissolves, how a common ion suppresses it, and when mixing two solutions makes a solid.</p>
+        </header>
+
+        <!-- 1. Ksp table + molar solubility -->
+        <section class="sol-section" aria-labelledby="ksp-title">
+            <h2 id="ksp-title" class="sol-h2">K<sub>sp</sub> and molar solubility</h2>
+            <div class="sol-grid sol-grid-even">
+                <div class="panel">
+                    <h3 class="panel-title" id="table-title">Solubility products at 25 °C</h3>
+                    <div class="table-wrap">
+                        <table class="ksp-table" aria-labelledby="table-title">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Salt</th>
+                                    <th scope="col">Dissolution</th>
+                                    <th scope="col">K<sub>sp</sub></th>
+                                    <th scope="col"><span class="sr-only">Select</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="ksp-body"></tbody>
+                        </table>
+                    </div>
+                    <p class="source-note">Source: K<sub>sp</sub> values as tabulated in OpenStax <cite>Chemistry 2e</cite>, Appendix J, and the CRC <cite>Handbook of Chemistry and Physics</cite>. Published values differ between sources, sometimes by a factor of 2 or more.</p>
+                </div>
+                <div class="panel calc-panel">
+                    <h3 class="panel-title">Molar solubility calculator</h3>
+                    <div class="field">
+                        <label for="salt-select">Salt</label>
+                        <select id="salt-select"></select>
+                    </div>
+                    <div class="field">
+                        <label for="common-select">Common ion already in solution</label>
+                        <select id="common-select">
+                            <option value="none">None (pure water)</option>
+                            <option value="an">Anion</option>
+                            <option value="cat">Cation</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="common-conc">Common-ion concentration (mol/L)</label>
+                        <input type="number" id="common-conc" min="0" max="5" step="0.01" value="0.10" inputmode="decimal">
+                        <span class="hint" id="common-source"></span>
+                    </div>
+                    <div class="tiles">
+                        <div class="stat-tile"><div class="label">Molar solubility s</div><div class="value" id="s-val">—</div></div>
+                        <div class="stat-tile"><div class="label">In pure water</div><div class="value" id="s-pure">—</div></div>
+                        <div class="stat-tile"><div class="label">Grams per litre</div><div class="value" id="s-gpl">—</div></div>
+                    </div>
+                    <p class="working" id="s-working" aria-live="polite"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Mixing -->
+        <section class="sol-section" aria-labelledby="mix-title">
+            <h2 id="mix-title" class="sol-h2">Mix two solutions: Q versus K<sub>sp</sub></h2>
+            <div class="sol-grid">
+                <div class="panel">
+                    <h3 class="panel-title">Solutions</h3>
+                    <div class="field">
+                        <label for="mix-salt">Possible precipitate</label>
+                        <select id="mix-salt"></select>
+                    </div>
+                    <fieldset class="solution-set">
+                        <legend id="sol1-legend">Solution 1</legend>
+                        <div class="field">
+                            <label for="mix-c1">Concentration (mol/L)</label>
+                            <input type="number" id="mix-c1" min="0" max="2" step="0.001" value="0.010" inputmode="decimal">
+                        </div>
+                        <div class="field">
+                            <label for="mix-v1">Volume (mL)</label>
+                            <input type="number" id="mix-v1" min="0" max="500" step="1" value="50" inputmode="decimal">
+                        </div>
+                    </fieldset>
+                    <fieldset class="solution-set">
+                        <legend id="sol2-legend">Solution 2</legend>
+                        <div class="field">
+                            <label for="mix-c2">Concentration (mol/L)</label>
+                            <input type="number" id="mix-c2" min="0" max="2" step="0.001" value="0.010" inputmode="decimal">
+                        </div>
+                        <div class="field">
+                            <label for="mix-v2">Volume (mL)</label>
+                            <input type="number" id="mix-v2" min="0" max="500" step="1" value="50" inputmode="decimal">
+                        </div>
+                    </fieldset>
+                    <button type="button" class="btn btn-primary" id="mix-btn">Mix again</button>
+                </div>
+                <div class="stage sol-stage">
+                    <canvas id="beaker-canvas" width="560" height="380"></canvas>
+                    <p class="sr-only" id="beaker-summary"></p>
+                    <div class="tiles">
+                        <div class="stat-tile"><div class="label">Q after mixing</div><div class="value" id="mix-q">—</div></div>
+                        <div class="stat-tile"><div class="label">K<sub>sp</sub></div><div class="value" id="mix-ksp">—</div></div>
+                        <div class="stat-tile"><div class="label">Precipitate</div><div class="value" id="mix-mass">—</div></div>
+                    </div>
+                    <p class="verdict" id="mix-verdict" role="status"></p>
+                    <p class="working" id="mix-working"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Selective precipitation -->
+        <section class="sol-section" aria-labelledby="sel-title">
+            <h2 id="sel-title" class="sol-h2">Selective precipitation with Ag<sup>+</sup></h2>
+            <div class="sol-grid">
+                <div class="panel">
+                    <h3 class="panel-title">Mixture and titrant</h3>
+                    <div class="field">
+                        <label for="sel-pair">Halide pair in the flask</label>
+                        <select id="sel-pair">
+                            <option value="I-Cl">I⁻ and Cl⁻</option>
+                            <option value="Br-Cl">Br⁻ and Cl⁻</option>
+                            <option value="I-Br">I⁻ and Br⁻</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="sel-c">Each halide (mol/L), 50.0 mL</label>
+                        <input type="number" id="sel-c" min="0.001" max="0.5" step="0.001" value="0.010" inputmode="decimal">
+                    </div>
+                    <div class="field">
+                        <label for="sel-cag">AgNO₃ titrant (mol/L)</label>
+                        <input type="number" id="sel-cag" min="0.005" max="1" step="0.005" value="0.050" inputmode="decimal">
+                    </div>
+                    <div class="field">
+                        <label for="sel-v">AgNO₃ added: <span id="sel-v-val" class="mono">0.0 mL</span></label>
+                        <input type="range" id="sel-v" min="0" max="30" step="0.1" value="5">
+                    </div>
+                    <p class="working" id="sel-onset"></p>
+                </div>
+                <div class="stage sol-stage">
+                    <canvas id="sel-canvas" width="560" height="340"></canvas>
+                    <p class="sr-only" id="sel-summary"></p>
+                    <div class="tiles">
+                        <div class="stat-tile"><div class="label">[Ag⁺] free</div><div class="value" id="sel-ag">—</div></div>
+                        <div class="stat-tile"><div class="label" id="sel-l1">—</div><div class="value" id="sel-f1">—</div></div>
+                        <div class="stat-tile"><div class="label" id="sel-l2">—</div><div class="value" id="sel-f2">—</div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <details class="model-panel" id="model-details">
+            <summary>Model &amp; assumptions</summary>
+            <p>For a salt A<sub>x</sub>B<sub>y</sub>(s) ⇌ x A<sup>m+</sup>(aq) + y B<sup>n−</sup>(aq), the solubility product is K<sub>sp</sub> = [A]<sup>x</sup>[B]<sup>y</sup>.</p>
+            <p><b>Molar solubility.</b> With initial ion concentrations a and b (the common ion), the molar solubility s solves K<sub>sp</sub> = (a + xs)<sup>x</sup>(b + ys)<sup>y</sup>. In pure water this gives s = (K<sub>sp</sub> / x<sup>x</sup>y<sup>y</sup>)<sup>1/(x+y)</sup>. With a common ion, the page solves the full equation numerically (bisection on ln s), so no "s is small" approximation is made.</p>
+            <p><b>Mixing.</b> After mixing, [A]<sub>0</sub> = c<sub>1</sub>V<sub>1</sub>/(V<sub>1</sub>+V<sub>2</sub>) and [B]<sub>0</sub> = c<sub>2</sub>V<sub>2</sub>/(V<sub>1</sub>+V<sub>2</sub>). The ion product Q = [A]<sub>0</sub><sup>x</sup>[B]<sub>0</sub><sup>y</sup>. If Q &gt; K<sub>sp</sub>, p mol/L of solid forms, where K<sub>sp</sub> = ([A]<sub>0</sub> − xp)<sup>x</sup>([B]<sub>0</sub> − yp)<sup>y</sup>. The page solves for the free concentration of the limiting ion to keep precision near equivalence. Mass = p · V<sub>total</sub> · M.</p>
+            <p><b>Selective precipitation.</b> For free [Ag<sup>+</sup>] = a, each halide X stays dissolved up to min(X<sub>T</sub>, K<sub>sp</sub>/a). Silver mass balance Ag<sub>T</sub> = a + Σ(X<sub>T</sub> − [X<sup>−</sup>]) is solved for a at each titrant volume, with dilution included.</p>
+            <p><b>Assumptions.</b> 25 °C; ideal solutions (concentrations used for activities, so no ionic-strength correction); the spectator ions (Na<sup>+</sup>, NO<sub>3</sub><sup>−</sup>) do nothing; no complex ions (such as AgCl<sub>2</sub><sup>−</sup> in excess chloride) and no hydrolysis of basic anions (CO<sub>3</sub><sup>2−</sup>, PO<sub>4</sub><sup>3−</sup>, F<sup>−</sup>) or of the hydroxides; volumes are additive. These effects make real solubilities larger than the simple K<sub>sp</sub> result, especially for carbonates, phosphates and sulfides.</p>
+            <p>Reference: P. Flowers, K. Theopold, R. Langley, W. R. Robinson et al., <cite>Chemistry 2e</cite>, OpenStax (2019), Chapter 15.1 "Precipitation and Dissolution" and Appendix J "Solubility Products". <a href="https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution">openstax.org</a></p>
+        </details>
+    </main>
+    <script src="shared.js"></script>
+    <script src="explain.js"></script>
+    <script src="solubility.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>
