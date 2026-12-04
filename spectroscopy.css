@@ -74,11 +74,24 @@
 
 .mode-toggle {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     background: var(--chip);
     border-radius: 980px;
+}
+
+.mode-toggle .mode-btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.mode-toggle-sm {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+}
+
+.mode-toggle-sm .mode-btn {
+    padding: 0 16px;
 }
 
 .mode-btn {
@@ -202,17 +215,53 @@
 .peak-row {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 2px;
+    width: 100%;
     padding: 12px 14px;
     background: var(--chip);
+    border: 1px solid transparent;
     border-radius: 16px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
-.peak-row>div:first-child {
+.peak-row:hover {
+    border-color: var(--hairline);
+    background: var(--card);
+}
+
+.peak-row.active {
+    background: var(--accent-soft);
+    border-color: rgba(47, 91, 234, 0.35);
+}
+
+.peak-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.peak-row-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
+}
+
+.peak-row-head .peak-strength {
+    margin-left: auto;
+}
+
+.peak-source {
+    margin: -4px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.uv-none {
+    color: var(--muted);
 }
 
 .peak-wavenumber {
@@ -318,5 +367,165 @@
 @media (min-width: 1200px) {
     .spectrum-comparison:has(> details[open]) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+/* Options row (NMR frequency, UV view) */
+.spec-note {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.spec-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.spec-options[hidden],
+.quant-panel[hidden],
+.functional-groups[hidden] {
+    display: none;
+}
+
+.spec-option-note {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+#spectrum-canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Beer–Lambert panel */
+.quant-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+    border-radius: 18px;
+}
+
+.quant-eq {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.quant-controls,
+.quant-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 14px;
+}
+
+.quant-answer input {
+    width: 11em;
+    max-width: 100%;
+}
+
+.quant-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.quant-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.quant-table caption {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+.quant-table th,
+.quant-table td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.quant-table th {
+    font-family: var(--font-body);
+    font-weight: 600;
+    color: var(--muted-strong);
+}
+
+.quant-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+}
+
+.quant-feedback {
+    min-height: 1.4em;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.quant-feedback[data-state="ok"] {
+    color: var(--text-green);
+}
+
+.quant-feedback[data-state="retry"],
+.quant-feedback[data-state="warn"] {
+    color: var(--text-orange);
+}
+
+/* Phones */
+@media (max-width: 600px) {
+    .spec-layout {
+        width: calc(100% - 20px);
+        margin: 10px auto 40px;
+        gap: 12px;
+    }
+
+    .spec-viewport {
+        padding: 14px;
+        border-radius: 22px;
+    }
+
+    .spec-sidebar,
+    .spec-info {
+        padding: 14px;
+    }
+
+    #spectrum-canvas {
+        aspect-ratio: 4 / 3.4;
+    }
+
+    .molecule-list {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-height: none;
+        margin-right: 0;
+        padding: 0 0 6px;
+    }
+
+    .mol-btn {
+        flex: none;
+    }
+
+    .quant-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

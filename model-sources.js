@@ -16,10 +16,10 @@
             'OpenStax · Potential, free energy, and equilibrium', openStax + '17-4-potential-free-energy-and-equilibrium'
         ],
         'reaction-lab': [
-            'ΔG° ≈ ΔH° − TΔS° and K = exp(−ΔG°/RT). The bond builder uses electronegativity and valence rules for illustration.',
-            'Reaction presets use approximate standard-state data. The diagram is schematic, and the model holds ΔH° and ΔS° constant when temperature changes.',
-            'For 2H₂(g) + O₂(g) → 2H₂O(g), the preset gives about −109 kcal of ΔG° per mole of reaction at 298 K. Direction under actual conditions additionally depends on RT ln Q.',
-            'NIST Chemistry WebBook · Water thermochemistry', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1'
+            'ΔG°(T) = ΔH° − TΔS° and K = exp(−ΔG°/RT) (bar standard states), shown in kJ or kcal (1 kcal = 4.184 kJ). A bond-enthalpy estimate ΔH ≈ Σ(bonds broken) − Σ(bonds formed) is shown beside the tabulated ΔH°. Kinetics use Arrhenius k = A·exp(−Ea/RT) with integrated 0th-, 1st- and 2nd-order rate laws; a catalyst lowers Ea at the same A. The ICE table solves Q(x) = K for the extent x in partial pressures.',
+            'ΔCp = 0: ΔH° and ΔS° keep their 298 K values at every temperature, so K(T) follows the integrated van \'t Hoff equation. Ideal gases at constant volume, starting from a stoichiometric reactant mixture; pure solids and liquids have activity 1 and are in excess. Mean bond enthalpies are gas-phase averages (Pauling), so they miss condensation and lattice energies. Ea for H₂O₂ is textbook data; other Ea values, all pre-exponential factors A and the catalysed barriers except I⁻/H₂O₂ are illustrative.',
+            '2H₂(g) + O₂(g) → 2H₂O(g): ΔH° = −483.6 kJ, ΔS° = −88.8 J/K, so ΔG° = −483.6 + 298 × 0.0888 ≈ −457.2 kJ and K ≈ 10⁸⁰ at 298 K. Bond enthalpies give −481 kJ. For 2H₂O₂ → 2H₂O + O₂, I⁻ lowers Ea from 75 to 56 kJ/mol: k rises by e^(19000/(8.314 × 298)) ≈ 2 × 10³.',
+            'NIST Chemistry WebBook · Water thermochemistry (ΔfH°, S°); Atkins, Physical Chemistry, data section', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1'
         ],
         organic: [
             'The builder counts elements and recognizes selected functional groups by bond order and connectivity. For suitable neutral formulas, DBE = (2C + 2 + N − H − X)/2.',
@@ -28,10 +28,10 @@
             'IUPAC Blue Book · Organic nomenclature', 'https://iupac.qmul.ac.uk/BlueBook/'
         ],
         mol3d: [
-            'Bond angles come from the dot product of two bond directions sharing a central atom.',
-            'Each preset is one illustrative geometry. Ethanol and acetone are single MMFF-optimized conformers generated with RDKit. Atom sizes depend on the selected rendering style.',
-            'H–O–H has two directions at oxygen and a bond angle near 104.5°. A diatomic molecule has one bond and no bond angle.',
-            'OpenStax · Molecular structure and polarity', openStax + '7-6-molecular-structure-and-polarity'
+            'Coordinates are built from experimental gas-phase bond lengths and angles (NIST CCCBDB; PubChem/RDKit conformers for ethanol and acetone). VSEPR: steric number = bonded atoms + lone pairs on the central atom, giving AXₘEₙ, the electron-domain geometry and the shape. Lone-pair directions minimise 1/r repulsion with the bonds and each other. Each bond dipole is μ = 1 D × Δχ (Pauling), pointing to the more electronegative atom; the model μ is their vector sum, compared with the measured gas-phase μ (CRC Handbook).',
+            'One fixed geometry per molecule (no vibration, one conformer). The Δχ bond-dipole sum ignores lone-pair, charge-transfer and polarisation contributions, so it underestimates H₂O and NH₃, has the wrong sign for CO and badly underestimates ionic NaCl. Lone pairs are drawn for one Lewis/resonance structure.',
+            'H₂O: r(O–H) 0.958 Å, ∠HOH 104.5° (AX₂E₂; ideal 109.5°, squeezed by two lone pairs). Δχ(O–H) = 3.44 − 2.20 = 1.24, so μ ≈ 2 × 1.24 D × cos(52.25°) = 1.52 D, versus 1.85 D measured. NH₃ (AX₃E) measures 106.7°.',
+            'NIST CCCBDB · Experimental geometries', 'https://cccbdb.nist.gov/expgeom1x.asp'
         ],
         spectroscopy: [
             'Schematic IR bands use Gaussian absorbance profiles. Contributions add in absorbance, and fractional transmittance is T = 10⁻ᴬ. UV–Vis profiles are normalized illustrations.',
@@ -58,10 +58,10 @@
             'OpenStax Organic Chemistry · Reactions of alkyl halides (SN1, SN2, E1, E2)', 'https://openstax.org/books/organic-chemistry/pages/11-introduction'
         ],
         'periodic-table': [
-            'Element placement follows atomic number and IUPAC group numbers. Displayed masses are rounded values.',
-            'Atomic weights can vary with isotopic composition. Values for elements lacking a standard atomic weight should be read as representative mass numbers.',
-            'Carbon is element 6, in period 2 and group 14. Its conventional atomic weight near 12.01 reflects naturally occurring isotopes.',
-            'IUPAC · Periodic table of elements', 'https://iupac.org/what-we-do/periodic-table-of-elements/'
+            'Element placement follows atomic number and IUPAC group numbers. Heatmaps colour each element on a linear scale between the lowest and highest tabulated value (density on a log₁₀ scale); the trend plot draws the same values against Z. Configurations follow the Madelung (n + l) order with the NIST ground-state exceptions (Cr, Cu, Nb, Mo, Ru, Rh, Pd, Ag, La, Ce, Gd, Pt, Au, Ac, Th, Pa, U, Np, Cm, Lr).',
+            'Data in element-properties.js: Pauling electronegativity (CRC Handbook, 97th ed.); first ionisation energy (NIST Atomic Spectra Database, 1 eV = 96.485 kJ/mol); atomic radius as the single-bond covalent radius (Cordero et al., Dalton Trans. 2008, Z ≤ 96); electron affinity (CRC; Andersen, Haugen & Hotop, J. Phys. Chem. Ref. Data 28, 1511, 1999), null where the anion is unbound or only theoretical values exist; density near 25 °C, gases at 0 °C and 1 atm, and melting point at 1 atm (CRC; PubChem). Missing values are left blank, never estimated. Configurations for Z ≥ 104 are predictions.',
+            'Across period 3, IE₁ rises from Na 495.8 to Ar 1520.6 kJ/mol with dips at Al (577.5, new 3p subshell) and S (999.6, first paired 3p electron). Down group 1 the covalent radius grows from Li 128 pm to Cs 244 pm. Fe: [Ar] 3d⁶ 4s², χ = 1.83, body-centred cubic.',
+            'NIST Atomic Spectra Database · Ionization energies', 'https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html'
         ]
     };
 

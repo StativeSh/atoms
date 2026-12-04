@@ -84,7 +84,7 @@ let current = { config: [], analysis: [], selected: null };
 const energyCanvas = $('energy-diagram');
 const energyHandle = CV.canvas.setup(energyCanvas, { onResize: () => drawEnergy() });
 const energyA11y = CV.canvas.a11y(energyCanvas, { label: 'Energy-level diagram with orbital boxes', summaryEl: $('energy-summary') });
-const radialHandle = CV.canvas.setup($('radial-plot'), { aspect: 1.55, onResize: () => drawRadial() });
+const radialHandle = CV.canvas.setup($('radial-plot'), { aspect: 1.45, onResize: () => drawRadial() });
 const radialA11y = CV.canvas.a11y($('radial-plot'), { label: 'Radial distribution plot of r squared R squared against r', summaryEl: $('radial-summary') });
 
 function drawEnergy() {

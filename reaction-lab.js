@@ -138,12 +138,13 @@
         return Math.round(100 * (1 - Math.exp(-0.25 * delta * delta)));
     }
 
-    // Mean bond enthalpy in kJ/mol (shared.js stores Pauling's kcal values)
+    // Mean bond enthalpy in kJ/mol (shared.js stores Pauling's kcal values).
+    // shared.js keys are not consistently ordered ('6-1-1' and '1-1-1'), so try both.
+    const bondKcal = (z1, z2, order) => BOND_ENERGIES[`${z1}-${z2}-${order}`] ?? BOND_ENERGIES[`${z2}-${z1}-${order}`];
     function getBondEnergy(z1, z2, order) {
-        const a = Math.min(z1, z2), b = Math.max(z1, z2);
-        const exact = BOND_ENERGIES[`${a}-${b}-${order}`];
+        const exact = bondKcal(z1, z2, order);
         if (exact) return kcalToKJ(exact);
-        const single = BOND_ENERGIES[`${a}-${b}-1`];
+        const single = bondKcal(z1, z2, 1);
         if (single) return kcalToKJ(single * order * 0.8);
         return kcalToKJ(80 * order); // rough estimate
     }

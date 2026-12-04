@@ -107,7 +107,7 @@ const ReactionEnergy = (() => {
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
         ctx.fillStyle = P.ink;
-        ctx.fillText('Reactants', rX, rY + (dH < 0 ? -9 : 11));
+        ctx.fillText('Reactants', rX, rY + 11);
         ctx.fillText('Products', pX, pY + (dH < 0 ? 11 : -9));
         ctx.fillStyle = P['text-violet'];
         ctx.fillText('‡', tX, yOf(Ea) - 9);

@@ -423,3 +423,19 @@
         width: calc(100% - 24px);
     }
 }
+
+/* The hint mixes text and several <kbd>s: let it wrap as inline text. */
+.tit-viewport .how-to {
+    display: block;
+    margin: 0;
+}
+
+.tit-viewport .how-to::before {
+    display: inline-block;
+    margin-right: 8px;
+}
+
+.curve-title { text-transform: none; letter-spacing: 0.02em; }
+#eq-point, #half-eq { font-size: 18px; }
+.buffer-designer input { padding: 0 8px; }
+.bd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

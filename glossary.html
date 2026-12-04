@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Glossary</title>
+    <meta name="description" content="A searchable chemistry glossary: short definitions, fuller explanations, related terms and links to the ChemVerse tools that show each idea.">
+    <meta name="theme-color" content="#2F5BEA">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="glossary.css">
+    <script src="chemverse.js"></script>
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main gl-main" id="main">
+        <header class="gl-header">
+            <h1>Glossary</h1>
+            <p class="gl-lede">Chemistry terms used across ChemVerse. Search, filter by topic, or jump to a letter. Every term has its own link.</p>
+        </header>
+        <form class="panel gl-controls" role="search" id="gl-form">
+            <div class="gl-field gl-search-field">
+                <label for="gl-search">Search terms</label>
+                <input type="search" id="gl-search" autocomplete="off" placeholder="e.g. buffer, pKa, SN2">
+            </div>
+            <div class="gl-field">
+                <label for="gl-topic">Topic</label>
+                <select id="gl-topic">
+                    <option value="">All topics</option>
+                </select>
+            </div>
+            <p class="gl-count" id="gl-count" role="status" aria-live="polite"></p>
+        </form>
+        <nav class="gl-alpha" id="gl-alpha" aria-label="Jump to letter"></nav>
+        <div class="gl-list" id="gl-list" aria-busy="true">
+            <p class="gl-loading">Loading glossary…</p>
+        </div>
+        <p class="gl-learn"><a href="learn.html">Back to Learn: guided investigations</a></p>
+    </main>
+    <script src="shared.js"></script>
+    <script src="glossary-lookup.js"></script>
+    <script src="glossary.js"></script>
+    <script src="nav.js"></script>
+</body>
+
+</html>

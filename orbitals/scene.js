@@ -200,7 +200,8 @@ export function createScene(container, opts = {}) {
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         // Point size follows the orbital's size so compact inner shells stay legible.
-        const size = Math.min(0.12, Math.max(0.01, 0.12 * Math.min(1, (n * n / zeff) * SCENE_PER_A0 / 3)));
+        const meanR = (3 * n * n - l * (l + 1)) / (2 * zeff) * SCENE_PER_A0;
+        const size = Math.min(0.3, Math.max(0.012, 0.12 * meanR / 5));
         const points = new THREE.Points(geo, new THREE.PointsMaterial({
             size, map: dotTexture, vertexColors: true, transparent: true, opacity: 0.95,
             sizeAttenuation: true, blending: THREE.NormalBlending, depthWrite: false,

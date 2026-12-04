@@ -794,6 +794,11 @@
     min-width: 0;
 }
 
+.kin-readout .thermo-label {
+    text-transform: none;
+    letter-spacing: 0;
+}
+
 .kin-value {
     font: 600 14px/1.3 var(--font-mono);
     font-variant-numeric: tabular-nums;

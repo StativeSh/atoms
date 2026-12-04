@@ -1,0 +1,2885 @@
+{
+ "version": 1,
+ "topics": {
+  "atomic-structure": "Atomic structure",
+  "periodic-table": "Periodic table",
+  "bonding": "Bonding",
+  "molecular-geometry": "Molecular geometry",
+  "stoichiometry": "Stoichiometry",
+  "reactions": "Reactions",
+  "thermochemistry": "Thermochemistry",
+  "kinetics": "Kinetics",
+  "equilibrium": "Equilibrium",
+  "acids-bases": "Acids and bases",
+  "electrochemistry": "Electrochemistry",
+  "organic": "Organic chemistry",
+  "spectroscopy": "Spectroscopy",
+  "solids": "Solids and crystals",
+  "gases": "Gases",
+  "nuclear": "Nuclear chemistry",
+  "lab-skills": "Lab skills"
+ },
+ "terms": [
+  {
+   "id": "absolute-zero",
+   "term": "Absolute zero",
+   "topic": "gases",
+   "short": "0 K (−273.15 °C), the lowest possible temperature.",
+   "long": "Gas-law calculations always use kelvin.",
+   "related": [
+    "Kinetic molecular theory"
+   ],
+   "tools": [
+    "gas-laws"
+   ]
+  },
+  {
+   "id": "absorbance",
+   "term": "Absorbance",
+   "topic": "spectroscopy",
+   "short": "A = log(I₀/I), how much light a sample absorbs.",
+   "long": "An absorbance of 1 means only 10 % of the light gets through.",
+   "related": [
+    "Beer–Lambert law"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "accuracy",
+   "term": "Accuracy",
+   "topic": "lab-skills",
+   "short": "How close a measurement is to the true value.",
+   "long": "Calibrated instruments and good technique improve accuracy.",
+   "related": [
+    "Precision"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "acid",
+   "term": "Acid",
+   "topic": "acids-bases",
+   "short": "A proton (H⁺) donor (Brønsted–Lowry).",
+   "long": "Acids turn litmus red and have pH below 7 in water. Strong acids ionise completely; weak acids only partly.",
+   "related": [
+    "Base",
+    "Strong acid",
+    "Weak acid"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "acid-dissociation-constant",
+   "term": "Acid dissociation constant",
+   "topic": "acids-bases",
+   "short": "The equilibrium constant for HA ⇌ H⁺ + A⁻ (Ka).",
+   "long": "Ka = [H⁺][A⁻]/[HA]. A larger Ka means a stronger acid.",
+   "related": [
+    "pKa",
+    "Weak acid"
+   ],
+   "tools": [
+    "titration"
+   ],
+   "aliases": [
+    "Ka"
+   ]
+  },
+  {
+   "id": "activation-energy",
+   "term": "Activation energy",
+   "topic": "kinetics",
+   "short": "The minimum energy needed for a collision to lead to reaction (Eₐ).",
+   "long": "Higher Eₐ means a slower reaction; catalysts provide a pathway with lower Eₐ.",
+   "related": [
+    "Catalyst",
+    "Arrhenius equation"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "addition-reaction",
+   "term": "Addition reaction",
+   "topic": "organic",
+   "short": "A reaction in which atoms add across a multiple bond.",
+   "long": "Alkenes add HBr, Br₂ and water across the C=C bond.",
+   "related": [
+    "Alkene"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "alkali-metal",
+   "term": "Alkali metal",
+   "topic": "periodic-table",
+   "short": "An element of group 1 (except hydrogen).",
+   "long": "Lithium to caesium are soft, reactive metals that form +1 ions and react with water to give hydroxides and hydrogen.",
+   "related": [
+    "Group",
+    "Cation"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "alkane",
+   "term": "Alkane",
+   "topic": "organic",
+   "short": "A saturated hydrocarbon with only C–C single bonds (CₙH₂ₙ₊₂).",
+   "long": "Alkanes are fairly unreactive except in combustion and free-radical substitution.",
+   "related": [
+    "Hydrocarbon",
+    "Alkene"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "alkene",
+   "term": "Alkene",
+   "topic": "organic",
+   "short": "A hydrocarbon with a C=C double bond.",
+   "long": "The π bond makes alkenes reactive towards electrophilic addition.",
+   "related": [
+    "Pi bond",
+    "Addition reaction"
+   ],
+   "tools": [
+    "organic",
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "alpha-particle",
+   "term": "Alpha particle",
+   "topic": "nuclear",
+   "short": "A helium-4 nucleus emitted in alpha decay.",
+   "long": "Alpha decay lowers the mass number by 4 and the atomic number by 2.",
+   "related": [
+    "Radioactive decay"
+   ],
+   "tools": []
+  },
+  {
+   "id": "analyte",
+   "term": "Analyte",
+   "topic": "acids-bases",
+   "short": "The substance whose amount or concentration is being measured.",
+   "long": "In an acid–base titration the analyte sits in the flask.",
+   "related": [
+    "Titrant",
+    "Titration"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "anion",
+   "term": "Anion",
+   "topic": "atomic-structure",
+   "short": "A negatively charged ion.",
+   "long": "Non-metals usually form anions by gaining electrons, for example Cl⁻ and O²⁻.",
+   "related": [
+    "Ion",
+    "Cation"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "anode",
+   "term": "Anode",
+   "topic": "electrochemistry",
+   "short": "The electrode where oxidation happens.",
+   "long": "In a galvanic cell the anode is negative; in an electrolytic cell it is positive.",
+   "related": [
+    "Cathode",
+    "Oxidation"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "aromatic-compound",
+   "term": "Aromatic compound",
+   "topic": "organic",
+   "short": "A compound with a planar ring of delocalised π electrons, like benzene.",
+   "long": "Aromatic rings are unusually stable and undergo substitution rather than addition.",
+   "related": [
+    "Resonance"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "arrhenius-equation",
+   "term": "Arrhenius equation",
+   "topic": "kinetics",
+   "short": "k = A e^(−Eₐ/RT).",
+   "long": "A plot of ln k against 1/T is a straight line with slope −Eₐ/R.",
+   "related": [
+    "Activation energy",
+    "Rate constant"
+   ],
+   "tools": []
+  },
+  {
+   "id": "atom",
+   "term": "Atom",
+   "topic": "atomic-structure",
+   "short": "The smallest unit of an element that keeps its chemical identity.",
+   "long": "An atom has a tiny dense nucleus of protons and neutrons surrounded by electrons. Its chemistry is set by the number of protons and the arrangement of its electrons.",
+   "related": [
+    "Proton",
+    "Neutron",
+    "Electron"
+   ],
+   "tools": [
+    "viewer",
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "atomic-number",
+   "term": "Atomic number",
+   "topic": "atomic-structure",
+   "short": "The number of protons in an atom (Z).",
+   "long": "The atomic number identifies the element and sets its position in the periodic table. In a neutral atom it also equals the number of electrons.",
+   "related": [
+    "Proton",
+    "Mass number"
+   ],
+   "tools": [
+    "periodic-table"
+   ],
+   "aliases": [
+    "Z"
+   ]
+  },
+  {
+   "id": "atomic-radius",
+   "term": "Atomic radius",
+   "topic": "periodic-table",
+   "short": "Half the distance between the nuclei of two bonded atoms of an element.",
+   "long": "Atomic radius decreases across a period as effective nuclear charge rises, and increases down a group as shells are added.",
+   "related": [
+    "Periodic trend",
+    "Covalent radius"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "aufbau-principle",
+   "term": "Aufbau principle",
+   "topic": "atomic-structure",
+   "short": "Electrons fill the lowest-energy orbitals first.",
+   "long": "The filling order 1s, 2s, 2p, 3s, 3p, 4s, 3d, … follows the n + l rule, with exceptions such as chromium and copper.",
+   "related": [
+    "Electron configuration",
+    "Hund's rule"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "avogadro-constant",
+   "term": "Avogadro constant",
+   "topic": "stoichiometry",
+   "short": "6.022 × 10²³ particles per mole (Nₐ).",
+   "long": "Multiplying moles by Nₐ gives the number of particles; it also converts molar mass into the mass of one atom.",
+   "related": [
+    "Mole"
+   ],
+   "tools": [
+    "stoichiometry",
+    "crystal"
+   ]
+  },
+  {
+   "id": "balanced-equation",
+   "term": "Balanced equation",
+   "topic": "stoichiometry",
+   "short": "A chemical equation with equal numbers of each atom on both sides.",
+   "long": "Coefficients in a balanced equation give the mole ratios used in stoichiometry.",
+   "related": [
+    "Mole ratio",
+    "Conservation of mass"
+   ],
+   "tools": [
+    "reaction-lab",
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "base",
+   "term": "Base",
+   "topic": "acids-bases",
+   "short": "A proton (H⁺) acceptor (Brønsted–Lowry).",
+   "long": "Bases have pH above 7 in water. Hydroxides are strong bases; ammonia is a weak base.",
+   "related": [
+    "Acid",
+    "Weak base"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "beer-lambert-law",
+   "term": "Beer–Lambert law",
+   "topic": "spectroscopy",
+   "short": "A = εcl: absorbance is proportional to concentration.",
+   "long": "ε is the molar absorptivity, c the concentration and l the path length.",
+   "related": [
+    "Absorbance",
+    "UV–Vis spectroscopy"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "beta-particle",
+   "term": "Beta particle",
+   "topic": "nuclear",
+   "short": "A fast electron (β⁻) or positron (β⁺) from a nucleus.",
+   "long": "β⁻ decay turns a neutron into a proton, raising the atomic number by 1.",
+   "related": [
+    "Radioactive decay"
+   ],
+   "tools": []
+  },
+  {
+   "id": "body-centred-cubic",
+   "term": "Body-centred cubic",
+   "topic": "solids",
+   "short": "A cubic cell with atoms at the corners and one in the centre.",
+   "long": "It contains 2 atoms; iron, sodium and tungsten adopt it.",
+   "related": [
+    "Unit cell"
+   ],
+   "tools": [
+    "crystal"
+   ],
+   "aliases": [
+    "BCC"
+   ]
+  },
+  {
+   "id": "bond-angle",
+   "term": "Bond angle",
+   "topic": "molecular-geometry",
+   "short": "The angle between two bonds that share an atom.",
+   "long": "Ideal angles are 180°, 120°, 109.5° and 90°; lone pairs make them smaller.",
+   "related": [
+    "Molecular geometry",
+    "Lone pair"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "bond-enthalpy",
+   "term": "Bond enthalpy",
+   "topic": "bonding",
+   "short": "The energy needed to break one mole of a bond in the gas phase.",
+   "long": "Average bond enthalpies let you estimate reaction enthalpy: ΔH ≈ Σ(bonds broken) − Σ(bonds formed).",
+   "related": [
+    "Enthalpy change",
+    "Bond order"
+   ],
+   "tools": [
+    "reaction-lab"
+   ],
+   "aliases": [
+    "Bond energy"
+   ]
+  },
+  {
+   "id": "bond-length",
+   "term": "Bond length",
+   "topic": "bonding",
+   "short": "The distance between the nuclei of two bonded atoms.",
+   "long": "Bond length shrinks as bond order rises, and grows with larger atoms.",
+   "related": [
+    "Bond order",
+    "Covalent radius"
+   ],
+   "tools": [
+    "mol3d",
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "bond-order",
+   "term": "Bond order",
+   "topic": "bonding",
+   "short": "The number of shared electron pairs between two atoms.",
+   "long": "Higher bond order means a shorter, stronger bond. In MO theory it is half of (bonding − antibonding electrons).",
+   "related": [
+    "Bond length",
+    "Bond enthalpy"
+   ],
+   "tools": [
+    "reaction-lab",
+    "organic"
+   ]
+  },
+  {
+   "id": "buffer",
+   "term": "Buffer",
+   "topic": "acids-bases",
+   "short": "A solution that resists pH change when small amounts of acid or base are added.",
+   "long": "A buffer contains a weak acid and its conjugate base. Its pH follows the Henderson–Hasselbalch equation.",
+   "related": [
+    "Henderson–Hasselbalch equation",
+    "Weak acid"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "burette",
+   "term": "Burette",
+   "topic": "lab-skills",
+   "short": "A graduated tube with a tap for delivering precise volumes.",
+   "long": "Read the bottom of the meniscus at eye level, to 0.05 mL.",
+   "related": [
+    "Titration",
+    "Titrant"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "calorimetry",
+   "term": "Calorimetry",
+   "topic": "thermochemistry",
+   "short": "Measuring heat changes from temperature changes.",
+   "long": "In a coffee-cup calorimeter the solution's temperature change gives q = mcΔT.",
+   "related": [
+    "Specific heat capacity",
+    "Enthalpy change"
+   ],
+   "tools": []
+  },
+  {
+   "id": "carbocation",
+   "term": "Carbocation",
+   "topic": "organic",
+   "short": "A carbon with only three bonds and a positive charge.",
+   "long": "Stability increases tertiary > secondary > primary > methyl, which is why tertiary substrates react by SN1.",
+   "related": [
+    "SN1",
+    "Intermediate"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "catalyst",
+   "term": "Catalyst",
+   "topic": "kinetics",
+   "short": "A substance that speeds up a reaction without being used up.",
+   "long": "A catalyst lowers the activation energy of both forward and reverse reactions, so it does not change the position of equilibrium.",
+   "related": [
+    "Activation energy",
+    "Equilibrium"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "cathode",
+   "term": "Cathode",
+   "topic": "electrochemistry",
+   "short": "The electrode where reduction happens.",
+   "long": "In a concentration cell the cathode is in the more concentrated solution.",
+   "related": [
+    "Anode",
+    "Reduction"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "cation",
+   "term": "Cation",
+   "topic": "atomic-structure",
+   "short": "A positively charged ion.",
+   "long": "Metals usually form cations by losing their valence electrons, for example Na⁺ and Mg²⁺.",
+   "related": [
+    "Ion",
+    "Anion"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "cell-potential",
+   "term": "Cell potential",
+   "topic": "electrochemistry",
+   "short": "The voltage a cell produces (Ecell).",
+   "long": "A positive Ecell means the reaction is spontaneous. ΔG = −nFEcell.",
+   "related": [
+    "Nernst equation",
+    "Gibbs free energy"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "EMF"
+   ]
+  },
+  {
+   "id": "chemical-bond",
+   "term": "Chemical bond",
+   "topic": "bonding",
+   "short": "A lasting attraction that holds atoms together.",
+   "long": "Bonds form because the bonded arrangement is lower in energy than the separate atoms. The main types are covalent, ionic and metallic.",
+   "related": [
+    "Covalent bond",
+    "Ionic bond",
+    "Metallic bond"
+   ],
+   "tools": [
+    "reaction-lab",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "chemical-reaction",
+   "term": "Chemical reaction",
+   "topic": "reactions",
+   "short": "A process that rearranges atoms to form new substances.",
+   "long": "Bonds in the reactants break and new bonds form in the products.",
+   "related": [
+    "Balanced equation",
+    "Enthalpy change"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "chirality",
+   "term": "Chirality",
+   "topic": "molecular-geometry",
+   "short": "The property of not being superimposable on a mirror image.",
+   "long": "A carbon with four different groups is a stereocentre; its two forms are enantiomers.",
+   "related": [
+    "Enantiomer",
+    "Stereocentre"
+   ],
+   "tools": [
+    "mechanisms",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "close-packing",
+   "term": "Close packing",
+   "topic": "solids",
+   "short": "The densest arrangement of equal spheres (74 %).",
+   "long": "ABAB stacking gives hexagonal close packing; ABCABC gives face-centred cubic.",
+   "related": [
+    "Packing efficiency"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "combustion",
+   "term": "Combustion",
+   "topic": "reactions",
+   "short": "A rapid reaction with oxygen that releases heat.",
+   "long": "Complete combustion of a hydrocarbon gives carbon dioxide and water.",
+   "related": [
+    "Exothermic",
+    "Enthalpy change"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "common-ion-effect",
+   "term": "Common-ion effect",
+   "topic": "equilibrium",
+   "short": "A shared ion lowers the solubility or ionization of a substance.",
+   "long": "Adding NaCl lowers the solubility of AgCl, a direct application of Le Chatelier's principle.",
+   "related": [
+    "Solubility product"
+   ],
+   "tools": [
+    "solubility"
+   ]
+  },
+  {
+   "id": "concentration",
+   "term": "Concentration",
+   "topic": "stoichiometry",
+   "short": "The amount of solute per volume of solution, usually mol/L (M).",
+   "long": "c = n/V. Diluting keeps the moles constant, so c₁V₁ = c₂V₂.",
+   "related": [
+    "Molarity",
+    "Dilution"
+   ],
+   "tools": [
+    "titration",
+    "electrochem"
+   ]
+  },
+  {
+   "id": "concentration-cell",
+   "term": "Concentration cell",
+   "topic": "electrochemistry",
+   "short": "A cell with the same electrodes in solutions of different concentration.",
+   "long": "E° = 0, so the voltage comes entirely from the Nernst term and falls to zero as the concentrations equalise.",
+   "related": [
+    "Nernst equation"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "conjugate-acid-base-pair",
+   "term": "Conjugate acid–base pair",
+   "topic": "acids-bases",
+   "short": "Two species that differ by one proton.",
+   "long": "Acetic acid and acetate are a conjugate pair; the stronger the acid, the weaker its conjugate base.",
+   "related": [
+    "Acid",
+    "Base",
+    "Buffer"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "conservation-of-mass",
+   "term": "Conservation of mass",
+   "topic": "stoichiometry",
+   "short": "Mass is neither created nor destroyed in a chemical reaction.",
+   "long": "The total mass of products equals the total mass of reactants, which is why equations must balance.",
+   "related": [
+    "Balanced equation"
+   ],
+   "tools": [
+    "reaction-lab",
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "coordination-number",
+   "term": "Coordination number",
+   "topic": "solids",
+   "short": "The number of nearest neighbours around a particle in a crystal.",
+   "long": "Simple cubic 6, body-centred cubic 8, face-centred cubic and hexagonal close-packed 12.",
+   "related": [
+    "Unit cell"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "covalent-bond",
+   "term": "Covalent bond",
+   "topic": "bonding",
+   "short": "A shared pair of electrons between two atoms.",
+   "long": "Covalent bonds form between non-metals. Single, double and triple bonds share one, two and three pairs.",
+   "related": [
+    "Bond order",
+    "Polar bond",
+    "Lewis structure"
+   ],
+   "tools": [
+    "organic",
+    "mol3d",
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "covalent-radius",
+   "term": "Covalent radius",
+   "topic": "periodic-table",
+   "short": "Half the length of a single bond between two identical atoms.",
+   "long": "Covalent radii can be added to estimate bond lengths between different atoms.",
+   "related": [
+    "Atomic radius",
+    "Bond length"
+   ],
+   "tools": [
+    "periodic-table",
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "crystal-lattice",
+   "term": "Crystal lattice",
+   "topic": "solids",
+   "short": "A regular, repeating 3D arrangement of particles.",
+   "long": "Metals, ionic compounds and covalent network solids all form lattices.",
+   "related": [
+    "Unit cell"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "density",
+   "term": "Density",
+   "topic": "solids",
+   "short": "Mass per unit volume.",
+   "long": "For a crystal, density follows from the unit cell contents and edge length.",
+   "related": [
+    "Unit cell"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "dilution",
+   "term": "Dilution",
+   "topic": "stoichiometry",
+   "short": "Lowering concentration by adding solvent.",
+   "long": "Moles of solute stay the same, so c₁V₁ = c₂V₂.",
+   "related": [
+    "Concentration"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "dipole-moment",
+   "term": "Dipole moment",
+   "topic": "bonding",
+   "short": "A measure of how separated a molecule's charges are.",
+   "long": "A molecule is polar when its bond dipoles do not cancel. Symmetric shapes such as CO₂ and CH₄ are non-polar even though their bonds are polar.",
+   "related": [
+    "Polar bond",
+    "Molecular geometry"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "effective-nuclear-charge",
+   "term": "Effective nuclear charge",
+   "topic": "atomic-structure",
+   "short": "The net positive charge felt by an outer electron.",
+   "long": "Inner electrons shield outer ones, so Zeff is less than Z. It increases across a period and explains many periodic trends.",
+   "related": [
+    "Shielding",
+    "Atomic radius",
+    "Ionization energy"
+   ],
+   "tools": [
+    "periodic-table"
+   ],
+   "aliases": [
+    "Zeff"
+   ]
+  },
+  {
+   "id": "electrolytic-cell",
+   "term": "Electrolytic cell",
+   "topic": "electrochemistry",
+   "short": "A cell that uses electrical energy to drive a non-spontaneous reaction.",
+   "long": "Electrolysis is used to plate metals and to extract aluminium and chlorine.",
+   "related": [
+    "Galvanic cell",
+    "Faraday constant"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "electron",
+   "term": "Electron",
+   "topic": "atomic-structure",
+   "short": "A light, negatively charged particle around the nucleus.",
+   "long": "Electrons have charge −1 and about 1/1836 the mass of a proton. Their arrangement in orbitals controls bonding and reactivity.",
+   "related": [
+    "Orbital",
+    "Electron configuration",
+    "Valence electron"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "electron-affinity",
+   "term": "Electron affinity",
+   "topic": "periodic-table",
+   "short": "The energy change when a gaseous atom gains an electron.",
+   "long": "Halogens release the most energy on gaining an electron because it completes their octet.",
+   "related": [
+    "Ionization energy",
+    "Anion"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "electron-configuration",
+   "term": "Electron configuration",
+   "topic": "atomic-structure",
+   "short": "The arrangement of an atom's electrons in orbitals.",
+   "long": "Configurations such as 1s² 2s² 2p⁶ list how many electrons occupy each subshell, filled in order of increasing energy.",
+   "related": [
+    "Aufbau principle",
+    "Hund's rule",
+    "Orbital"
+   ],
+   "tools": [
+    "viewer",
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "electron-domain",
+   "term": "Electron domain",
+   "topic": "molecular-geometry",
+   "short": "A region of electron density around a central atom.",
+   "long": "A single, double or triple bond counts as one domain, as does each lone pair.",
+   "related": [
+    "VSEPR"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "electronegativity",
+   "term": "Electronegativity",
+   "topic": "periodic-table",
+   "short": "An atom's ability to attract the shared electrons in a bond.",
+   "long": "On the Pauling scale fluorine is highest (3.98). Electronegativity differences decide whether a bond is non-polar, polar covalent or ionic.",
+   "related": [
+    "Polar bond",
+    "Periodic trend",
+    "Dipole moment"
+   ],
+   "tools": [
+    "periodic-table",
+    "reaction-lab",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "electrophile",
+   "term": "Electrophile",
+   "topic": "organic",
+   "short": "An electron-pair acceptor.",
+   "long": "Carbocations and the δ+ carbon of a C–Br bond are electrophiles.",
+   "related": [
+    "Nucleophile",
+    "Carbocation"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "elimination-reaction",
+   "term": "Elimination reaction",
+   "topic": "organic",
+   "short": "A reaction that removes atoms to form a double bond.",
+   "long": "E1 and E2 compete with SN1 and SN2, especially with strong bases and heat.",
+   "related": [
+    "Alkene",
+    "SN1"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "empirical-formula",
+   "term": "Empirical formula",
+   "topic": "stoichiometry",
+   "short": "The simplest whole-number ratio of atoms in a compound.",
+   "long": "CH₂O is the empirical formula of glucose, C₆H₁₂O₆.",
+   "related": [],
+   "tools": [
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "enantiomer",
+   "term": "Enantiomer",
+   "topic": "molecular-geometry",
+   "short": "One of a pair of mirror-image molecules.",
+   "long": "Enantiomers have identical physical properties except how they rotate plane-polarised light and how they interact with other chiral molecules.",
+   "related": [
+    "Chirality",
+    "Racemic mixture"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "end-point",
+   "term": "End point",
+   "topic": "acids-bases",
+   "short": "The point at which an indicator changes colour.",
+   "long": "A good indicator's end point lies close to the equivalence point.",
+   "related": [
+    "Indicator",
+    "Equivalence point"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "endothermic",
+   "term": "Endothermic",
+   "topic": "thermochemistry",
+   "short": "Absorbing heat from the surroundings (ΔH > 0).",
+   "long": "Melting ice and the decomposition of N₂O₄ into NO₂ are endothermic.",
+   "related": [
+    "Exothermic"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "enthalpy-change",
+   "term": "Enthalpy change",
+   "topic": "thermochemistry",
+   "short": "The heat exchanged at constant pressure (ΔH).",
+   "long": "Negative ΔH means heat is released (exothermic); positive means heat is absorbed (endothermic).",
+   "related": [
+    "Exothermic",
+    "Endothermic",
+    "Hess's law"
+   ],
+   "tools": [
+    "reaction-lab"
+   ],
+   "aliases": [
+    "ΔH"
+   ]
+  },
+  {
+   "id": "entropy",
+   "term": "Entropy",
+   "topic": "thermochemistry",
+   "short": "A measure of how many ways energy and particles can be arranged (S).",
+   "long": "Entropy rises when solids melt, liquids boil or the number of gas moles increases.",
+   "related": [
+    "Gibbs free energy"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "equilibrium",
+   "term": "Equilibrium",
+   "topic": "equilibrium",
+   "short": "The state where forward and reverse rates are equal, so concentrations stay constant.",
+   "long": "Equilibrium is dynamic: both reactions continue at the same rate.",
+   "related": [
+    "Equilibrium constant",
+    "Le Chatelier's principle"
+   ],
+   "tools": [],
+   "aliases": [
+    "Chemical equilibrium"
+   ]
+  },
+  {
+   "id": "equilibrium-constant",
+   "term": "Equilibrium constant",
+   "topic": "equilibrium",
+   "short": "The ratio of product to reactant concentrations at equilibrium (K).",
+   "long": "K = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ. Large K favours products; K changes only with temperature.",
+   "related": [
+    "Reaction quotient",
+    "Equilibrium"
+   ],
+   "tools": [],
+   "aliases": [
+    "K"
+   ]
+  },
+  {
+   "id": "equivalence-point",
+   "term": "Equivalence point",
+   "topic": "acids-bases",
+   "short": "The point at which the titrant has exactly reacted with the analyte.",
+   "long": "At equivalence the moles match the balanced equation. Its pH is 7 for strong–strong, above 7 for weak acid–strong base.",
+   "related": [
+    "End point",
+    "Titration"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "esterification",
+   "term": "Esterification",
+   "topic": "organic",
+   "short": "The reaction of a carboxylic acid and an alcohol to make an ester and water.",
+   "long": "It is acid-catalysed and reversible.",
+   "related": [
+    "Functional group",
+    "Equilibrium"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "excess-reagent",
+   "term": "Excess reagent",
+   "topic": "stoichiometry",
+   "short": "A reactant left over when the reaction stops.",
+   "long": "The amount left is the starting amount minus what reacted with the limiting reagent.",
+   "related": [
+    "Limiting reagent"
+   ],
+   "tools": [
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "exothermic",
+   "term": "Exothermic",
+   "topic": "thermochemistry",
+   "short": "Releasing heat to the surroundings (ΔH < 0).",
+   "long": "Combustion and neutralization are exothermic; the products are lower in enthalpy than the reactants.",
+   "related": [
+    "Endothermic",
+    "Enthalpy change"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "face-centred-cubic",
+   "term": "Face-centred cubic",
+   "topic": "solids",
+   "short": "A cubic cell with atoms at the corners and the centre of each face.",
+   "long": "It contains 4 atoms; copper, aluminium and gold adopt it.",
+   "related": [
+    "Unit cell",
+    "Close packing"
+   ],
+   "tools": [
+    "crystal"
+   ],
+   "aliases": [
+    "FCC"
+   ]
+  },
+  {
+   "id": "faraday-constant",
+   "term": "Faraday constant",
+   "topic": "electrochemistry",
+   "short": "The charge of one mole of electrons: 96 485 C/mol.",
+   "long": "Charge passed ÷ F gives moles of electrons in electrolysis.",
+   "related": [
+    "Electrolytic cell"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "F"
+   ]
+  },
+  {
+   "id": "fingerprint-region",
+   "term": "Fingerprint region",
+   "topic": "spectroscopy",
+   "short": "The complex IR region below about 1500 cm⁻¹.",
+   "long": "Its pattern is unique to each compound and is matched against reference spectra.",
+   "related": [
+    "Infrared spectroscopy"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "formal-charge",
+   "term": "Formal charge",
+   "topic": "bonding",
+   "short": "A bookkeeping charge assigned to each atom in a Lewis structure.",
+   "long": "Formal charge = valence electrons − non-bonding electrons − half the bonding electrons. The best structures minimise formal charges.",
+   "related": [
+    "Lewis structure"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "frequency",
+   "term": "Frequency",
+   "topic": "spectroscopy",
+   "short": "The number of wave cycles per second (ν), in hertz.",
+   "long": "c = λν and E = hν link frequency to wavelength and photon energy.",
+   "related": [
+    "Wavelength"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "functional-group",
+   "term": "Functional group",
+   "topic": "organic",
+   "short": "A group of atoms that gives a molecule its characteristic reactions.",
+   "long": "Examples include hydroxyl (alcohols), carbonyl (aldehydes, ketones), carboxyl (acids) and amino (amines).",
+   "related": [
+    "Infrared spectroscopy",
+    "IUPAC nomenclature"
+   ],
+   "tools": [
+    "organic",
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "galvanic-cell",
+   "term": "Galvanic cell",
+   "topic": "electrochemistry",
+   "short": "A cell that turns a spontaneous redox reaction into electrical energy.",
+   "long": "Oxidation at the anode releases electrons that flow through the wire to the cathode. A salt bridge completes the circuit.",
+   "related": [
+    "Anode",
+    "Cathode",
+    "Salt bridge"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "Voltaic cell"
+   ]
+  },
+  {
+   "id": "gas-constant",
+   "term": "Gas constant",
+   "topic": "gases",
+   "short": "R = 8.314 J mol⁻¹ K⁻¹ (0.08206 L atm mol⁻¹ K⁻¹).",
+   "long": "R appears in the ideal gas law, the Arrhenius equation and the Nernst equation.",
+   "related": [
+    "Ideal gas law"
+   ],
+   "tools": [
+    "gas-laws",
+    "electrochem"
+   ],
+   "aliases": [
+    "R"
+   ]
+  },
+  {
+   "id": "gibbs-free-energy",
+   "term": "Gibbs free energy",
+   "topic": "thermochemistry",
+   "short": "ΔG = ΔH − TΔS; negative ΔG means a reaction is spontaneous.",
+   "long": "ΔG° also links to equilibrium: ΔG° = −RT ln K and, for cells, ΔG° = −nFE°.",
+   "related": [
+    "Entropy",
+    "Equilibrium constant",
+    "Cell potential"
+   ],
+   "tools": [
+    "reaction-lab",
+    "electrochem"
+   ]
+  },
+  {
+   "id": "group",
+   "term": "Group",
+   "topic": "periodic-table",
+   "short": "A vertical column of the periodic table.",
+   "long": "Elements in a group have the same number of valence electrons, for example the halogens in group 17.",
+   "related": [
+    "Period",
+    "Periodic table"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "half-equivalence-point",
+   "term": "Half-equivalence point",
+   "topic": "acids-bases",
+   "short": "Halfway to the equivalence volume in a titration.",
+   "long": "For a weak acid, [HA] = [A⁻] here, so pH = pKa.",
+   "related": [
+    "pKa",
+    "Equivalence point"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "half-life",
+   "term": "Half-life",
+   "topic": "kinetics",
+   "short": "The time for a quantity to fall to half its starting value.",
+   "long": "For first-order reactions and radioactive decay, t½ = ln 2 / k and does not depend on concentration.",
+   "related": [
+    "Rate constant",
+    "Radioactive decay"
+   ],
+   "tools": []
+  },
+  {
+   "id": "halogen",
+   "term": "Halogen",
+   "topic": "periodic-table",
+   "short": "An element of group 17.",
+   "long": "Fluorine, chlorine, bromine and iodine are reactive non-metals with seven valence electrons.",
+   "related": [
+    "Group",
+    "Electronegativity"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "henderson-hasselbalch-equation",
+   "term": "Henderson–Hasselbalch equation",
+   "topic": "acids-bases",
+   "short": "pH = pKa + log([A⁻]/[HA]).",
+   "long": "It gives the pH of a buffer and shows that pH = pKa when the acid and its conjugate base are equal.",
+   "related": [
+    "Buffer",
+    "pKa"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "hesss-law",
+   "term": "Hess's law",
+   "topic": "thermochemistry",
+   "short": "The enthalpy change of a reaction is independent of the route taken.",
+   "long": "Enthalpy changes for steps can be added to find an overall ΔH.",
+   "related": [
+    "Enthalpy change"
+   ],
+   "tools": [
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "hunds-rule",
+   "term": "Hund's rule",
+   "topic": "atomic-structure",
+   "short": "Electrons occupy degenerate orbitals singly before pairing.",
+   "long": "Within a subshell, electrons spread out with parallel spins, which lowers repulsion.",
+   "related": [
+    "Aufbau principle",
+    "Pauli exclusion principle"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "hybridization",
+   "term": "Hybridization",
+   "topic": "bonding",
+   "short": "Mixing atomic orbitals to form equivalent bonding orbitals.",
+   "long": "sp, sp² and sp³ hybrids explain linear, trigonal planar and tetrahedral bonding around carbon.",
+   "related": [
+    "VSEPR",
+    "Sigma bond",
+    "Pi bond"
+   ],
+   "tools": [
+    "organic",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "hydrocarbon",
+   "term": "Hydrocarbon",
+   "topic": "organic",
+   "short": "A compound containing only carbon and hydrogen.",
+   "long": "Alkanes, alkenes, alkynes and arenes are hydrocarbons.",
+   "related": [
+    "Alkane",
+    "Alkene"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "hydrogen-bond",
+   "term": "Hydrogen bond",
+   "topic": "bonding",
+   "short": "A strong dipole attraction between H on N, O or F and a lone pair on N, O or F.",
+   "long": "Hydrogen bonds explain water's high boiling point and the broad O–H band in IR spectra.",
+   "related": [
+    "Intermolecular forces",
+    "Infrared spectroscopy"
+   ],
+   "tools": [
+    "spectroscopy",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "hypothesis",
+   "term": "Hypothesis",
+   "topic": "lab-skills",
+   "short": "A testable prediction that explains an observation.",
+   "long": "A good hypothesis states which variable changes and what effect is expected.",
+   "related": [
+    "Variable"
+   ],
+   "tools": []
+  },
+  {
+   "id": "ice-table",
+   "term": "ICE table",
+   "topic": "equilibrium",
+   "short": "A table of Initial, Change and Equilibrium amounts.",
+   "long": "ICE tables organise equilibrium calculations, for example the pH of a weak acid.",
+   "related": [
+    "Equilibrium constant",
+    "Weak acid"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "ideal-gas-law",
+   "term": "Ideal gas law",
+   "topic": "gases",
+   "short": "PV = nRT.",
+   "long": "It relates pressure, volume, amount and temperature of a gas whose particles have no volume and no attractions.",
+   "related": [
+    "Gas constant",
+    "Kinetic molecular theory"
+   ],
+   "tools": [
+    "gas-laws"
+   ]
+  },
+  {
+   "id": "indicator",
+   "term": "Indicator",
+   "topic": "acids-bases",
+   "short": "A weak acid whose colour changes over a pH range.",
+   "long": "Phenolphthalein changes between pH 8.2 and 10; methyl orange between 3.1 and 4.4.",
+   "related": [
+    "End point"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "infrared-spectroscopy",
+   "term": "Infrared spectroscopy",
+   "topic": "spectroscopy",
+   "short": "Identifying bonds from the infrared frequencies they absorb.",
+   "long": "Key bands: broad O–H 3200–3550 cm⁻¹, C=O about 1700 cm⁻¹, C≡N about 2250 cm⁻¹.",
+   "related": [
+    "Wavenumber",
+    "Functional group",
+    "Fingerprint region"
+   ],
+   "tools": [
+    "spectroscopy"
+   ],
+   "aliases": [
+    "IR spectroscopy",
+    "IR"
+   ]
+  },
+  {
+   "id": "intermediate",
+   "term": "Intermediate",
+   "topic": "kinetics",
+   "short": "A species formed in one step and used in a later one.",
+   "long": "Carbocations are intermediates in SN1 and E1 reactions.",
+   "related": [
+    "Reaction mechanism",
+    "Carbocation"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "intermolecular-forces",
+   "term": "Intermolecular forces",
+   "topic": "bonding",
+   "short": "Attractions between separate molecules.",
+   "long": "London dispersion, dipole–dipole and hydrogen bonding set boiling points, solubility and viscosity.",
+   "related": [
+    "Hydrogen bond",
+    "London dispersion force"
+   ],
+   "tools": [
+    "mol3d"
+   ],
+   "aliases": [
+    "IMF"
+   ]
+  },
+  {
+   "id": "ion",
+   "term": "Ion",
+   "topic": "atomic-structure",
+   "short": "An atom or group of atoms with a net charge.",
+   "long": "Atoms lose electrons to form positive cations or gain electrons to form negative anions.",
+   "related": [
+    "Cation",
+    "Anion",
+    "Ionic bond"
+   ],
+   "tools": [
+    "periodic-table",
+    "electrochem"
+   ]
+  },
+  {
+   "id": "ionic-bond",
+   "term": "Ionic bond",
+   "topic": "bonding",
+   "short": "Electrostatic attraction between oppositely charged ions.",
+   "long": "Ionic bonding happens when the electronegativity difference is large, typically between a metal and a non-metal, and gives a lattice.",
+   "related": [
+    "Ion",
+    "Lattice energy"
+   ],
+   "tools": [
+    "reaction-lab",
+    "crystal"
+   ]
+  },
+  {
+   "id": "ionization-energy",
+   "term": "Ionization energy",
+   "topic": "periodic-table",
+   "short": "The energy needed to remove an electron from a gaseous atom.",
+   "long": "First ionization energy rises across a period and falls down a group, with small dips where a new subshell starts or electrons first pair.",
+   "related": [
+    "Periodic trend",
+    "Effective nuclear charge"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "isomer",
+   "term": "Isomer",
+   "topic": "organic",
+   "short": "Compounds with the same formula but different arrangements of atoms.",
+   "long": "Structural isomers differ in connectivity; stereoisomers differ only in 3D arrangement.",
+   "related": [
+    "Enantiomer"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "isotope",
+   "term": "Isotope",
+   "topic": "atomic-structure",
+   "short": "Atoms of an element with different numbers of neutrons.",
+   "long": "Isotopes share chemistry because they have the same electrons, but differ in mass and sometimes in nuclear stability.",
+   "related": [
+    "Mass number",
+    "Radioactive decay"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "iupac-nomenclature",
+   "term": "IUPAC nomenclature",
+   "topic": "organic",
+   "short": "The systematic rules for naming chemical compounds.",
+   "long": "Names are built from the longest chain, its suffix for the main functional group, and numbered substituents.",
+   "related": [
+    "Functional group"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "kinetic-molecular-theory",
+   "term": "Kinetic molecular theory",
+   "topic": "gases",
+   "short": "A model of gases as tiny particles in constant random motion.",
+   "long": "Average kinetic energy is proportional to absolute temperature.",
+   "related": [
+    "Ideal gas law"
+   ],
+   "tools": [
+    "gas-laws"
+   ]
+  },
+  {
+   "id": "lattice-energy",
+   "term": "Lattice energy",
+   "topic": "thermochemistry",
+   "short": "The energy released when gaseous ions form one mole of an ionic solid.",
+   "long": "Smaller, more highly charged ions give larger lattice energies.",
+   "related": [
+    "Ionic bond"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "le-chateliers-principle",
+   "term": "Le Chatelier's principle",
+   "topic": "equilibrium",
+   "short": "A system at equilibrium shifts to partly oppose an imposed change.",
+   "long": "Adding reactant, removing product, or changing pressure or temperature shifts the position of equilibrium.",
+   "related": [
+    "Equilibrium",
+    "Reaction quotient"
+   ],
+   "tools": []
+  },
+  {
+   "id": "leaving-group",
+   "term": "Leaving group",
+   "topic": "organic",
+   "short": "An atom or group that departs with the bonding electron pair.",
+   "long": "Good leaving groups (I⁻, Br⁻, water) are weak bases.",
+   "related": [
+    "SN1",
+    "SN2"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "lewis-structure",
+   "term": "Lewis structure",
+   "topic": "bonding",
+   "short": "A diagram showing bonds and lone pairs as dots or lines.",
+   "long": "Lewis structures count valence electrons, give most atoms an octet, and are the starting point for VSEPR shapes.",
+   "related": [
+    "Valence electron",
+    "Octet rule",
+    "Lone pair"
+   ],
+   "tools": [
+    "organic",
+    "mol3d"
+   ]
+  },
+  {
+   "id": "limiting-reagent",
+   "term": "Limiting reagent",
+   "topic": "stoichiometry",
+   "short": "The reactant that runs out first and limits the product.",
+   "long": "Divide each reactant's moles by its coefficient; the smallest value is limiting. The other reactants are in excess.",
+   "related": [
+    "Excess reagent",
+    "Theoretical yield"
+   ],
+   "tools": [
+    "stoichiometry"
+   ],
+   "aliases": [
+    "Limiting reactant"
+   ]
+  },
+  {
+   "id": "linear",
+   "term": "Linear",
+   "topic": "molecular-geometry",
+   "short": "Atoms in a straight line (180°).",
+   "long": "Two domains, as in CO₂ and BeCl₂, give a linear shape.",
+   "related": [
+    "VSEPR"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "london-dispersion-force",
+   "term": "London dispersion force",
+   "topic": "bonding",
+   "short": "A weak attraction from temporary dipoles.",
+   "long": "Dispersion forces act between all molecules and grow with the number of electrons, so larger molecules boil at higher temperatures.",
+   "related": [
+    "Intermolecular forces"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "lone-pair",
+   "term": "Lone pair",
+   "topic": "bonding",
+   "short": "A pair of valence electrons not used in bonding.",
+   "long": "Lone pairs repel more strongly than bonding pairs, squeezing bond angles, as in water (104.5°).",
+   "related": [
+    "VSEPR",
+    "Lewis structure"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "mass-number",
+   "term": "Mass number",
+   "topic": "atomic-structure",
+   "short": "Protons plus neutrons in a nucleus (A).",
+   "long": "The mass number is a whole number used to label isotopes, such as carbon-12 and carbon-14. It is not the same as the relative atomic mass.",
+   "related": [
+    "Isotope",
+    "Relative atomic mass"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "metal",
+   "term": "Metal",
+   "topic": "periodic-table",
+   "short": "An element that tends to lose electrons and conduct electricity.",
+   "long": "Metals sit to the left of the staircase line; they form cations and have metallic bonding.",
+   "related": [
+    "Non-metal",
+    "Metallic bond"
+   ],
+   "tools": [
+    "periodic-table",
+    "crystal"
+   ]
+  },
+  {
+   "id": "metallic-bond",
+   "term": "Metallic bond",
+   "topic": "bonding",
+   "short": "Attraction between metal cations and delocalised electrons.",
+   "long": "The sea of mobile electrons explains why metals conduct electricity and are malleable.",
+   "related": [
+    "Metal",
+    "Unit cell"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "metalloid",
+   "term": "Metalloid",
+   "topic": "periodic-table",
+   "short": "An element with properties between metals and non-metals.",
+   "long": "Boron, silicon and germanium are semiconductors, important in electronics.",
+   "related": [
+    "Metal",
+    "Non-metal"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "molar-mass",
+   "term": "Molar mass",
+   "topic": "stoichiometry",
+   "short": "The mass of one mole of a substance, in g/mol.",
+   "long": "It is the sum of the relative atomic masses in the formula, and converts mass to moles: n = m/M.",
+   "related": [
+    "Mole",
+    "Relative atomic mass"
+   ],
+   "tools": [
+    "stoichiometry",
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "molarity",
+   "term": "Molarity",
+   "topic": "stoichiometry",
+   "short": "Concentration in moles of solute per litre of solution (M).",
+   "long": "A 0.100 M solution contains 0.100 mol of solute in every litre.",
+   "related": [
+    "Concentration"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "mole",
+   "term": "Mole",
+   "topic": "stoichiometry",
+   "short": "The amount of substance containing 6.022 × 10²³ particles.",
+   "long": "The mole links counting particles to measurable masses through the molar mass.",
+   "related": [
+    "Avogadro constant",
+    "Molar mass"
+   ],
+   "tools": [
+    "stoichiometry",
+    "reaction-lab"
+   ],
+   "aliases": [
+    "mol"
+   ]
+  },
+  {
+   "id": "mole-ratio",
+   "term": "Mole ratio",
+   "topic": "stoichiometry",
+   "short": "The ratio of moles of two substances from a balanced equation.",
+   "long": "In 2 H₂ + O₂ → 2 H₂O, two moles of hydrogen react with one mole of oxygen.",
+   "related": [
+    "Balanced equation",
+    "Limiting reagent"
+   ],
+   "tools": [
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "molecular-geometry",
+   "term": "Molecular geometry",
+   "topic": "molecular-geometry",
+   "short": "The 3D arrangement of atoms in a molecule.",
+   "long": "Shape is named from atom positions only, so NH₃ is trigonal pyramidal even though its electron geometry is tetrahedral.",
+   "related": [
+    "VSEPR",
+    "Bond angle"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "nernst-equation",
+   "term": "Nernst equation",
+   "topic": "electrochemistry",
+   "short": "E = E° − (RT/nF) ln Q; at 25 °C, E = E° − (0.05916/n) log Q.",
+   "long": "It gives cell potential at non-standard concentrations and explains concentration cells.",
+   "related": [
+    "Cell potential",
+    "Concentration cell"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "neutralization",
+   "term": "Neutralization",
+   "topic": "reactions",
+   "short": "The reaction of an acid with a base to form water and a salt.",
+   "long": "H⁺ + OH⁻ → H₂O is the net ionic equation for any strong acid–strong base neutralization.",
+   "related": [
+    "Titration",
+    "Salt"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "neutron",
+   "term": "Neutron",
+   "topic": "atomic-structure",
+   "short": "An uncharged particle in the nucleus.",
+   "long": "Neutrons have about the same mass as protons but no charge. Atoms of one element with different numbers of neutrons are isotopes.",
+   "related": [
+    "Isotope",
+    "Mass number"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "noble-gas",
+   "term": "Noble gas",
+   "topic": "periodic-table",
+   "short": "An element of group 18 with a full valence shell.",
+   "long": "Helium to radon are very unreactive monatomic gases with the highest ionization energies in each period.",
+   "related": [
+    "Octet rule",
+    "Ionization energy"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "non-metal",
+   "term": "Non-metal",
+   "topic": "periodic-table",
+   "short": "An element that tends to gain or share electrons.",
+   "long": "Non-metals lie to the upper right of the table and form anions or covalent bonds.",
+   "related": [
+    "Metal",
+    "Covalent bond"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "nucleophile",
+   "term": "Nucleophile",
+   "topic": "organic",
+   "short": "An electron-pair donor attracted to positive centres.",
+   "long": "Hydroxide, cyanide and water are nucleophiles. Strong, negatively charged nucleophiles favour SN2.",
+   "related": [
+    "Electrophile",
+    "SN2"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "nucleus",
+   "term": "Nucleus",
+   "topic": "atomic-structure",
+   "short": "The dense, positive centre of an atom.",
+   "long": "The nucleus holds almost all of an atom's mass in a region about 100 000 times smaller than the atom. It contains protons and neutrons held by the strong nuclear force.",
+   "related": [
+    "Proton",
+    "Neutron"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "octet-rule",
+   "term": "Octet rule",
+   "topic": "bonding",
+   "short": "Main-group atoms tend to have eight valence electrons after bonding.",
+   "long": "Hydrogen needs two. Boron is often short, and elements in period 3 and below can exceed eight.",
+   "related": [
+    "Lewis structure",
+    "Noble gas"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "orbital",
+   "term": "Orbital",
+   "topic": "atomic-structure",
+   "short": "A region where an electron is likely to be found.",
+   "long": "An orbital is a solution of the Schrödinger equation for an electron. Each holds up to two electrons of opposite spin. s, p, d and f orbitals have different shapes.",
+   "related": [
+    "Electron configuration",
+    "Quantum number",
+    "Pauli exclusion principle"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "oxidation",
+   "term": "Oxidation",
+   "topic": "reactions",
+   "short": "Loss of electrons, or an increase in oxidation state.",
+   "long": "Oxidation always happens alongside reduction (OIL RIG: oxidation is loss, reduction is gain).",
+   "related": [
+    "Reduction",
+    "Redox reaction",
+    "Oxidation state"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "oxidation-state",
+   "term": "Oxidation state",
+   "topic": "reactions",
+   "short": "The charge an atom would have if all its bonds were ionic.",
+   "long": "Oxidation states track electrons in redox reactions; the sum in a neutral compound is zero.",
+   "related": [
+    "Oxidation",
+    "Reduction"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "Oxidation number"
+   ]
+  },
+  {
+   "id": "packing-efficiency",
+   "term": "Packing efficiency",
+   "topic": "solids",
+   "short": "The fraction of a unit cell's volume filled by atoms.",
+   "long": "FCC and HCP 74 %, BCC 68 %, simple cubic 52 %.",
+   "related": [
+    "Unit cell",
+    "Close packing"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "partial-pressure",
+   "term": "Partial pressure",
+   "topic": "gases",
+   "short": "The pressure one gas in a mixture would exert alone.",
+   "long": "Dalton's law: the total pressure is the sum of the partial pressures.",
+   "related": [
+    "Ideal gas law"
+   ],
+   "tools": [
+    "gas-laws"
+   ]
+  },
+  {
+   "id": "pauli-exclusion-principle",
+   "term": "Pauli exclusion principle",
+   "topic": "atomic-structure",
+   "short": "No two electrons in an atom share all four quantum numbers.",
+   "long": "Because of this, one orbital holds at most two electrons, and they must have opposite spins.",
+   "related": [
+    "Orbital",
+    "Quantum number"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "percent-yield",
+   "term": "Percent yield",
+   "topic": "stoichiometry",
+   "short": "Actual yield as a percentage of theoretical yield.",
+   "long": "Percent yield = actual ÷ theoretical × 100 %. Losses and side reactions keep it below 100 %.",
+   "related": [
+    "Theoretical yield"
+   ],
+   "tools": [
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "period",
+   "term": "Period",
+   "topic": "periodic-table",
+   "short": "A horizontal row of the periodic table.",
+   "long": "Across a period the atomic number rises by one each step and a shell is gradually filled.",
+   "related": [
+    "Group",
+    "Periodic table"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "periodic-table",
+   "term": "Periodic table",
+   "topic": "periodic-table",
+   "short": "The arrangement of elements by atomic number into periods and groups.",
+   "long": "Elements in the same column share valence electron arrangements and therefore similar chemistry.",
+   "related": [
+    "Group",
+    "Period",
+    "Periodic trend"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "periodic-trend",
+   "term": "Periodic trend",
+   "topic": "periodic-table",
+   "short": "A regular change in a property across a period or down a group.",
+   "long": "Atomic radius, ionization energy and electronegativity all change predictably because of effective nuclear charge and the number of shells.",
+   "related": [
+    "Atomic radius",
+    "Ionization energy",
+    "Electronegativity"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "ph",
+   "term": "pH",
+   "topic": "acids-bases",
+   "short": "pH = −log[H₃O⁺].",
+   "long": "Each pH unit is a ten-fold change in hydronium concentration. At 25 °C neutral water has pH 7.00.",
+   "related": [
+    "pOH",
+    "Acid",
+    "Base"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "pi-bond",
+   "term": "Pi bond",
+   "topic": "bonding",
+   "short": "A bond formed by side-on overlap of p orbitals.",
+   "long": "π bonds lie above and below the bond axis and prevent rotation around double bonds.",
+   "related": [
+    "Sigma bond",
+    "Alkene"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "pka",
+   "term": "pKa",
+   "topic": "acids-bases",
+   "short": "pKa = −log Ka.",
+   "long": "A smaller pKa means a stronger acid. pH = pKa at the half-equivalence point of a weak-acid titration.",
+   "related": [
+    "Acid dissociation constant",
+    "Half-equivalence point"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "poh",
+   "term": "pOH",
+   "topic": "acids-bases",
+   "short": "pOH = −log[OH⁻].",
+   "long": "At 25 °C, pH + pOH = 14.",
+   "related": [
+    "pH",
+    "Water ion product"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "polar-aprotic-solvent",
+   "term": "Polar aprotic solvent",
+   "topic": "organic",
+   "short": "A polar solvent without O–H or N–H bonds, such as acetone, DMF or DMSO.",
+   "long": "Anions are poorly solvated and more reactive, which favours SN2.",
+   "related": [
+    "Polar protic solvent",
+    "SN2"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "polar-bond",
+   "term": "Polar bond",
+   "topic": "bonding",
+   "short": "A covalent bond with an uneven share of electrons.",
+   "long": "The more electronegative atom carries a partial negative charge (δ−).",
+   "related": [
+    "Electronegativity",
+    "Dipole moment"
+   ],
+   "tools": [
+    "mol3d",
+    "reaction-lab"
+   ]
+  },
+  {
+   "id": "polar-protic-solvent",
+   "term": "Polar protic solvent",
+   "topic": "organic",
+   "short": "A polar solvent with O–H or N–H bonds, such as water or ethanol.",
+   "long": "It stabilises ions by hydrogen bonding, helping SN1 but slowing anionic nucleophiles.",
+   "related": [
+    "Polar aprotic solvent",
+    "SN1"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "precipitate",
+   "term": "Precipitate",
+   "topic": "reactions",
+   "short": "An insoluble solid formed when two solutions are mixed.",
+   "long": "A precipitate forms when the ion product exceeds the solubility product, Ksp.",
+   "related": [
+    "Solubility product"
+   ],
+   "tools": [
+    "solubility"
+   ]
+  },
+  {
+   "id": "precision",
+   "term": "Precision",
+   "topic": "lab-skills",
+   "short": "How close repeated measurements are to each other.",
+   "long": "Precise results have little scatter but may still be inaccurate if there is a systematic error.",
+   "related": [
+    "Accuracy",
+    "Uncertainty"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "proton",
+   "term": "Proton",
+   "topic": "atomic-structure",
+   "short": "A positively charged particle in the nucleus.",
+   "long": "Protons carry a charge of +1 and a mass of about 1 u. The number of protons is the atomic number and defines the element.",
+   "related": [
+    "Atomic number",
+    "Neutron",
+    "Nucleus"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "quantum-number",
+   "term": "Quantum number",
+   "topic": "atomic-structure",
+   "short": "A number that labels an electron's state (n, l, mₗ, mₛ).",
+   "long": "The principal number n sets the shell, l the subshell shape, mₗ the orbital orientation and mₛ the spin.",
+   "related": [
+    "Orbital",
+    "Electron configuration"
+   ],
+   "tools": [
+    "viewer"
+   ]
+  },
+  {
+   "id": "racemic-mixture",
+   "term": "Racemic mixture",
+   "topic": "organic",
+   "short": "A 50:50 mixture of two enantiomers.",
+   "long": "A planar carbocation can be attacked from either face, so SN1 at a stereocentre gives a racemic product.",
+   "related": [
+    "Enantiomer",
+    "SN1"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "radioactive-decay",
+   "term": "Radioactive decay",
+   "topic": "nuclear",
+   "short": "Spontaneous change of an unstable nucleus, emitting radiation.",
+   "long": "Alpha, beta and gamma decay follow first-order kinetics: N = N₀e^(−λt).",
+   "related": [
+    "Half-life",
+    "Isotope"
+   ],
+   "tools": []
+  },
+  {
+   "id": "rate-constant",
+   "term": "Rate constant",
+   "topic": "kinetics",
+   "short": "The proportionality constant k in a rate law.",
+   "long": "k depends on temperature (Arrhenius equation) but not on concentration. Its units depend on the overall order.",
+   "related": [
+    "Rate law",
+    "Arrhenius equation"
+   ],
+   "tools": []
+  },
+  {
+   "id": "rate-law",
+   "term": "Rate law",
+   "topic": "kinetics",
+   "short": "An equation linking rate to reactant concentrations: rate = k[A]ᵐ[B]ⁿ.",
+   "long": "Orders m and n must be found by experiment, for example by the method of initial rates.",
+   "related": [
+    "Reaction order",
+    "Rate constant"
+   ],
+   "tools": []
+  },
+  {
+   "id": "rate-determining-step",
+   "term": "Rate-determining step",
+   "topic": "kinetics",
+   "short": "The slowest step in a reaction mechanism.",
+   "long": "The rate law of the overall reaction follows the rate-determining step, as in the unimolecular SN1 mechanism.",
+   "related": [
+    "Reaction mechanism",
+    "SN1"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "reaction-mechanism",
+   "term": "Reaction mechanism",
+   "topic": "kinetics",
+   "short": "The sequence of elementary steps by which a reaction happens.",
+   "long": "Curly arrows show the movement of electron pairs in each step.",
+   "related": [
+    "Rate-determining step",
+    "Intermediate"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "reaction-order",
+   "term": "Reaction order",
+   "topic": "kinetics",
+   "short": "The power of a concentration in the rate law.",
+   "long": "Zero order: rate is unaffected; first order: rate doubles when concentration doubles; second order: rate quadruples.",
+   "related": [
+    "Rate law"
+   ],
+   "tools": []
+  },
+  {
+   "id": "reaction-quotient",
+   "term": "Reaction quotient",
+   "topic": "equilibrium",
+   "short": "The same ratio as K but for any mixture (Q).",
+   "long": "If Q < K the forward reaction proceeds; if Q > K the reverse reaction proceeds.",
+   "related": [
+    "Equilibrium constant"
+   ],
+   "tools": [],
+   "aliases": [
+    "Q"
+   ]
+  },
+  {
+   "id": "reaction-rate",
+   "term": "Reaction rate",
+   "topic": "kinetics",
+   "short": "How fast a reactant is used up or a product forms.",
+   "long": "Rate is measured in M s⁻¹ and depends on concentration, temperature, surface area and catalysts.",
+   "related": [
+    "Rate law",
+    "Activation energy"
+   ],
+   "tools": []
+  },
+  {
+   "id": "redox-reaction",
+   "term": "Redox reaction",
+   "topic": "reactions",
+   "short": "A reaction in which electrons transfer between species.",
+   "long": "Redox reactions power batteries, corrosion and respiration.",
+   "related": [
+    "Oxidation",
+    "Reduction",
+    "Galvanic cell"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "reduction",
+   "term": "Reduction",
+   "topic": "reactions",
+   "short": "Gain of electrons, or a decrease in oxidation state.",
+   "long": "Reduction happens at the cathode of an electrochemical cell.",
+   "related": [
+    "Oxidation",
+    "Cathode"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "relative-atomic-mass",
+   "term": "Relative atomic mass",
+   "topic": "atomic-structure",
+   "short": "The weighted average mass of an element's isotopes, relative to 1/12 of carbon-12.",
+   "long": "Relative atomic mass is the number printed in the periodic table. It is used to find molar masses.",
+   "related": [
+    "Molar mass",
+    "Isotope"
+   ],
+   "tools": [
+    "periodic-table"
+   ],
+   "aliases": [
+    "Atomic mass"
+   ]
+  },
+  {
+   "id": "resonance",
+   "term": "Resonance",
+   "topic": "bonding",
+   "short": "Describing a molecule with several Lewis structures that differ only in electron positions.",
+   "long": "The real structure is a blend, so bonds are intermediate in length, as in benzene and carbonate.",
+   "related": [
+    "Lewis structure",
+    "Aromatic compound"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "salt",
+   "term": "Salt",
+   "topic": "reactions",
+   "short": "An ionic compound formed from the cation of a base and the anion of an acid.",
+   "long": "NaCl forms when HCl neutralises NaOH.",
+   "related": [
+    "Neutralization"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "salt-bridge",
+   "term": "Salt bridge",
+   "topic": "electrochemistry",
+   "short": "An ion-conducting link between two half-cells.",
+   "long": "It lets ions move to keep each half-cell neutral, so current can flow.",
+   "related": [
+    "Galvanic cell"
+   ],
+   "tools": [
+    "electrochem"
+   ]
+  },
+  {
+   "id": "shielding",
+   "term": "Shielding",
+   "topic": "atomic-structure",
+   "short": "The reduction of nuclear attraction by inner electrons.",
+   "long": "Core electrons screen valence electrons from part of the nuclear charge, lowering the effective nuclear charge.",
+   "related": [
+    "Effective nuclear charge"
+   ],
+   "tools": [
+    "periodic-table"
+   ]
+  },
+  {
+   "id": "sigma-bond",
+   "term": "Sigma bond",
+   "topic": "bonding",
+   "short": "A bond with electron density along the line between nuclei.",
+   "long": "Every single bond is a σ bond; double and triple bonds contain one σ bond plus π bonds.",
+   "related": [
+    "Pi bond",
+    "Hybridization"
+   ],
+   "tools": [
+    "organic"
+   ]
+  },
+  {
+   "id": "significant-figures",
+   "term": "Significant figures",
+   "topic": "lab-skills",
+   "short": "The digits in a measurement that carry meaning.",
+   "long": "Answers to multiplication and division keep the fewest significant figures of the data used.",
+   "related": [
+    "Uncertainty"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "sn1",
+   "term": "SN1",
+   "topic": "organic",
+   "short": "Unimolecular nucleophilic substitution, via a carbocation.",
+   "long": "Rate = k[substrate]. Favoured by tertiary substrates, weak nucleophiles and polar protic solvents; a stereocentre is racemised.",
+   "related": [
+    "SN2",
+    "Carbocation",
+    "Racemic mixture"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "sn2",
+   "term": "SN2",
+   "topic": "organic",
+   "short": "Bimolecular nucleophilic substitution in one concerted step.",
+   "long": "Rate = k[substrate][nucleophile]. Favoured by methyl and primary substrates, strong nucleophiles and polar aprotic solvents; it inverts a stereocentre.",
+   "related": [
+    "SN1",
+    "Walden inversion"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "solubility-product",
+   "term": "Solubility product",
+   "topic": "equilibrium",
+   "short": "The equilibrium constant for a sparingly soluble salt dissolving (Ksp).",
+   "long": "For AgCl, Ksp = [Ag⁺][Cl⁻]. A precipitate forms when Q exceeds Ksp.",
+   "related": [
+    "Precipitate",
+    "Common-ion effect"
+   ],
+   "tools": [
+    "solubility"
+   ],
+   "aliases": [
+    "Ksp"
+   ]
+  },
+  {
+   "id": "specific-heat-capacity",
+   "term": "Specific heat capacity",
+   "topic": "thermochemistry",
+   "short": "The energy needed to warm 1 g of a substance by 1 K.",
+   "long": "q = mcΔT. Water's value is 4.18 J g⁻¹ K⁻¹.",
+   "related": [
+    "Calorimetry"
+   ],
+   "tools": []
+  },
+  {
+   "id": "spectroscopy",
+   "term": "Spectroscopy",
+   "topic": "spectroscopy",
+   "short": "Studying matter by how it absorbs or emits electromagnetic radiation.",
+   "long": "Different regions probe different things: IR excites bond vibrations, UV–Vis excites electrons.",
+   "related": [
+    "Infrared spectroscopy",
+    "UV–Vis spectroscopy"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "standard-hydrogen-electrode",
+   "term": "Standard hydrogen electrode",
+   "topic": "electrochemistry",
+   "short": "The reference half-cell defined as 0 V.",
+   "long": "It is a platinum electrode in 1 M H⁺ with hydrogen at 1 bar.",
+   "related": [
+    "Standard reduction potential"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "SHE"
+   ]
+  },
+  {
+   "id": "standard-reduction-potential",
+   "term": "Standard reduction potential",
+   "topic": "electrochemistry",
+   "short": "The voltage of a half-cell relative to the standard hydrogen electrode (E°).",
+   "long": "More positive E° means a stronger tendency to be reduced. E°cell = E°cathode − E°anode.",
+   "related": [
+    "Cell potential",
+    "Standard hydrogen electrode"
+   ],
+   "tools": [
+    "electrochem"
+   ],
+   "aliases": [
+    "E°"
+   ]
+  },
+  {
+   "id": "standard-solution",
+   "term": "Standard solution",
+   "topic": "lab-skills",
+   "short": "A solution whose concentration is accurately known.",
+   "long": "Standard solutions are prepared in volumetric flasks and used as titrants.",
+   "related": [
+    "Titrant",
+    "Concentration"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "stereocentre",
+   "term": "Stereocentre",
+   "topic": "molecular-geometry",
+   "short": "An atom whose groups can be arranged in two non-identical ways.",
+   "long": "Swapping two groups on a stereocentre converts R into S.",
+   "related": [
+    "Chirality"
+   ],
+   "tools": [
+    "mechanisms"
+   ],
+   "aliases": [
+    "Chiral centre"
+   ]
+  },
+  {
+   "id": "strong-acid",
+   "term": "Strong acid",
+   "topic": "acids-bases",
+   "short": "An acid that ionises completely in water.",
+   "long": "HCl, HBr, HI, HNO₃, H₂SO₄ (first proton) and HClO₄ are the common strong acids.",
+   "related": [
+    "Weak acid",
+    "Acid"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "tetrahedral",
+   "term": "Tetrahedral",
+   "topic": "molecular-geometry",
+   "short": "Four domains pointing to the corners of a tetrahedron (109.5°).",
+   "long": "Methane is the standard example. With one lone pair the shape becomes trigonal pyramidal, with two it becomes bent.",
+   "related": [
+    "VSEPR",
+    "Bond angle"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "theoretical-yield",
+   "term": "Theoretical yield",
+   "topic": "stoichiometry",
+   "short": "The maximum product mass predicted from the limiting reagent.",
+   "long": "It assumes complete reaction with no losses.",
+   "related": [
+    "Percent yield",
+    "Limiting reagent"
+   ],
+   "tools": [
+    "stoichiometry"
+   ]
+  },
+  {
+   "id": "titrant",
+   "term": "Titrant",
+   "topic": "acids-bases",
+   "short": "The solution of known concentration added from the burette.",
+   "long": "Moles of titrant delivered = concentration × volume (in litres).",
+   "related": [
+    "Titration",
+    "Analyte"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "titration",
+   "term": "Titration",
+   "topic": "acids-bases",
+   "short": "Adding a solution of known concentration to find the amount of another substance.",
+   "long": "The titrant is added from a burette until the equivalence point, often detected with an indicator or pH meter.",
+   "related": [
+    "Equivalence point",
+    "Indicator",
+    "Titrant"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "transition-metal",
+   "term": "Transition metal",
+   "topic": "periodic-table",
+   "short": "An element in the d-block that forms ions with partly filled d orbitals.",
+   "long": "Transition metals often have several oxidation states, coloured compounds and catalytic activity.",
+   "related": [
+    "Oxidation state",
+    "Catalyst"
+   ],
+   "tools": [
+    "periodic-table",
+    "electrochem"
+   ]
+  },
+  {
+   "id": "trigonal-planar",
+   "term": "Trigonal planar",
+   "topic": "molecular-geometry",
+   "short": "Three domains in a plane at 120°.",
+   "long": "BF₃ and the carbon of a carbonyl group are trigonal planar.",
+   "related": [
+    "VSEPR"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "uncertainty",
+   "term": "Uncertainty",
+   "topic": "lab-skills",
+   "short": "The range within which the true value probably lies.",
+   "long": "A burette reading of 20.05 ± 0.05 mL has an absolute uncertainty of 0.05 mL.",
+   "related": [
+    "Significant figures",
+    "Precision"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "unit-cell",
+   "term": "Unit cell",
+   "topic": "solids",
+   "short": "The smallest repeating box that builds a crystal lattice.",
+   "long": "Density = (Z × M) ÷ (Nₐ × a³), where Z is the number of atoms per cell and a the edge length.",
+   "related": [
+    "Crystal lattice",
+    "Coordination number",
+    "Packing efficiency"
+   ],
+   "tools": [
+    "crystal"
+   ]
+  },
+  {
+   "id": "uv-vis-spectroscopy",
+   "term": "UV–Vis spectroscopy",
+   "topic": "spectroscopy",
+   "short": "Measuring absorption of ultraviolet and visible light by electrons.",
+   "long": "Conjugated π systems absorb at longer wavelengths, and the absorbance follows the Beer–Lambert law.",
+   "related": [
+    "Beer–Lambert law",
+    "Absorbance"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "valence-electron",
+   "term": "Valence electron",
+   "topic": "atomic-structure",
+   "short": "An electron in the outermost shell that takes part in bonding.",
+   "long": "Main-group elements have as many valence electrons as their group's last digit; these electrons are drawn in Lewis structures.",
+   "related": [
+    "Lewis structure",
+    "Octet rule"
+   ],
+   "tools": [
+    "periodic-table",
+    "organic"
+   ]
+  },
+  {
+   "id": "variable",
+   "term": "Variable",
+   "topic": "lab-skills",
+   "short": "A quantity that can change in an experiment.",
+   "long": "The independent variable is changed, the dependent variable is measured, and control variables are kept constant.",
+   "related": [
+    "Hypothesis"
+   ],
+   "tools": []
+  },
+  {
+   "id": "vsepr",
+   "term": "VSEPR",
+   "topic": "molecular-geometry",
+   "short": "Valence-shell electron-pair repulsion: electron domains spread out to minimise repulsion.",
+   "long": "Count the bonding domains and lone pairs on the central atom to predict the electron geometry and molecular shape.",
+   "related": [
+    "Electron domain",
+    "Molecular geometry",
+    "Lone pair"
+   ],
+   "tools": [
+    "mol3d"
+   ]
+  },
+  {
+   "id": "walden-inversion",
+   "term": "Walden inversion",
+   "topic": "organic",
+   "short": "The flip of configuration at carbon during an SN2 reaction.",
+   "long": "Backside attack pushes the three other groups through like an umbrella turning inside out.",
+   "related": [
+    "SN2",
+    "Stereocentre"
+   ],
+   "tools": [
+    "mechanisms"
+   ]
+  },
+  {
+   "id": "water-ion-product",
+   "term": "Water ion product",
+   "topic": "acids-bases",
+   "short": "Kw = [H₃O⁺][OH⁻] = 1.0 × 10⁻¹⁴ at 25 °C.",
+   "long": "Kw links hydronium and hydroxide in any aqueous solution and increases with temperature.",
+   "related": [
+    "pH",
+    "pOH"
+   ],
+   "tools": [
+    "titration"
+   ],
+   "aliases": [
+    "Kw"
+   ]
+  },
+  {
+   "id": "wavelength",
+   "term": "Wavelength",
+   "topic": "spectroscopy",
+   "short": "The distance between successive wave crests (λ).",
+   "long": "Shorter wavelength means higher energy: E = hc/λ.",
+   "related": [
+    "Wavenumber",
+    "Frequency"
+   ],
+   "tools": [
+    "spectroscopy",
+    "viewer"
+   ]
+  },
+  {
+   "id": "wavenumber",
+   "term": "Wavenumber",
+   "topic": "spectroscopy",
+   "short": "The number of waves per centimetre (cm⁻¹).",
+   "long": "Wavenumber is 1/λ and is proportional to energy; 10 000 ÷ wavenumber gives the wavelength in µm.",
+   "related": [
+    "Infrared spectroscopy",
+    "Wavelength"
+   ],
+   "tools": [
+    "spectroscopy"
+   ]
+  },
+  {
+   "id": "weak-acid",
+   "term": "Weak acid",
+   "topic": "acids-bases",
+   "short": "An acid that ionises only partly in water.",
+   "long": "Its strength is given by Ka; acetic acid has Ka = 1.8 × 10⁻⁵ (pKa 4.74).",
+   "related": [
+    "Acid dissociation constant",
+    "pKa",
+    "Buffer"
+   ],
+   "tools": [
+    "titration"
+   ]
+  },
+  {
+   "id": "weak-base",
+   "term": "Weak base",
+   "topic": "acids-bases",
+   "short": "A base that only partly accepts protons in water.",
+   "long": "Ammonia is a weak base with Kb = 1.8 × 10⁻⁵.",
+   "related": [
+    "Base"
+   ],
+   "tools": [
+    "titration"
+   ]
+  }
+ ]
+}

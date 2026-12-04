@@ -544,7 +544,7 @@
     function setDerivative(on, silent) {
         showDerivative = !!on;
         derivBtn.setAttribute('aria-pressed', String(showDerivative));
-        $('curve-title').textContent = showDerivative ? 'Derivative |d(pH)/dV|' : 'pH curve';
+        $('curve-title').textContent = showDerivative ? 'Derivative plot' : 'pH curve';
         if (!silent) { render(); saveState(); emit('change'); }
     }
 

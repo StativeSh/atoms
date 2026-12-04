@@ -155,7 +155,7 @@ export function drawRadialPlot(h, analysis, selected, schemeName) {
     const W = h.width, H = h.height, p = CV.palette;
     ctx.clearRect(0, 0, W, H);
     const sel = analysis.find(s => s.label === selected);
-    const box = { x: 52, y: 12, w: Math.max(40, W - 64), h: Math.max(40, H - 58) };
+    const box = { x: 52, y: 24, w: Math.max(40, W - 64), h: Math.max(40, H - 70) };
     if (!sel) { CV.chart.placeholder(ctx, box, 'Pick a subshell'); return null; }
     const scheme = ORBITAL_COLORS[schemeName];
     const color = hex([scheme.s, scheme.p, scheme.d, scheme.f][sel.l]);
@@ -205,11 +205,17 @@ export function drawRadialPlot(h, analysis, selected, schemeName) {
         const x = map.x(r), y = map.y(0);
         ctx.strokeStyle = p.get('data-violet'); ctx.lineWidth = 2; ctx.fillStyle = p.card;
         ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = p.get('text-violet'); ctx.font = p.font(10, 600, 'body'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        ctx.fillText('node', x, y - 7);
     });
-    ctx.fillStyle = p.ink; ctx.font = p.font(12, 600, 'body'); ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-    ctx.fillText(`${sel.label}  Z_eff = ${sel.zeff.toFixed(2)}`, box.x + box.w - 4, box.y + 2);
+    // Title and key above the plot box
+    ctx.fillStyle = p.ink; ctx.font = p.font(12, 600, 'body'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${sel.label}   Z_eff = ${sel.zeff.toFixed(2)}`, box.x, 10);
+    if (nodes.length) {
+        const kx = box.x + box.w - 70;
+        ctx.strokeStyle = p.get('data-violet'); ctx.lineWidth = 2; ctx.fillStyle = p.card;
+        ctx.beginPath(); ctx.arc(kx, 10, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.get('text-violet'); ctx.font = p.font(11, 500, 'body');
+        ctx.fillText('radial node', kx + 8, 10);
+    }
     ctx.restore();
     return { peak: mostProbableRadius(sel.n, sel.l, sel.zeff), nodes, rMax };
 }

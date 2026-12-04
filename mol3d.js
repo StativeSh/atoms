@@ -533,7 +533,7 @@ function resetCamera() {
     const box = new THREE.Box3();
     S.mol.atoms.forEach(a => box.expandByPoint(toScene(a.pos)));
     const size = Math.max(box.getSize(new THREE.Vector3()).length(), 2.5);
-    gl.camera.position.set(0, size * 0.3, size * 1.8);
+    gl.camera.position.set(size * 0.55, size * 0.35, size * 1.75); // a little off-axis so 3D shape reads
     gl.controls.target.set(0, 0, 0);
     gl.controls.update();
     requestRender();

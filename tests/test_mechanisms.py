@@ -70,6 +70,7 @@ class MechanismsTest(ChemTestCase):
         self.page.keyboard.press(' ')
         expect(self.page.locator('#btn-play')).to_have_attribute('aria-pressed', 'false')
         # Clicking the last stationary point of the profile jumps to the last step
+        self.page.locator('#profile-canvas').scroll_into_view_if_needed()
         box = self.page.locator('#profile-canvas').bounding_box()
         self.page.mouse.click(box['x'] + box['width'] - 25, box['y'] + box['height'] / 2)
         self.assertEqual(self.host('step'), 4)
