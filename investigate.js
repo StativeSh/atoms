@@ -876,7 +876,7 @@ const ChemInvestigate = (function () {
             let get, setDisabled, focus, setInvalid, show;
             if (inp.type === 'number') {
                 const describedBy = [];
-                const unit = inp.unit ? h('span', { className: 'ci-unit', id: `${id}-unit` }, inp.unit) : null;
+                const unit = inp.unit ? h('span', { className: 'ci-unit', id: `${id}-unit` }, fill(inp.unit)) : null;
                 if (unit) describedBy.push(unit.id);
                 const help = inp.help ? h('p', { className: 'ci-help', id: `${id}-help` }, fill(inp.help)) : null;
                 if (help) describedBy.push(help.id);
@@ -939,7 +939,7 @@ const ChemInvestigate = (function () {
                 if (!isFinite(v)) return 'Depends on earlier answers.';
                 const t = inp.tolerance || { rel: 0.01 };
                 const tol = [typeof t.abs === 'number' ? `± ${formatNumber(t.abs)}` : null, typeof t.rel === 'number' ? `± ${formatNumber(t.rel * 100)} %` : null].filter(Boolean).join(' or ');
-                return `${formatNumber(v, inp.format)}${inp.unit ? ' ' + inp.unit : ''} (${tol})`;
+                return `${formatNumber(v, inp.format)}${inp.unit ? ' ' + fill(inp.unit) : ''} (${tol})`;
             }
             const labels = (Array.isArray(v) ? v : [v]).map(x => {
                 const o = inp.options.find(op => String(op.value) === String(x));
@@ -1319,7 +1319,7 @@ const ChemInvestigate = (function () {
                 lines.push('  ' + fill(s.prompt, '____').replace(/\s*\n\s*/g, ' '));
                 (s.inputs || []).forEach(inp => {
                     const v = answers[inp.id];
-                    const shown = v === undefined ? '(no answer)' : inp.type === 'number' ? `${v}${inp.unit ? ' ' + inp.unit : ''}`
+                    const shown = v === undefined ? '(no answer)' : inp.type === 'number' ? `${v}${inp.unit ? ' ' + fill(inp.unit) : ''}`
                         : (Array.isArray(v) ? v : [v]).map(x => { const o = inp.options.find(op => String(op.value) === String(x)); return o ? fill(o.label) : x; }).join('; ');
                     lines.push(`  - ${fill(inp.label)}: ${shown}`);
                 });

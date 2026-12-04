@@ -44,7 +44,7 @@
             <h2>Half-cell picker</h2>
 
             <div class="hc-section">
-                <label class="hc-label">Anode (Oxidation)</label>
+                <label class="hc-label" for="anode-select">Anode (Oxidation)</label>
                 <select class="hc-select" id="anode-select">
                     <!-- Populated by JS -->
                 </select>
@@ -55,7 +55,7 @@
             </div>
 
             <div class="hc-section">
-                <label class="hc-label">Cathode (Reduction)</label>
+                <label class="hc-label" for="cathode-select">Cathode (Reduction)</label>
                 <select class="hc-select" id="cathode-select">
                     <!-- Populated by JS -->
                 </select>
@@ -65,58 +65,101 @@
                 </div>
             </div>
 
-            <div class="cell-result">
-                <div class="result-label">E°<sub>cell</sub></div>
+            <div class="cell-result" aria-live="polite">
+                <div class="result-label">E°<sub>cell</sub> (298.15 K)</div>
                 <div class="result-value" id="ecell-value">— V</div>
                 <div class="result-spontaneity" id="ecell-spont">—</div>
             </div>
 
-            <div class="cell-type-toggle">
-                <button class="type-btn active" id="btn-galvanic" data-type="galvanic">Galvanic</button>
-                <button class="type-btn" id="btn-electrolytic" data-type="electrolytic">Electrolytic</button>
+            <div class="cell-type-toggle" role="group" aria-label="Cell type">
+                <button type="button" class="type-btn active" id="btn-galvanic" data-type="galvanic" aria-pressed="true">Galvanic</button>
+                <button type="button" class="type-btn" id="btn-electrolytic" data-type="electrolytic" aria-pressed="false">Electrolytic</button>
             </div>
 
             <div class="preset-cells">
                 <h3>Preset Cells</h3>
-                <button class="preset-btn" data-anode="6" data-cathode="12">Daniell Cell (Zn|Cu)</button>
-                <button class="preset-btn" data-anode="6" data-cathode="13">Zn|Ag Cell</button>
-                <button class="preset-btn" data-anode="7" data-cathode="12">Fe|Cu Cell</button>
-                <button class="preset-btn" data-anode="4" data-cathode="12">Mg|Cu Cell</button>
+                <button type="button" class="preset-btn" data-anode="6" data-cathode="12">Daniell Cell (Zn|Cu)</button>
+                <button type="button" class="preset-btn" data-anode="6" data-cathode="13">Zn|Ag Cell</button>
+                <button type="button" class="preset-btn" data-anode="7" data-cathode="12">Fe|Cu Cell</button>
+                <button type="button" class="preset-btn" data-anode="4" data-cathode="12">Mg|Cu Cell</button>
+                <button type="button" class="preset-btn" id="preset-conc" data-anode="12" data-cathode="12" data-ca="-3" data-cc="0">Concentration cell (Cu²⁺ 0.001 M | 1 M)</button>
+                <button type="button" class="preset-btn" data-anode="11" data-cathode="16" data-ca="0" data-cc="0">Fuel cell (H₂|O₂)</button>
+                <button type="button" class="preset-btn" data-anode="7" data-cathode="17" data-ca="0" data-cc="0">Fe|MnO₄⁻ (acidic)</button>
             </div>
         </aside>
 
         <!-- Center: Cell Animation Canvas -->
         <main class="ec-viewport">
+            <p class="how-to">Pick two half-cells, then move the sliders. <kbd>P</kbd> plays or pauses the animation, <kbd>G</kbd>/<kbd>E</kbd> switch galvanic or electrolytic.</p>
             <div class="canvas-container">
                 <canvas id="cell-canvas" width="800" height="500"></canvas>
+                <p class="sr-only" id="cell-summary"></p>
+                <button type="button" class="btn btn-quiet anim-btn" id="btn-animate" aria-pressed="false">Play</button>
             </div>
 
             <!-- Nernst Equation Section -->
             <div class="nernst-section">
                 <h3>Nernst equation</h3>
-                <p>Ideal activities are approximated by concentration relative to 1 M. Hydrogen gas is at unit activity. The reference potentials are held constant as temperature changes.</p>
-                <div class="nernst-formula">E = E° − (RT / nF) ln Q</div>
+                <p>Activities are approximated by concentration relative to 1 M, and gases by pressure relative to 1 bar. E° shifts with temperature using the tabulated dE°/dT where one exists.</p>
+                <div class="nernst-formula">E = E°(T) − (RT / nF) ln Q</div>
                 <div class="nernst-controls">
                     <div class="nernst-slider">
-                        <label>Temperature (K)</label>
-                        <input type="range" id="nernst-temp" min="200" max="500" value="298" step="1">
-                        <span class="slider-val" id="nernst-temp-val">298 K</span>
+                        <label for="nernst-temp">Temperature (K)</label>
+                        <input type="range" id="nernst-temp" min="273.15" max="373.15" value="298.15" step="1">
+                        <span class="slider-val" id="nernst-temp-val">298.15 K</span>
                     </div>
                     <div class="nernst-slider">
-                        <label>[Anode ion] (M)</label>
-                        <input type="range" id="nernst-anode-conc" min="-3" max="1" value="0" step="0.1">
-                        <span class="slider-val" id="nernst-anode-val">1.0 M</span>
+                        <label for="nernst-anode-conc" id="nernst-anode-label">[Anode ion] (M)</label>
+                        <input type="range" id="nernst-anode-conc" min="-6" max="1" value="0" step="0.1">
+                        <span class="slider-val" id="nernst-anode-val">1.00 M</span>
                     </div>
                     <div class="nernst-slider">
-                        <label>[Cathode ion] (M)</label>
-                        <input type="range" id="nernst-cathode-conc" min="-3" max="1" value="0" step="0.1">
-                        <span class="slider-val" id="nernst-cathode-val">1.0 M</span>
+                        <label for="nernst-cathode-conc" id="nernst-cathode-label">[Cathode ion] (M)</label>
+                        <input type="range" id="nernst-cathode-conc" min="-6" max="1" value="0" step="0.1">
+                        <span class="slider-val" id="nernst-cathode-val">1.00 M</span>
+                    </div>
+                    <div class="nernst-slider">
+                        <label for="nernst-ph">pH (O₂/H₂O, MnO₄⁻/Mn²⁺, water)</label>
+                        <input type="range" id="nernst-ph" min="0" max="14" value="7" step="0.1">
+                        <span class="slider-val" id="nernst-ph-val">pH 7.0</span>
                     </div>
                 </div>
-                <div class="nernst-result">
+                <div class="nernst-result" aria-live="polite">
                     <span class="nernst-label">E<sub>cell</sub> (non-standard) =</span>
                     <span class="nernst-value" id="nernst-ecell">— V</span>
+                    <span class="nernst-note" id="nernst-note"></span>
                 </div>
+            </div>
+
+            <!-- Electrolysis (Faraday) -->
+            <div class="electrolysis-section" id="electrolysis-section" hidden>
+                <h3>Electrolysis · Faraday's law</h3>
+                <div class="nernst-formula">m = I t M / (n F)</div>
+                <div class="nernst-controls">
+                    <div class="nernst-slider">
+                        <label for="el-current">Current I (A)</label>
+                        <input type="range" id="el-current" min="0.1" max="10" value="2" step="0.1">
+                        <span class="slider-val" id="el-current-val">2.0 A</span>
+                    </div>
+                    <div class="nernst-slider">
+                        <label for="el-time">Time t (min)</label>
+                        <input type="range" id="el-time" min="1" max="180" value="30" step="1">
+                        <span class="slider-val" id="el-time-val">30 min</span>
+                    </div>
+                    <div class="nernst-slider">
+                        <label for="el-eta">Gas overpotential η (V)</label>
+                        <input type="range" id="el-eta" min="0" max="1" value="0.5" step="0.05">
+                        <span class="slider-val" id="el-eta-val">0.50 V</span>
+                    </div>
+                </div>
+                <div class="el-results" aria-live="polite">
+                    <div class="prop-item"><span class="prop-label">Charge Q = I t</span><span class="prop-value" id="el-charge">—</span></div>
+                    <div class="prop-item"><span class="prop-label">Electrons</span><span class="prop-value" id="el-mole">—</span></div>
+                    <div class="prop-item"><span class="prop-label">Cathode product</span><span class="prop-value" id="el-cathode-product">—</span></div>
+                    <div class="prop-item"><span class="prop-label">Anode product</span><span class="prop-value" id="el-anode-product">—</span></div>
+                    <div class="prop-item"><span class="prop-label">Minimum applied voltage</span><span class="prop-value" id="el-vmin">—</span></div>
+                </div>
+                <p class="el-note" id="el-note"></p>
             </div>
         </main>
 
@@ -137,7 +180,7 @@
                     <span class="prop-value" id="prop-cathode">—</span>
                 </div>
                 <div class="prop-item">
-                    <span class="prop-label">E°<sub>cell</sub></span>
+                    <span class="prop-label">E°<sub>cell</sub> at T</span>
                     <span class="prop-value" id="prop-ecell">—</span>
                 </div>
                 <div class="prop-item">
@@ -147,6 +190,22 @@
                 <div class="prop-item">
                     <span class="prop-label">n (electrons)</span>
                     <span class="prop-value" id="prop-n">—</span>
+                </div>
+                <div class="prop-item" id="prop-k-row">
+                    <span class="prop-label">K = e<sup>nFE°/RT</sup></span>
+                    <span class="prop-value" id="prop-k">—</span>
+                </div>
+                <div class="prop-item" id="prop-dedt-row">
+                    <span class="prop-label">dE°<sub>cell</sub>/dT</span>
+                    <span class="prop-value" id="prop-dedt">—</span>
+                </div>
+                <div class="prop-item" id="prop-ds-row">
+                    <span class="prop-label">ΔS° = nF dE°/dT</span>
+                    <span class="prop-value" id="prop-ds">—</span>
+                </div>
+                <div class="prop-item" id="prop-dh-row">
+                    <span class="prop-label">ΔH° = ΔG° + TΔS°</span>
+                    <span class="prop-value" id="prop-dh">—</span>
                 </div>
             </div>
 
@@ -166,6 +225,7 @@
 
     <script src="shared.js"></script>
     <script src="explain.js"></script>
+    <script src="investigate.js"></script>
     <script src="electrochem.js"></script>
     <script src="model-sources.js"></script>
     <script src="nav.js"></script>

@@ -41,9 +41,9 @@
     <h1 class="sr-only">Reaction Lab</h1>
     <div class="lab-layout">
         <!-- Left: Element Palette -->
-        <aside class="palette">
+        <aside class="palette" aria-label="Element palette">
             <div class="palette-header">
-                <h3>Elements</h3>
+                <h2>Elements</h2>
                 <input type="search" aria-label="Filter element palette" class="palette-search" id="palette-search" placeholder="Filter...">
             </div>
             <div class="palette-list" id="palette-list">
@@ -52,11 +52,12 @@
         </aside>
 
         <!-- Center: Reaction Canvas -->
-        <main class="canvas-area">
+        <main class="canvas-area" id="main-content">
+            <p class="how-to">Pick a preset or place atoms, then press <kbd>R</kbd> (React). Arrow keys move the selected atom, <kbd>N</kbd> selects the next one, <kbd>?</kbd> lists all shortcuts.</p>
             <div class="canvas-toolbar">
-                <button class="toolbar-btn" id="btn-clear" title="Clear canvas">Clear</button>
-                <button class="toolbar-btn react-btn" id="btn-react" title="Trigger reaction">React</button>
-                <button class="toolbar-btn" id="btn-undo" title="Undo last action">Undo</button>
+                <button class="toolbar-btn" id="btn-clear" type="button" title="Clear canvas">Clear</button>
+                <button class="toolbar-btn react-btn" id="btn-react" type="button" title="Trigger reaction (R)">React</button>
+                <button class="toolbar-btn" id="btn-undo" type="button" title="Undo last action (U)">Undo</button>
             </div>
             <div class="canvas-access">
                 <div class="canvas-actions">
@@ -71,9 +72,9 @@
             <canvas tabindex="0" aria-label="Reaction canvas" aria-describedby="lab-help lab-summary" id="lab-canvas" class="lab-canvas"></canvas>
 
             <!-- Energy Bar Overlay -->
-            <div class="energy-overlay" id="energy-overlay" style="display:none;">
+            <div class="energy-overlay" id="energy-overlay" hidden>
                 <div class="energy-bar-container">
-                    <div class="energy-label" id="energy-label">ΔH = 0 kcal/mol</div>
+                    <div class="energy-label" id="energy-label" aria-live="polite">ΔH = 0 kJ/mol</div>
                     <div class="energy-bar-track">
                         <div class="energy-bar-fill" id="energy-bar-fill"></div>
                     </div>
@@ -81,22 +82,22 @@
                 </div>
             </div>
 
-            <div class="canvas-hint">Drag elements from the palette. Drop atoms near each other to form bonds. Right-click to delete.</div>
+            <div class="canvas-hint">Drag elements from the palette. Drop atoms near each other to form bonds. Right-click (or Delete) removes an atom.</div>
         </main>
 
         <!-- Right: Panels -->
-        <aside class="lab-panel">
+        <aside class="lab-panel" aria-label="Reaction details">
             <!-- Preset Reactions -->
             <div class="panel-section">
-                <h3>Preset Reactions</h3>
+                <h2>Preset Reactions</h2>
                 <div class="preset-list" id="preset-list">
                     <!-- Populated by JS -->
                 </div>
             </div>
 
             <!-- Current Reaction Info -->
-            <div class="panel-section" id="equation-section" style="display:none;">
-                <h3>Current Reaction</h3>
+            <div class="panel-section" id="equation-section" hidden>
+                <h2>Current Reaction</h2>
                 <div class="equation-display">
                     <div class="equation-text" id="eq-text"></div>
                     <div class="equation-meta">
@@ -111,8 +112,8 @@
             </div>
 
             <!-- Bond Info Panel -->
-            <div class="panel-section" id="bond-info-section" style="display:none;">
-                <h3>Bond Analysis</h3>
+            <div class="panel-section" id="bond-info-section" hidden>
+                <h2>Bond Analysis</h2>
                 <p>Bond character and energy are estimates from electronegativity and average bond data.</p>
                 <div class="bond-info-content" id="bond-info-content">
                     <!-- Populated by JS -->
@@ -120,66 +121,131 @@
             </div>
 
             <!-- Thermodynamics Dashboard -->
-            <div class="panel-section thermo-section" id="thermo-section" style="display:none;">
-                <h3>Thermodynamics</h3>
+            <div class="panel-section thermo-section" id="thermo-section" hidden>
+                <div class="thermo-head">
+                    <h2>Thermodynamics</h2>
+                    <div class="unit-toggle" role="group" aria-label="Energy units">
+                        <button type="button" class="unit-btn" data-unit="kJ" aria-pressed="true">kJ</button>
+                        <button type="button" class="unit-btn" data-unit="kcal" aria-pressed="false">kcal</button>
+                    </div>
+                </div>
                 <div class="thermo-card">
                     <div class="thermo-temp-control">
-                        <label>Temperature</label>
+                        <label for="temp-slider">Temperature</label>
                         <input type="range" id="temp-slider" min="200" max="2000" value="298" step="1">
                         <span class="temp-display" id="temp-display">298 K</span>
                     </div>
                     <div class="thermo-grid">
                         <div class="thermo-item" id="thermo-dh">
-                            <span class="thermo-label">ΔH°</span>
+                            <span class="thermo-label">ΔH° (tables)</span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit">kcal/mol</span>
+                            <span class="thermo-unit" data-unit-kind="energy">kJ/mol</span>
+                        </div>
+                        <div class="thermo-item" id="thermo-dh-bond">
+                            <span class="thermo-label">ΔH (bond est.)</span>
+                            <span class="thermo-value">—</span>
+                            <span class="thermo-unit" data-unit-kind="energy">kJ/mol</span>
                         </div>
                         <div class="thermo-item" id="thermo-ds">
                             <span class="thermo-label">ΔS°</span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit">kcal/mol·K</span>
+                            <span class="thermo-unit" data-unit-kind="entropy">J/(mol·K)</span>
                         </div>
                         <div class="thermo-item" id="thermo-dg">
-                            <span class="thermo-label">ΔG°</span>
+                            <span class="thermo-label">ΔG°(T)</span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit">kcal/mol</span>
+                            <span class="thermo-unit" data-unit-kind="energy">kJ/mol</span>
                         </div>
                         <div class="thermo-item" id="thermo-keq">
-                            <span class="thermo-label">K<sub>eq</sub></span>
+                            <span class="thermo-label">K(T)</span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit"></span>
+                            <span class="thermo-unit">standard states: 1 bar, pure solid/liquid</span>
                         </div>
                         <div class="thermo-item" id="thermo-ea">
                             <span class="thermo-label">E<sub>a</sub></span>
                             <span class="thermo-value">—</span>
-                            <span class="thermo-unit">kcal/mol</span>
+                            <span class="thermo-unit" data-unit-kind="energy">kJ/mol</span>
                         </div>
                         <div class="thermo-item thermo-spontaneity" id="thermo-spont">
                             <span class="thermo-label">Standard equilibrium</span>
                             <span class="thermo-value">—</span>
+                            <span class="thermo-unit" id="thermo-crossover"></span>
                         </div>
                     </div>
-                    <p>Per mole of reaction as written. Estimates use 298 K data with constant ΔH° and ΔS°. Actual direction depends on Q: ΔG = ΔG° + RT ln Q. The energy diagram is schematic.</p>
-                    <canvas id="energy-diagram" class="energy-diagram" width="260" height="160"></canvas>
+                    <p class="sr-only" id="thermo-live" aria-live="polite"></p>
+                    <p class="thermo-note">Per mole of reaction as written. ΔG°(T) = ΔH° − TΔS° assumes ΔC<sub>p</sub> = 0, so ΔH° and ΔS° keep their 298 K values; K(T) = e<sup>−ΔG°/RT</sup>. Actual direction depends on Q: ΔG = ΔG° + RT ln Q.</p>
+                    <canvas id="energy-diagram" class="energy-diagram" width="300" height="190"></canvas>
                 </div>
             </div>
 
             <!-- Equation Balancer -->
-            <div class="balancer" id="balancer-section" style="display:none;">
-                <h3>Balance the equation</h3>
+            <div class="balancer" id="balancer-section" hidden>
+                <h2>Balance the equation</h2>
                 <div id="balance-terms">
                     <!-- Populated by JS -->
                 </div>
-                <button class="check-btn" id="btn-check">Check Balance</button>
-                <div class="balance-feedback hidden" id="balance-feedback"></div>
+                <button class="check-btn" id="btn-check" type="button">Check Balance</button>
+                <div class="balance-feedback hidden" id="balance-feedback" aria-live="polite"></div>
                 <div class="score-display">
                     Streak: <span class="score-num" id="score-num">0</span>
                 </div>
             </div>
         </aside>
+
+        <!-- Full width: bond-energy check, kinetics, equilibrium -->
+        <section class="lab-deep" id="deep-section" aria-label="Rates and equilibrium" hidden>
+            <div class="deep-card" id="dh-compare">
+                <h2>Bond enthalpies vs. tables</h2>
+                <div class="dh-bars" id="dh-bars"></div>
+                <p class="dh-gap" id="dh-gap" aria-live="polite"></p>
+                <ul class="dh-reasons" id="dh-reasons"></ul>
+            </div>
+
+            <div class="deep-card" id="kinetics-card">
+                <h2>Kinetics</h2>
+                <div class="kin-controls">
+                    <label>Rate law
+                        <select id="kin-order">
+                            <option value="0">Zeroth order: rate = k</option>
+                            <option value="1">First order: rate = k[A]</option>
+                            <option value="2">Second order: rate = k[A]²</option>
+                        </select>
+                    </label>
+                    <label>[A]₀ (M)
+                        <input type="number" id="kin-a0" min="0.01" max="10" step="0.01" value="1.00">
+                    </label>
+                    <label class="kin-cat"><input type="checkbox" id="kin-cat"> <span id="kin-cat-label">Catalyst</span></label>
+                </div>
+                <div class="kin-readouts">
+                    <div class="kin-readout"><span class="thermo-label">k = A e<sup>−Eₐ/RT</sup></span><span class="kin-value" id="kin-k">—</span></div>
+                    <div class="kin-readout"><span class="thermo-label">t½</span><span class="kin-value" id="kin-half">—</span></div>
+                    <div class="kin-readout"><span class="thermo-label">Catalyst speed-up</span><span class="kin-value" id="kin-speed">—</span></div>
+                </div>
+                <canvas id="kinetics-chart" class="kinetics-chart" width="420" height="220"></canvas>
+                <p class="kin-note" id="kin-note"></p>
+            </div>
+
+            <div class="deep-card" id="ice-card">
+                <h2>Equilibrium (ICE)</h2>
+                <label class="ice-p0">Initial reactant gas pressure (bar)
+                    <input type="number" id="ice-p0" min="0.01" max="1000" step="0.1" value="1">
+                </label>
+                <div class="ice-wrap">
+                    <table class="ice-table" id="ice-table">
+                        <caption class="sr-only">ICE table of partial pressures in bar</caption>
+                        <thead><tr id="ice-head"></tr></thead>
+                        <tbody id="ice-body"></tbody>
+                    </table>
+                </div>
+                <p class="ice-result" id="ice-result" aria-live="polite"></p>
+                <p class="kin-note">Ideal gases at constant volume and T, starting from a stoichiometric mixture with no products. Solids and liquids (activity 1) are left out and assumed in excess.</p>
+            </div>
+        </section>
     </div>
 
     <script src="shared.js"></script>
+    <script src="reaction-thermo.js"></script>
+    <script src="reaction-energy.js"></script>
     <script src="reaction-lab.js"></script>
     <script src="model-sources.js"></script>
     <script src="nav.js"></script>

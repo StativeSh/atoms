@@ -1,0 +1,284 @@
+{
+  "id": "nernst-concentration-cell",
+  "title": "Voltage from a concentration cell",
+  "tool": "electrochem",
+  "toolLabel": "Electrochemistry",
+  "toolPage": "electrochem.html",
+  "summary": "Build a cell from the same metal at two concentrations and use the Nernst equation to predict its voltage.",
+  "level": "Advanced",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-4"
+    ],
+    "AP": [
+      "Unit 9"
+    ],
+    "IB": [
+      "R3.2"
+    ],
+    "GCSE": [
+      "Chemical changes"
+    ]
+  },
+  "intro": "Two half-cells contain {metal.symbol} electrodes in {metal.symbol}{metal.ion} solutions of {c1} M and {c2} M at 25 °C.",
+  "params": [
+    {
+      "name": "metal",
+      "label": "Metal",
+      "choices": [
+        {
+          "name": "copper",
+          "symbol": "Cu",
+          "ion": "²⁺",
+          "n": 2
+        },
+        {
+          "name": "zinc",
+          "symbol": "Zn",
+          "ion": "²⁺",
+          "n": 2
+        },
+        {
+          "name": "silver",
+          "symbol": "Ag",
+          "ion": "⁺",
+          "n": 1
+        },
+        {
+          "name": "nickel",
+          "symbol": "Ni",
+          "ion": "²⁺",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "name": "c1",
+      "label": "Dilute concentration (M)",
+      "choices": [
+        0.001,
+        0.005,
+        0.01,
+        0.02
+      ]
+    },
+    {
+      "name": "c2",
+      "label": "Concentrated (M)",
+      "choices": [
+        0.1,
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "name": "Ecell",
+      "label": "Ecell (V)",
+      "expr": "0.05916/metal.n*log(c2/c1)",
+      "format": "4"
+    }
+  ],
+  "hostValues": {
+    "ecell": {
+      "direction": "get",
+      "type": "number",
+      "unit": "V",
+      "description": "Cell potential shown by the Nernst readout."
+    },
+    "anodeMetal": {
+      "direction": "set",
+      "type": "string",
+      "description": "Anode metal symbol."
+    },
+    "cathodeMetal": {
+      "direction": "set",
+      "type": "string",
+      "description": "Cathode metal symbol."
+    },
+    "anodeConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Anode ion concentration."
+    },
+    "cathodeConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Cathode ion concentration."
+    }
+  },
+  "stages": [
+    {
+      "id": "estandard",
+      "title": "Standard potential",
+      "prompt": "Both electrodes are {metal.name}, so both half-reactions are the same.",
+      "inputs": [
+        {
+          "id": "e0",
+          "type": "number",
+          "label": "E°cell of this cell",
+          "unit": "V",
+          "answer": "0",
+          "tolerance": {
+            "abs": 0.001
+          }
+        }
+      ],
+      "hints": [
+        "E°cell = E°cathode − E°anode."
+      ],
+      "success": "E°cell = 0 V. Any voltage comes from the concentration difference."
+    },
+    {
+      "id": "cathode",
+      "title": "Which side is the cathode?",
+      "prompt": "Reduction lowers the ion concentration; the cell runs until both sides are equal.",
+      "inputs": [
+        {
+          "id": "side",
+          "type": "choice",
+          "label": "Which half-cell is the cathode?",
+          "options": [
+            {
+              "value": "conc",
+              "label": "The {c2} M solution"
+            },
+            {
+              "value": "dil",
+              "label": "The {c1} M solution"
+            }
+          ],
+          "answer": "conc",
+          "wrong": "Reduction removes {metal.symbol}{metal.ion} ions; that must happen where they are more concentrated."
+        }
+      ],
+      "success": "Reduction happens in the {c2} M half-cell."
+    },
+    {
+      "id": "predict",
+      "title": "Predict Ecell",
+      "prompt": "Use E = E° − (0.05916/n) log Q with Q = [dilute]/[concentrated].",
+      "inputs": [
+        {
+          "id": "epred",
+          "type": "number",
+          "label": "Predicted Ecell",
+          "unit": "V",
+          "answer": "Ecell",
+          "tolerance": {
+            "abs": 0.002
+          },
+          "mistakes": [
+            {
+              "if": "abs(value - 0.05916*log(c2/c1)) < 0.002 && metal.n == 2",
+              "feedback": "Divide by n = 2: two electrons transfer per {metal.symbol} ion."
+            },
+            {
+              "if": "abs(value + expected) < 0.002",
+              "feedback": "Check the sign: a spontaneous cell has a positive Ecell."
+            }
+          ]
+        }
+      ],
+      "hints": [
+        "n = {metal.n} for {metal.symbol}{metal.ion}.",
+        "log({c2}/{c1}) = {log(c2/c1)|3}."
+      ],
+      "success": "Ecell = {Ecell|4} V."
+    },
+    {
+      "id": "measure",
+      "title": "Check in the simulator",
+      "prompt": "Set both electrodes to {metal.symbol} with {c1} M and {c2} M solutions and read the cell potential.",
+      "requiresHost": true,
+      "optional": true,
+      "onEnter": {
+        "anodeMetal": "metal.symbol",
+        "cathodeMetal": "metal.symbol",
+        "anodeConcentration": "c1",
+        "cathodeConcentration": "c2"
+      },
+      "live": [
+        {
+          "label": "Ecell",
+          "expr": "host.ecell",
+          "unit": "V",
+          "format": "4"
+        }
+      ],
+      "inputs": [
+        {
+          "id": "emeas",
+          "type": "number",
+          "label": "Simulated Ecell",
+          "unit": "V",
+          "answer": "host.ecell",
+          "tolerance": {
+            "abs": 0.0006
+          }
+        }
+      ],
+      "success": "Your prediction matches the simulator to within {abs(epred - emeas)|4} V."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-ten",
+      "type": "number",
+      "prompt": "What is Ecell for an Ag concentration cell with a 10-fold ratio (n = 1)?",
+      "unit": "V",
+      "answer": "0.05916",
+      "tolerance": {
+        "abs": 0.001
+      }
+    },
+    {
+      "id": "q-double",
+      "type": "number",
+      "prompt": "If the dilute side were diluted 10× further ({c1/10} M), what would Ecell be?",
+      "unit": "V",
+      "answer": "0.05916/metal.n*log(c2/(c1/10))",
+      "tolerance": {
+        "abs": 0.002
+      }
+    },
+    {
+      "id": "q-equal",
+      "type": "choice",
+      "prompt": "As the cell runs, what happens to Ecell?",
+      "options": [
+        {
+          "value": "zero",
+          "label": "It falls toward 0 V as the concentrations become equal"
+        },
+        {
+          "value": "rise",
+          "label": "It rises"
+        },
+        {
+          "value": "same",
+          "label": "It stays constant"
+        }
+      ],
+      "answer": "zero"
+    },
+    {
+      "id": "q-flow",
+      "type": "choice",
+      "prompt": "Electrons flow through the wire…",
+      "options": [
+        {
+          "value": "d2c",
+          "label": "from the dilute side to the concentrated side"
+        },
+        {
+          "value": "c2d",
+          "label": "from the concentrated side to the dilute side"
+        }
+      ],
+      "answer": "d2c"
+    }
+  ]
+}

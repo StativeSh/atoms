@@ -1,0 +1,305 @@
+{
+  "id": "titration-unknown-acid",
+  "aliases": [
+    "unknown-acid"
+  ],
+  "title": "Find the concentration of an unknown acid",
+  "tool": "titration",
+  "toolLabel": "Titration",
+  "toolPage": "titration.html",
+  "summary": "Titrate an unknown HCl sample with standard NaOH, find the equivalence volume and calculate the acid concentration.",
+  "level": "Introductory",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-7"
+    ],
+    "AP": [
+      "Unit 4",
+      "Unit 8"
+    ],
+    "IB": [
+      "R2.1",
+      "R3.1"
+    ],
+    "GCSE": [
+      "Quantitative chemistry",
+      "Chemical changes"
+    ]
+  },
+  "intro": "You have {Va|2} mL of HCl and {Ct|3} M NaOH. Your sample is somewhere between 0.040 and 0.120 M.",
+  "params": [
+    {
+      "name": "Ca",
+      "label": "Acid concentration (M)",
+      "min": 0.04,
+      "max": 0.12,
+      "step": 0.001,
+      "format": "3"
+    },
+    {
+      "name": "Va",
+      "label": "Acid volume (mL)",
+      "value": 25.0,
+      "format": "2"
+    },
+    {
+      "name": "Ct",
+      "label": "NaOH concentration (M)",
+      "value": 0.1,
+      "format": "3"
+    },
+    {
+      "name": "Ve",
+      "label": "Equivalence volume (mL)",
+      "expr": "round(Ca*Va/Ct, 2)",
+      "format": "2"
+    }
+  ],
+  "constraints": [
+    "abs(Ca - 0.080) > 0.004"
+  ],
+  "hostValues": {
+    "volumeAdded": {
+      "direction": "get",
+      "type": "number",
+      "unit": "mL",
+      "description": "Total titrant added from the burette."
+    },
+    "pH": {
+      "direction": "get",
+      "type": "number",
+      "description": "Current pH of the flask."
+    },
+    "analyte": {
+      "direction": "set",
+      "type": "string",
+      "description": "Analyte species id ('hcl')."
+    },
+    "titrant": {
+      "direction": "set",
+      "type": "string",
+      "description": "Titrant species id ('naoh')."
+    },
+    "analyteVolume": {
+      "direction": "set",
+      "type": "number",
+      "unit": "mL",
+      "description": "Volume of analyte in the flask."
+    },
+    "titrantConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Titrant concentration."
+    },
+    "unknownConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Hidden analyte concentration; the tool shows 'Unknown' and locks the setup controls."
+    },
+    "burette": {
+      "direction": "set",
+      "type": "boolean",
+      "description": "Enable (true) or disable (false) the titrant-addition and reset buttons."
+    }
+  },
+  "setup": {
+    "analyte": "'hcl'",
+    "titrant": "'naoh'",
+    "analyteVolume": "Va",
+    "titrantConcentration": "Ct",
+    "unknownConcentration": "Ca",
+    "burette": "false"
+  },
+  "stages": [
+    {
+      "id": "predict",
+      "title": "Predict",
+      "prompt": "Predict the equivalence volume. Use the concentration range to make an estimate.",
+      "inputs": [
+        {
+          "id": "predicted",
+          "type": "number",
+          "label": "Predicted equivalence volume",
+          "unit": "mL",
+          "accept": "value > 0 && value <= 100",
+          "reject": "Enter a volume between 0 and 100 mL."
+        }
+      ],
+      "hints": [
+        "At 0.080 M the acid holds 0.080 × 0.02500 = 0.00200 mol."
+      ],
+      "success": "Prediction recorded at {predicted} mL. Add NaOH and record your equivalence volume.",
+      "onComplete": {
+        "burette": "true"
+      }
+    },
+    {
+      "id": "measure",
+      "title": "Measure",
+      "prompt": "Use the titrant controls. Look for the steepest part of the curve or the volume where the pH is 7.00.",
+      "requiresHost": true,
+      "offline": {
+        "prompt": "Without the simulator: your partner's burette readings show the pH passing 7.00 at {Ve|2} mL."
+      },
+      "live": [
+        {
+          "label": "Volume added",
+          "expr": "host.volumeAdded",
+          "unit": "mL",
+          "format": "2"
+        },
+        {
+          "label": "pH",
+          "expr": "host.pH",
+          "format": "2"
+        }
+      ],
+      "checks": [
+        {
+          "expr": "host.volumeAdded + 1e-8 >= Ve",
+          "fail": "Continue the titration. You have yet to reach the steep jump near pH 7."
+        }
+      ],
+      "inputs": [
+        {
+          "id": "measured",
+          "type": "number",
+          "label": "Measured equivalence volume",
+          "unit": "mL",
+          "answer": "Ve",
+          "tolerance": {
+            "abs": 0.051
+          },
+          "wrong": "Check the volume at pH 7.00. If you passed it, reset and use smaller additions near the jump."
+        }
+      ],
+      "hints": [
+        "Strong acid + strong base: the equivalence pH is 7.00.",
+        "Near the jump, switch to single drops (0.05 mL)."
+      ],
+      "success": "You measured {measured} mL. Use that volume to calculate the moles of NaOH delivered.",
+      "onComplete": {
+        "burette": "false"
+      }
+    },
+    {
+      "id": "calculate",
+      "title": "Calculate",
+      "prompt": "HCl + NaOH → NaCl + H₂O. Choose the mole relationship at equivalence, then calculate the acid concentration.",
+      "inputs": [
+        {
+          "id": "relationship",
+          "type": "choice",
+          "display": "select",
+          "placeholder": "Choose a relationship",
+          "label": "Mole relationship at equivalence",
+          "options": [
+            {
+              "value": "equal",
+              "label": "Moles HCl = moles NaOH"
+            },
+            {
+              "value": "double",
+              "label": "Moles HCl = twice the moles NaOH"
+            },
+            {
+              "value": "half",
+              "label": "Moles HCl = half the moles NaOH"
+            }
+          ],
+          "answer": "equal",
+          "wrong": "Check the balanced equation. One mole of HCl reacts with one mole of NaOH."
+        },
+        {
+          "id": "concentration",
+          "type": "number",
+          "label": "Acid concentration",
+          "unit": "M",
+          "answer": "Ca",
+          "tolerance": {
+            "abs": 0.0011
+          },
+          "wrong": "Multiply {Ct|3} M by the measured NaOH volume in litres for moles. Divide those moles by {Va/1000|5} L.",
+          "mistakes": [
+            {
+              "if": "abs(value - expected*1000) < expected*20",
+              "feedback": "Check your units: convert mL to L before dividing."
+            }
+          ]
+        }
+      ],
+      "hints": [
+        "moles NaOH = {Ct|3} M × (measured volume ÷ 1000).",
+        "c(HCl) = moles ÷ {Va/1000|5} L."
+      ],
+      "success": "Correct. The acid is {Ca|3} M. The NaOH delivered {Ca*Va/1000|5} mol, equal to the HCl in {Va|2} mL."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-vol",
+      "type": "number",
+      "prompt": "What volume of {Ct|3} M NaOH would neutralise 10.00 mL of your acid?",
+      "unit": "mL",
+      "answer": "Ca*10/Ct",
+      "tolerance": {
+        "rel": 0.03
+      },
+      "explanation": "{Ca|3} × 10.00 ÷ {Ct|3} = {Ca*10/Ct|2} mL."
+    },
+    {
+      "id": "q-mmol",
+      "type": "number",
+      "prompt": "How many millimoles of HCl were in your {Va|2} mL sample?",
+      "unit": "mmol",
+      "answer": "Ca*Va",
+      "tolerance": {
+        "rel": 0.03
+      }
+    },
+    {
+      "id": "q-ph",
+      "type": "choice",
+      "prompt": "What is the pH at the equivalence point of a strong acid–strong base titration at 25 °C?",
+      "options": [
+        {
+          "value": "lt7",
+          "label": "Below 7"
+        },
+        {
+          "value": "7",
+          "label": "7.00"
+        },
+        {
+          "value": "gt7",
+          "label": "Above 7"
+        }
+      ],
+      "answer": "7",
+      "explanation": "Only water and a neutral salt (NaCl) remain."
+    },
+    {
+      "id": "q-jump",
+      "type": "choice",
+      "prompt": "Why does the pH change sharply near equivalence?",
+      "options": [
+        {
+          "value": "log",
+          "label": "pH is logarithmic: once the excess acid is nearly gone, one drop changes [H⁺] by orders of magnitude"
+        },
+        {
+          "value": "heat",
+          "label": "The reaction releases heat"
+        },
+        {
+          "value": "ind",
+          "label": "The indicator changes the pH"
+        }
+      ],
+      "answer": "log"
+    }
+  ]
+}

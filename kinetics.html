@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Reaction Kinetics</title>
+    <meta name="description" content="Integrated rate laws for zero, first and second order reactions, half-lives, linearised plots with R², a mystery-order challenge, Arrhenius plots and catalysts.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/kinetics.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Reaction Kinetics">
+    <meta property="og:description" content="Integrated rate laws for zero, first and second order reactions, half-lives, linearised plots with R², a mystery-order challenge, Arrhenius plots and catalysts.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/kinetics.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Reaction Kinetics">
+    <meta name="twitter:description" content="Integrated rate laws for zero, first and second order reactions, half-lives, linearised plots with R², a mystery-order challenge, Arrhenius plots and catalysts.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="kinetics.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <h1 class="sr-only">Reaction Kinetics</h1>
+
+    <div class="kn-layout tool-main">
+        <aside class="panel kn-controls" aria-labelledby="kn-setup-title">
+            <h2 id="kn-setup-title">Rate law</h2>
+
+            <div class="kn-field">
+                <label for="order-select">Reaction order in A</label>
+                <select id="order-select">
+                    <option value="0">Zero order: rate = k</option>
+                    <option value="1">First order: rate = k[A]</option>
+                    <option value="2">Second order: rate = k[A]²</option>
+                </select>
+            </div>
+
+            <div class="kn-field">
+                <div class="kn-label-row"><label for="a0-num" id="a0-label">Initial [A]₀ (M)</label><span class="kn-num"><input type="number" id="a0-num" min="0.05" max="2" step="any" value="1" inputmode="decimal"> <span aria-hidden="true">M</span></span></div>
+                <input type="range" id="a0-slider" min="0.05" max="2" step="0.05" value="1" aria-labelledby="a0-label">
+            </div>
+
+            <fieldset class="kn-fieldset">
+                <legend>Rate constant k from</legend>
+                <label class="kn-check"><input type="radio" name="kmode" value="k" id="kmode-k" checked> Set k directly</label>
+                <label class="kn-check"><input type="radio" name="kmode" value="arr" id="kmode-arr"> Arrhenius: k = A e<sup>−Ea/RT</sup></label>
+            </fieldset>
+
+            <div class="kn-field" id="k-field">
+                <div class="kn-label-row"><label for="k-num" id="k-label">Rate constant, k</label><span class="kn-num"><input type="number" id="k-num" min="0.0001" max="10" step="any" value="0.1" inputmode="decimal"> <span id="k-unit-inline" aria-hidden="true">s⁻¹</span></span></div>
+                <input type="range" id="k-slider" min="-4" max="1" step="0.01" value="-1" aria-labelledby="k-label" aria-describedby="k-slider-note">
+                <p class="kn-hint" id="k-slider-note">The slider is logarithmic (10⁻⁴ to 10).</p>
+            </div>
+
+            <div class="kn-arr" id="arr-fields">
+                <div class="kn-field">
+                    <div class="kn-label-row"><label for="loga-num" id="loga-label">log₁₀ A</label><span class="kn-num"><input type="number" id="loga-num" min="4" max="16" step="any" value="10" inputmode="decimal"></span></div>
+                    <input type="range" id="loga-slider" min="4" max="16" step="0.1" value="10" aria-labelledby="loga-label">
+                </div>
+                <div class="kn-field">
+                    <div class="kn-label-row"><label for="ea-num" id="ea-label">Activation energy, Ea (kJ/mol)</label><span class="kn-num"><input type="number" id="ea-num" min="10" max="200" step="any" value="75" inputmode="decimal"> <span aria-hidden="true">kJ/mol</span></span></div>
+                    <input type="range" id="ea-slider" min="10" max="200" step="1" value="75" aria-labelledby="ea-label">
+                </div>
+                <div class="kn-field">
+                    <div class="kn-label-row"><label for="temp-num" id="temp-label">Temperature, T (K)</label><span class="kn-num"><input type="number" id="temp-num" min="200" max="800" step="any" value="298.15" inputmode="decimal"> <span aria-hidden="true">K</span></span></div>
+                    <input type="range" id="temp-slider" min="200" max="800" step="1" value="298.15" aria-labelledby="temp-label">
+                </div>
+                <label class="kn-check"><input type="checkbox" id="cat-toggle"> Add a catalyst (lowers Ea by 40%)</label>
+            </div>
+            <p class="kn-hint" id="arr-note" hidden>Choose Arrhenius to set A, Ea and T, use a catalyst and run temperature series.</p>
+            <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+        </aside>
+
+        <main class="kn-main">
+            <section class="stage kn-stage" aria-labelledby="conc-title">
+                <div class="kn-stage-head">
+                    <h2 id="conc-title" class="panel-title">[A] against time</h2>
+                    <button type="button" class="btn btn-quiet" id="btn-mystery" aria-pressed="false">Mystery data</button>
+                </div>
+                <p class="how-to" id="how-to">Change the order or k and watch the curve. Then check which plot below is a straight line.</p>
+                <canvas id="conc-canvas" width="720" height="330"></canvas>
+                <p class="sr-only" id="conc-summary"></p>
+                <div class="kn-time">
+                    <button type="button" class="btn btn-quiet" id="btn-play" aria-pressed="false">Play</button>
+                    <div class="kn-field kn-grow">
+                        <div class="kn-label-row"><label for="time-slider">Time</label><output id="time-val" for="time-slider">0 s</output></div>
+                        <input type="range" id="time-slider" min="0" max="1000" step="1" value="0">
+                    </div>
+                </div>
+                <div class="kn-readouts">
+                    <div class="stat-tile"><div class="label">k</div><div class="value" id="k-val">—</div></div>
+                    <div class="stat-tile" id="tile-half"><div class="label">Half-life, t½</div><div class="value" id="half-val">—</div></div>
+                    <div class="stat-tile"><div class="label">[A] at time t</div><div class="value" id="conc-val">—</div></div>
+                    <div class="stat-tile"><div class="label">Rate at time t</div><div class="value" id="rate-val">—</div></div>
+                </div>
+            </section>
+
+            <section class="panel kn-mystery" id="mystery-panel" hidden aria-labelledby="mystery-title">
+                <h2 id="mystery-title">Mystery reaction</h2>
+                <p>These concentrations were measured for a reaction of unknown order (with measurement noise). Compare the R² of the three straight-line fits, then decide.</p>
+                <form id="guess-form" class="kn-guess">
+                    <fieldset class="kn-fieldset">
+                        <legend>The reaction is</legend>
+                        <label class="kn-check"><input type="radio" name="guess" value="0" required> zero order</label>
+                        <label class="kn-check"><input type="radio" name="guess" value="1"> first order</label>
+                        <label class="kn-check"><input type="radio" name="guess" value="2"> second order</label>
+                    </fieldset>
+                    <div class="kn-guess-actions">
+                        <button class="btn btn-primary" type="submit">Check</button>
+                        <button class="btn btn-quiet" type="button" id="btn-new-mystery">New data</button>
+                    </div>
+                </form>
+                <p class="kn-feedback" id="mystery-feedback" role="status"></p>
+            </section>
+
+            <section class="panel" aria-labelledby="lin-title">
+                <h2 id="lin-title">Which plot is straight?</h2>
+                <div class="kn-lin">
+                    <figure>
+                        <canvas id="lin0-canvas" width="320" height="230"></canvas>
+                        <figcaption>[A] vs t · zero order · R² <span class="mono" id="r2-0">—</span></figcaption>
+                    </figure>
+                    <figure>
+                        <canvas id="lin1-canvas" width="320" height="230"></canvas>
+                        <figcaption>ln[A] vs t · first order · R² <span class="mono" id="r2-1">—</span></figcaption>
+                    </figure>
+                    <figure>
+                        <canvas id="lin2-canvas" width="320" height="230"></canvas>
+                        <figcaption>1/[A] vs t · second order · R² <span class="mono" id="r2-2">—</span></figcaption>
+                    </figure>
+                </div>
+            </section>
+
+            <div class="kn-pair">
+                <section class="panel kn-arrhenius" aria-labelledby="arr-title">
+                    <h2 id="arr-title">Arrhenius plot</h2>
+                    <div class="kn-buttons">
+                        <button type="button" class="btn btn-quiet" id="btn-record">Record run at this T</button>
+                        <button type="button" class="btn btn-quiet" id="btn-series">Run 5 temperatures</button>
+                        <button type="button" class="btn btn-quiet" id="btn-clear-runs">Clear</button>
+                    </div>
+                    <canvas id="arr-canvas" width="420" height="280"></canvas>
+                    <p class="sr-only" id="arr-summary"></p>
+                    <p class="kn-fit" id="arr-fit" role="status">Record runs at two or more temperatures to fit Ea.</p>
+                    <div class="kn-table-wrap">
+                        <table class="kn-table">
+                            <caption class="sr-only">Recorded runs</caption>
+                            <thead><tr><th scope="col">T (K)</th><th scope="col">k</th><th scope="col">ln k</th><th scope="col">1/T (K⁻¹)</th><th scope="col">Catalyst</th></tr></thead>
+                            <tbody id="runs-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="panel kn-profile" aria-labelledby="profile-title">
+                    <h2 id="profile-title">Energy profile</h2>
+                    <canvas id="profile-canvas" width="420" height="280"></canvas>
+                    <p class="sr-only" id="profile-summary"></p>
+                    <div class="kn-field">
+                        <div class="kn-label-row"><label for="dh-slider">Reaction enthalpy, ΔH</label><output id="dh-val" for="dh-slider">−50 kJ/mol</output></div>
+                        <input type="range" id="dh-slider" min="-150" max="100" step="5" value="-50">
+                    </div>
+                    <div class="kn-particles">
+                        <h3 class="panel-title">Particle view</h3>
+                        <canvas id="particle-canvas" width="420" height="150"></canvas>
+                        <p class="sr-only" id="particle-summary"></p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <section class="panel model-panel-tool kn-model" aria-labelledby="model-title">
+        <h2 id="model-title">Model &amp; assumptions</h2>
+        <p><strong>Integrated rate laws</strong> for a single reactant A at constant temperature and volume:</p>
+        <ul>
+            <li>Zero order: <span class="mono">[A] = [A]₀ − kt</span>, straight [A] vs t, <span class="mono">t½ = [A]₀ / 2k</span>.</li>
+            <li>First order: <span class="mono">ln[A] = ln[A]₀ − kt</span>, straight ln[A] vs t, <span class="mono">t½ = ln 2 / k</span> (independent of [A]₀).</li>
+            <li>Second order: <span class="mono">1/[A] = 1/[A]₀ + kt</span>, straight 1/[A] vs t, <span class="mono">t½ = 1 / (k[A]₀)</span>.</li>
+        </ul>
+        <p><strong>Arrhenius equation.</strong> <span class="mono">k = A e<sup>−Ea/RT</sup></span>, so <span class="mono">ln k = ln A − (Ea/R)(1/T)</span>. The slope of ln k against 1/T is −Ea/R, with R = 8.314 J·mol⁻¹·K⁻¹. Recorded runs include 1% random scatter in k, as a real measurement would.</p>
+        <p><strong>Catalyst.</strong> Modelled as a second pathway with 40% lower Ea and the same A. The catalyst does not change ΔH or the position of equilibrium.</p>
+        <p><strong>Mystery data.</strong> Twelve points of 1.00 M A taken to about 85% conversion, with 2% relative noise plus 0.003 M absolute noise. The fit is ordinary least squares; R² = 1 − SS<sub>res</sub>/SS<sub>tot</sub>.</p>
+        <p><strong>Particle view.</strong> The number of A particles (blue) follows the integrated rate law; it is a picture of the fraction left, not a stochastic simulation.</p>
+        <p><strong>Sources.</strong> OpenStax, <a href="https://openstax.org/books/chemistry-2e/pages/12-4-integrated-rate-laws">Chemistry 2e, §12.4 Integrated rate laws</a>, <a href="https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory">§12.5 Collision theory</a> (Arrhenius equation) and <a href="https://openstax.org/books/chemistry-2e/pages/12-7-catalysis">§12.7 Catalysis</a>. OpenStax Chemistry 2e is licensed CC BY 4.0.</p>
+    </section>
+
+    <script src="shared.js"></script>
+    <script src="explain.js"></script>
+    <script src="kinetics.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

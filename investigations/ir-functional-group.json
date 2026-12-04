@@ -1,0 +1,304 @@
+{
+  "id": "ir-functional-group",
+  "title": "Identify the functional group from an IR spectrum",
+  "tool": "spectroscopy",
+  "toolLabel": "Spectroscopy",
+  "toolPage": "spectroscopy.html",
+  "summary": "Read the key regions of an unknown compound's IR spectrum and decide which functional group it contains.",
+  "level": "Intermediate",
+  "minutes": 15,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-1",
+      "HS-PS4-1"
+    ],
+    "AP": [
+      "Unit 3"
+    ],
+    "IB": [
+      "S3.2"
+    ],
+    "GCSE": [
+      "Chemical analysis"
+    ]
+  },
+  "intro": "Your unknown is a small organic molecule. Its spectrum has these features: {compound.bands}.",
+  "params": [
+    {
+      "name": "compound",
+      "label": "Unknown",
+      "choices": [
+        {
+          "name": "Acetic Acid",
+          "id": "acetic-acid",
+          "group": "acid",
+          "high": "vbroad",
+          "co": 1710,
+          "bands": "a very broad band from 2500 to 3300 cm⁻¹ and a strong band at 1710 cm⁻¹"
+        },
+        {
+          "name": "Acetaldehyde",
+          "id": "acetaldehyde",
+          "group": "aldehyde",
+          "high": "none",
+          "co": 1730,
+          "bands": "a strong band at 1730 cm⁻¹ and two weak C–H bands at 2720 and 2820 cm⁻¹"
+        },
+        {
+          "name": "Ethyl Acetate",
+          "id": "ethyl-acetate",
+          "group": "ester",
+          "high": "none",
+          "co": 1740,
+          "bands": "a strong band at 1740 cm⁻¹ and a strong C–O band near 1240 cm⁻¹; nothing above 3000 cm⁻¹ except C–H"
+        },
+        {
+          "name": "Acetonitrile",
+          "id": "acetonitrile",
+          "group": "nitrile",
+          "high": "none",
+          "co": 0,
+          "bands": "a sharp medium band at 2250 cm⁻¹ and C–H stretches near 2950 cm⁻¹"
+        },
+        {
+          "name": "Aniline",
+          "id": "aniline",
+          "group": "amine",
+          "high": "nh",
+          "co": 0,
+          "bands": "two sharp bands at 3430 and 3350 cm⁻¹, aromatic C=C at 1600 cm⁻¹"
+        },
+        {
+          "name": "Ethanol",
+          "id": "ethanol",
+          "group": "alcohol",
+          "high": "broad",
+          "co": 0,
+          "bands": "a broad band centred at 3350 cm⁻¹ and a strong C–O band at 1050 cm⁻¹"
+        }
+      ]
+    },
+    {
+      "name": "wn",
+      "label": "Quiz wavenumber (cm⁻¹)",
+      "min": 1680,
+      "max": 1760,
+      "step": 5
+    }
+  ],
+  "hostValues": {
+    "molecule": {
+      "direction": "set",
+      "type": "string",
+      "description": "Spectroscopy molecule id to display."
+    },
+    "hideName": {
+      "direction": "set",
+      "type": "boolean",
+      "description": "Hide the molecule name and structure so the spectrum is an unknown."
+    }
+  },
+  "setup": {
+    "molecule": "compound.id",
+    "hideName": "true"
+  },
+  "stages": [
+    {
+      "id": "high",
+      "title": "The region above 2500 cm⁻¹",
+      "prompt": "Look at the spectrum above 2500 cm⁻¹ (ignore the C–H stretches just below 3000 cm⁻¹).",
+      "inputs": [
+        {
+          "id": "highRegion",
+          "type": "choice",
+          "label": "What do you see above 3000 cm⁻¹ (or 2500–3300 cm⁻¹)?",
+          "options": [
+            {
+              "value": "broad",
+              "label": "One broad, rounded O–H band near 3200–3550 cm⁻¹"
+            },
+            {
+              "value": "vbroad",
+              "label": "A very broad band spanning 2500–3300 cm⁻¹"
+            },
+            {
+              "value": "nh",
+              "label": "One or two sharp N–H spikes at 3300–3500 cm⁻¹"
+            },
+            {
+              "value": "none",
+              "label": "Nothing except C–H stretches"
+            }
+          ],
+          "answerExpr": "compound.high"
+        }
+      ],
+      "hints": [
+        "Hydrogen bonding broadens O–H bands; carboxylic-acid dimers make them extremely broad."
+      ],
+      "success": "Good reading of the X–H region."
+    },
+    {
+      "id": "carbonyl",
+      "title": "The carbonyl region",
+      "prompt": "C=O stretches are strong bands between 1650 and 1800 cm⁻¹.",
+      "inputs": [
+        {
+          "id": "coBand",
+          "type": "number",
+          "label": "Position of the C=O band (enter 0 if there is none)",
+          "unit": "cm⁻¹",
+          "answer": "compound.co",
+          "tolerance": {
+            "abs": 25
+          }
+        }
+      ],
+      "hints": [
+        "The C=O band is usually the strongest band in the spectrum."
+      ],
+      "success": "Noted."
+    },
+    {
+      "id": "identify",
+      "title": "Identify the group",
+      "prompt": "Combine your two observations with any other bands listed.",
+      "inputs": [
+        {
+          "id": "group",
+          "type": "choice",
+          "label": "Which functional group is present?",
+          "options": [
+            {
+              "value": "alcohol",
+              "label": "Alcohol (O–H)"
+            },
+            {
+              "value": "aldehyde",
+              "label": "Aldehyde (CHO)"
+            },
+            {
+              "value": "acid",
+              "label": "Carboxylic acid (COOH)"
+            },
+            {
+              "value": "ester",
+              "label": "Ester (COOR)"
+            },
+            {
+              "value": "amine",
+              "label": "Amine (N–H)"
+            },
+            {
+              "value": "nitrile",
+              "label": "Nitrile (C≡N)"
+            }
+          ],
+          "answerExpr": "compound.group",
+          "mistakes": [
+            {
+              "if": "value == 'aldehyde' && expected == 'ester'",
+              "feedback": "An aldehyde would show the 2720/2820 cm⁻¹ C–H doublet. What does the 1240 cm⁻¹ C–O band suggest?"
+            },
+            {
+              "if": "value == 'alcohol' && expected == 'acid'",
+              "feedback": "The O–H is far broader than an alcohol's, and there is a C=O band too."
+            }
+          ]
+        }
+      ],
+      "hints": [
+        "C=O plus very broad O–H → carboxylic acid; C=O plus C–O, no O–H → ester."
+      ],
+      "success": "Yes — the unknown is {compound.name}, a {compound.group}.",
+      "onComplete": {
+        "hideName": "false"
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-wl",
+      "type": "number",
+      "prompt": "A band at {wn} cm⁻¹ corresponds to what wavelength in micrometres?",
+      "unit": "µm",
+      "answer": "10000/wn",
+      "tolerance": {
+        "rel": 0.01
+      },
+      "explanation": "λ (µm) = 10 000 ÷ wavenumber (cm⁻¹)."
+    },
+    {
+      "id": "q-broad",
+      "type": "choice",
+      "prompt": "Why is an alcohol O–H band broad?",
+      "options": [
+        {
+          "value": "hb",
+          "label": "Hydrogen bonding gives a range of O–H bond strengths"
+        },
+        {
+          "value": "mass",
+          "label": "Oxygen is heavy"
+        },
+        {
+          "value": "conc",
+          "label": "The sample is too concentrated"
+        }
+      ],
+      "answer": "hb"
+    },
+    {
+      "id": "q-nitrile",
+      "type": "choice",
+      "prompt": "Where does a C≡N stretch appear?",
+      "options": [
+        {
+          "value": "2250",
+          "label": "About 2250 cm⁻¹"
+        },
+        {
+          "value": "1700",
+          "label": "About 1700 cm⁻¹"
+        },
+        {
+          "value": "3300",
+          "label": "About 3300 cm⁻¹"
+        }
+      ],
+      "answer": "2250"
+    },
+    {
+      "id": "q-fp",
+      "type": "multi",
+      "prompt": "Which groups contain a C=O stretch?",
+      "options": [
+        {
+          "value": "aldehyde",
+          "label": "Aldehyde"
+        },
+        {
+          "value": "ester",
+          "label": "Ester"
+        },
+        {
+          "value": "acid",
+          "label": "Carboxylic acid"
+        },
+        {
+          "value": "alcohol",
+          "label": "Alcohol"
+        },
+        {
+          "value": "amine",
+          "label": "Amine"
+        }
+      ],
+      "answer": [
+        "aldehyde",
+        "ester",
+        "acid"
+      ]
+    }
+  ]
+}

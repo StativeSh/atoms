@@ -1,0 +1,383 @@
+/* ChemVerse — Nuclear decay (layout only; tokens from ui.css) */
+.nu-main {
+    display: grid;
+    gap: 28px;
+}
+
+.nu-intro h1 {
+    margin: 4px 0 10px;
+    font-size: clamp(26px, 4vw, 38px);
+    line-height: 1.1;
+}
+
+.nu-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 15px;
+}
+
+.nu-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.nu-section {
+    display: grid;
+    gap: 6px;
+    scroll-margin-top: 90px;
+}
+
+.nu-section > h2 {
+    font-size: clamp(20px, 2.6vw, 26px);
+}
+
+.nu-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.nu-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.nu-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nu-field label,
+.nu-presets legend {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.nu-field select {
+    width: 100%;
+}
+
+.nu-out {
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.nu-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.nu-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.nu-presets legend {
+    margin-bottom: 6px;
+}
+
+.nu-presets .btn {
+    min-height: 44px;
+}
+
+.nu-facts {
+    display: grid;
+    gap: 8px;
+}
+
+.nu-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.nu-facts dd {
+    margin-top: 2px;
+    font: 600 16px/1.3 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.nu-note,
+.nu-explain {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.nu-stage {
+    min-width: 0;
+    padding: 16px;
+}
+
+.nu-stage canvas {
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+#dc-grid {
+    cursor: crosshair;
+}
+
+.nu-table-wrap {
+    margin-top: 14px;
+    overflow-x: auto;
+}
+
+.nu-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.nu-table caption {
+    text-align: left;
+    padding-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.nu-table th,
+.nu-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: left;
+}
+
+.nu-table th {
+    font-weight: 600;
+    color: var(--muted-strong);
+}
+
+.nu-table tr.is-current td {
+    background: var(--accent-soft);
+}
+
+.nu-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+    vertical-align: baseline;
+}
+
+.nu-legend {
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted-strong);
+}
+
+.nu-legend li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: start;
+}
+
+.imf-chip {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 980px;
+    font: 600 12px var(--font-mono);
+    color: #fff;
+}
+
+.imf-d { background: var(--text-blue); }
+.imf-p { background: var(--text-orange); }
+.imf-h { background: var(--text-red); }
+
+.nu-eq {
+    display: block;
+    margin: 6px 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--chip);
+    font: 400 14px var(--font-mono);
+}
+
+@media (max-width: 900px) {
+    .nu-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nu-stage {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .nu-stage {
+        padding: 8px;
+    }
+
+    .nu-table th,
+    .nu-table td {
+        padding: 6px 4px;
+        font-size: 13px;
+    }
+}
+
+/* Nuclear-specific */
+.nu-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 12px;
+}
+
+.nu-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.nu-inline input[type="number"] {
+    width: 9em;
+}
+
+.nu-unit {
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.nu-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.nu-modes legend {
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.nu-modes label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--card-edge);
+    border-radius: 980px;
+    background: var(--chip);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.nu-modes label:has(input:checked) {
+    background: var(--accent-soft);
+    border-color: rgba(47, 91, 234, 0.35);
+    color: var(--accent);
+}
+
+.nu-equation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+    min-height: 120px;
+    padding: 18px;
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+    font-family: var(--font-display);
+}
+
+.nuc {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 2px;
+}
+
+.nuc-a,
+.nuc-z {
+    grid-column: 1;
+    justify-self: end;
+    font: 500 15px/1.05 var(--font-mono);
+    color: var(--muted-strong);
+}
+
+.nuc-z {
+    grid-row: 2;
+}
+
+.nuc-s {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.nuc.is-daughter .nuc-s {
+    color: var(--accent);
+}
+
+.nu-op {
+    font-size: 24px;
+    color: var(--muted);
+}
+
+.nu-extra {
+    font-size: 20px;
+    color: var(--muted-strong);
+}
+
+#dc-grid {
+    cursor: default;
+}
+
+@media (max-width: 700px) {
+    .nu-two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.nu-eq-facts {
+    margin-top: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.nu-two canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}

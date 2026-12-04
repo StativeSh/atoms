@@ -1,0 +1,299 @@
+{
+  "id": "sn1-vs-sn2",
+  "title": "Decide between SN1 and SN2",
+  "tool": "mechanisms",
+  "toolLabel": "Mechanisms",
+  "toolPage": "mechanisms.html",
+  "summary": "Use substrate, nucleophile and solvent to predict the substitution mechanism, its rate law and stereochemistry.",
+  "level": "Advanced",
+  "minutes": 15,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-2"
+    ],
+    "AP": [
+      "Unit 4",
+      "Unit 5"
+    ],
+    "IB": [
+      "R3.4"
+    ],
+    "GCSE": [
+      "Organic chemistry"
+    ]
+  },
+  "intro": "Substrate: {sc.substrate}. Reagent: {sc.nu}. Solvent: {sc.solvent}.",
+  "params": [
+    {
+      "name": "sc",
+      "label": "Scenario",
+      "choices": [
+        {
+          "substrate": "2-bromo-2-methylpropane, (CH₃)₃CBr",
+          "degree": "tertiary",
+          "nu": "water (weak nucleophile)",
+          "solvent": "water/ethanol",
+          "solventType": "protic",
+          "mech": "SN1",
+          "stereo": "none"
+        },
+        {
+          "substrate": "(R)-2-bromobutane",
+          "degree": "secondary",
+          "nu": "sodium azide, NaN₃ (strong nucleophile)",
+          "solvent": "DMF",
+          "solventType": "aprotic",
+          "mech": "SN2",
+          "stereo": "inversion"
+        },
+        {
+          "substrate": "(R)-2-bromobutane",
+          "degree": "secondary",
+          "nu": "ethanol (weak nucleophile)",
+          "solvent": "ethanol",
+          "solventType": "protic",
+          "mech": "SN1",
+          "stereo": "racemic"
+        },
+        {
+          "substrate": "bromomethane, CH₃Br",
+          "degree": "methyl",
+          "nu": "sodium iodide, NaI (strong nucleophile)",
+          "solvent": "acetone",
+          "solventType": "aprotic",
+          "mech": "SN2",
+          "stereo": "none"
+        },
+        {
+          "substrate": "1-bromobutane",
+          "degree": "primary",
+          "nu": "sodium cyanide, NaCN (strong nucleophile)",
+          "solvent": "DMSO",
+          "solventType": "aprotic",
+          "mech": "SN2",
+          "stereo": "none"
+        },
+        {
+          "substrate": "(S)-3-chloro-3-methylhexane",
+          "degree": "tertiary",
+          "nu": "methanol (weak nucleophile)",
+          "solvent": "methanol",
+          "solventType": "protic",
+          "mech": "SN1",
+          "stereo": "racemic"
+        }
+      ]
+    },
+    {
+      "name": "conc",
+      "label": "[substrate] (M)",
+      "min": 0.05,
+      "max": 0.5,
+      "step": 0.05
+    }
+  ],
+  "hostValues": {
+    "mechanism": {
+      "direction": "set",
+      "type": "string",
+      "description": "Mechanism preset to animate: 'sn1' or 'sn2'."
+    }
+  },
+  "stages": [
+    {
+      "id": "substrate",
+      "title": "Classify the substrate",
+      "prompt": "Count the carbons attached to the carbon bearing the leaving group in {sc.substrate}.",
+      "inputs": [
+        {
+          "id": "degree",
+          "type": "choice",
+          "label": "Substrate class",
+          "options": [
+            {
+              "value": "methyl",
+              "label": "Methyl"
+            },
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "tertiary",
+              "label": "Tertiary"
+            }
+          ],
+          "answerExpr": "sc.degree"
+        }
+      ],
+      "success": "A {sc.degree} substrate."
+    },
+    {
+      "id": "solvent",
+      "title": "Classify the solvent",
+      "prompt": "Protic solvents have O–H or N–H bonds and can hydrogen-bond to anions.",
+      "inputs": [
+        {
+          "id": "solv",
+          "type": "choice",
+          "label": "{sc.solvent} is…",
+          "options": [
+            {
+              "value": "protic",
+              "label": "Polar protic"
+            },
+            {
+              "value": "aprotic",
+              "label": "Polar aprotic"
+            }
+          ],
+          "answerExpr": "sc.solventType"
+        }
+      ],
+      "success": "{sc.solvent} is polar {sc.solventType}."
+    },
+    {
+      "id": "mechanism",
+      "title": "Choose the mechanism",
+      "prompt": "Weigh steric hindrance, carbocation stability, nucleophile strength and solvent.",
+      "inputs": [
+        {
+          "id": "mech",
+          "type": "choice",
+          "label": "Most likely mechanism",
+          "options": [
+            {
+              "value": "SN1",
+              "label": "SN1 (via a carbocation)"
+            },
+            {
+              "value": "SN2",
+              "label": "SN2 (one concerted step)"
+            }
+          ],
+          "answerExpr": "sc.mech"
+        },
+        {
+          "id": "rate",
+          "type": "choice",
+          "label": "Rate law",
+          "options": [
+            {
+              "value": "uni",
+              "label": "rate = k[substrate]"
+            },
+            {
+              "value": "bi",
+              "label": "rate = k[substrate][nucleophile]"
+            }
+          ],
+          "answerExpr": "sc.mech == 'SN1' ? 'uni' : 'bi'"
+        }
+      ],
+      "hints": [
+        "Tertiary substrates cannot be attacked from the back (too crowded) but form stable carbocations.",
+        "Strong nucleophiles in polar aprotic solvents favour SN2."
+      ],
+      "success": "{sc.mech}.",
+      "onComplete": {
+        "mechanism": "sc.mech == 'SN1' ? 'sn1' : 'sn2'"
+      }
+    },
+    {
+      "id": "rate-factor",
+      "title": "Use the rate law",
+      "prompt": "[substrate] = {conc|2} M. You double the concentration of the nucleophile.",
+      "inputs": [
+        {
+          "id": "factor",
+          "type": "number",
+          "label": "Factor by which the rate changes",
+          "answer": "sc.mech == 'SN1' ? 1 : 2",
+          "tolerance": {
+            "abs": 0
+          }
+        }
+      ],
+      "success": "The rate changes by a factor of {sc.mech == 'SN1' ? 1 : 2}."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-sub",
+      "type": "number",
+      "prompt": "If [substrate] is raised from {conc|2} M to {3*conc|2} M, by what factor does the rate change?",
+      "answer": "3",
+      "tolerance": {
+        "abs": 0
+      }
+    },
+    {
+      "id": "q-stereo",
+      "type": "choice",
+      "prompt": "What happens at a stereocentre in an SN2 reaction?",
+      "options": [
+        {
+          "value": "inv",
+          "label": "Inversion of configuration"
+        },
+        {
+          "value": "rac",
+          "label": "Racemisation"
+        },
+        {
+          "value": "ret",
+          "label": "Retention"
+        }
+      ],
+      "answer": "inv"
+    },
+    {
+      "id": "q-cation",
+      "type": "choice",
+      "prompt": "Which carbocation is most stable?",
+      "options": [
+        {
+          "value": "t",
+          "label": "Tertiary"
+        },
+        {
+          "value": "s",
+          "label": "Secondary"
+        },
+        {
+          "value": "p",
+          "label": "Primary"
+        },
+        {
+          "value": "m",
+          "label": "Methyl"
+        }
+      ],
+      "answer": "t"
+    },
+    {
+      "id": "q-this",
+      "type": "choice",
+      "prompt": "What is the stereochemical outcome for this reaction?",
+      "options": [
+        {
+          "value": "inversion",
+          "label": "Inversion"
+        },
+        {
+          "value": "racemic",
+          "label": "Mostly racemic mixture"
+        },
+        {
+          "value": "none",
+          "label": "No stereocentre involved"
+        }
+      ],
+      "answerExpr": "sc.stereo"
+    }
+  ]
+}

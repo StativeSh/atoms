@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Nuclear Decay</title>
+    <meta name="description" content="Simulate radioactive decay atom by atom, follow decay chains to equilibrium, date samples with carbon-14, plot nuclear binding energy and balance alpha, beta and gamma equations.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/nuclear.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Nuclear Decay">
+    <meta property="og:description" content="Simulate radioactive decay atom by atom, follow decay chains to equilibrium, date samples with carbon-14, plot nuclear binding energy and balance alpha, beta and gamma equations.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/nuclear.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Nuclear Decay">
+    <meta name="twitter:description" content="Simulate radioactive decay atom by atom, follow decay chains to equilibrium, date samples with carbon-14, plot nuclear binding energy and balance alpha, beta and gamma equations.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="nuclear.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main nu-main" id="main">
+        <header class="nu-intro">
+            <p class="kicker">Nuclear chemistry</p>
+            <h1>Nuclear decay</h1>
+            <nav class="nu-toc" aria-label="On this page">
+                <a href="#decay">Half-life</a>
+                <a href="#chain">Decay chains</a>
+                <a href="#dating">Radiocarbon dating</a>
+                <a href="#binding">Binding energy</a>
+                <a href="#equations">Decay equations</a>
+                <a href="#model">Model &amp; assumptions</a>
+            </nav>
+        </header>
+
+        <!-- 1. Exponential decay -->
+        <section class="nu-section" id="decay" aria-labelledby="dc-title">
+            <h2 id="dc-title">Half-life: decay atom by atom</h2>
+            <p class="how-to">Each atom decays at random, but the sample as a whole follows N = N₀e<sup>−λt</sup>. Press Play, or set the elapsed time.</p>
+            <div class="nu-grid">
+                <div class="panel nu-controls">
+                    <div class="nu-field">
+                        <label for="dc-iso">Isotope</label>
+                        <select id="dc-iso"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="dc-n0">Atoms in the sample</label>
+                        <select id="dc-n0">
+                            <option value="100">100</option>
+                            <option value="400">400</option>
+                            <option value="2500">2500</option>
+                        </select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="dc-time">Elapsed time</label>
+                        <div class="nu-inline">
+                            <input type="number" id="dc-time" min="0" step="any" inputmode="decimal" value="0">
+                            <span class="nu-unit" id="dc-unit">years</span>
+                        </div>
+                        <input type="range" id="dc-slider" min="0" max="8" step="0.01" value="0" aria-label="Elapsed time in half-lives">
+                        <output id="dc-halves" for="dc-slider" class="nu-out">0 half-lives</output>
+                    </div>
+                    <div class="nu-presets">
+                        <button type="button" class="btn btn-primary" id="dc-play">Play</button>
+                        <button type="button" class="btn btn-quiet" id="dc-step">+1 half-life</button>
+                        <button type="button" class="btn btn-quiet" id="dc-reset">Reset</button>
+                        <button type="button" class="btn btn-quiet" id="dc-reseed">New random sample</button>
+                    </div>
+                    <dl class="nu-facts">
+                        <div class="stat-tile"><dt>Half-life</dt><dd id="dc-thalf">—</dd></div>
+                        <div class="stat-tile"><dt>Atoms left (simulated)</dt><dd id="dc-nsim">—</dd></div>
+                        <div class="stat-tile"><dt>Atoms left (N₀e<sup>−λt</sup>)</dt><dd id="dc-nexp">—</dd></div>
+                        <div class="stat-tile"><dt>Activity A/A₀</dt><dd id="act-ratio">—</dd></div>
+                        <div class="stat-tile"><dt>Decay constant λ</dt><dd id="dc-lambda">—</dd></div>
+                    </dl>
+                </div>
+                <div class="stage nu-stage">
+                    <div class="nu-two">
+                        <canvas id="dc-grid" width="360" height="360"></canvas>
+                        <canvas id="dc-curve" width="520" height="360"></canvas>
+                    </div>
+                    <p class="sr-only" id="dc-grid-summary"></p>
+                    <p class="sr-only" id="dc-curve-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Decay chain -->
+        <section class="nu-section" id="chain" aria-labelledby="ch-title">
+            <h2 id="ch-title">Decay chains and radioactive equilibrium</h2>
+            <p class="how-to">A parent decays into a radioactive daughter. The daughter’s activity grows until it keeps pace with the parent.</p>
+            <div class="nu-grid">
+                <div class="panel nu-controls">
+                    <div class="nu-field">
+                        <label for="ch-preset">Parent → daughter</label>
+                        <select id="ch-preset"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="ch-time">Time</label>
+                        <input type="range" id="ch-time" min="0" max="1" step="0.001" value="0.25">
+                        <output id="ch-time-val" for="ch-time" class="nu-out">—</output>
+                    </div>
+                    <dl class="nu-facts">
+                        <div class="stat-tile"><dt>Regime</dt><dd id="ch-regime">—</dd></div>
+                        <div class="stat-tile"><dt>Daughter / parent activity</dt><dd id="ch-ratio">—</dd></div>
+                        <div class="stat-tile"><dt>Daughter activity peaks at</dt><dd id="ch-tmax">—</dd></div>
+                    </dl>
+                    <p class="nu-note" id="ch-note"></p>
+                </div>
+                <div class="stage nu-stage">
+                    <canvas id="ch-canvas" width="720" height="420"></canvas>
+                    <p class="sr-only" id="ch-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Radiocarbon -->
+        <section class="nu-section" id="dating" aria-labelledby="rc-title">
+            <h2 id="rc-title">Radiocarbon dating</h2>
+            <p class="how-to">Living things keep the same ¹⁴C/¹²C ratio as the air. After death the ¹⁴C decays, so the fraction left gives the age.</p>
+            <div class="nu-grid">
+                <div class="panel nu-controls">
+                    <div class="nu-field">
+                        <label for="rc-percent">¹⁴C remaining (% of a living sample)</label>
+                        <div class="nu-inline">
+                            <input type="number" id="rc-percent" min="0.1" max="100" step="any" inputmode="decimal" value="25">
+                            <span class="nu-unit">%</span>
+                        </div>
+                    </div>
+                    <div class="nu-field">
+                        <label for="rc-activity">or measured activity (counts per minute per gram of carbon)</label>
+                        <div class="nu-inline">
+                            <input type="number" id="rc-activity" min="0.01" max="13.6" step="any" inputmode="decimal" value="3.4">
+                            <span class="nu-unit">of 13.6 when living</span>
+                        </div>
+                    </div>
+                    <dl class="nu-facts">
+                        <div class="stat-tile"><dt>Age</dt><dd id="rc-age">—</dd></div>
+                        <div class="stat-tile"><dt>Half-lives elapsed</dt><dd id="rc-halves">—</dd></div>
+                    </dl>
+                    <p class="nu-note">Useful to about 50 000 years (under 0.3% left). Labs calibrate against tree rings because atmospheric ¹⁴C has varied.</p>
+                </div>
+                <div class="stage nu-stage">
+                    <canvas id="rc-canvas" width="720" height="360"></canvas>
+                    <p class="sr-only" id="rc-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Binding energy -->
+        <section class="nu-section" id="binding" aria-labelledby="be-title">
+            <h2 id="be-title">Binding energy per nucleon</h2>
+            <p class="how-to">The curve is the semi-empirical mass formula for the most stable isobar at each mass number. Fusion climbs the left side; fission climbs the right.</p>
+            <div class="nu-grid">
+                <div class="panel nu-controls">
+                    <div class="nu-field">
+                        <label for="be-element">Element</label>
+                        <select id="be-element"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="be-a">Mass number A</label>
+                        <input type="number" id="be-a" min="1" max="300" step="1" inputmode="numeric" value="56">
+                    </div>
+                    <dl class="nu-facts">
+                        <div class="stat-tile"><dt>SEMF binding energy</dt><dd id="be-b">—</dd></div>
+                        <div class="stat-tile"><dt>SEMF B/A</dt><dd id="be-ba">—</dd></div>
+                        <div class="stat-tile"><dt>Measured B/A</dt><dd id="be-exp">—</dd></div>
+                        <div class="stat-tile"><dt>Peak of the SEMF curve</dt><dd id="be-peak">—</dd></div>
+                    </dl>
+                    <p class="nu-note" id="be-note"></p>
+                </div>
+                <div class="stage nu-stage">
+                    <canvas id="be-canvas" width="720" height="420"></canvas>
+                    <p class="sr-only" id="be-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Equation balancer -->
+        <section class="nu-section" id="equations" aria-labelledby="eq-title">
+            <h2 id="eq-title">Balancing nuclear equations</h2>
+            <p class="how-to">Mass number A (top) and atomic number Z (bottom) must add up to the same totals on both sides.</p>
+            <div class="nu-grid">
+                <div class="panel nu-controls">
+                    <div class="nu-field">
+                        <label for="eq-element">Parent element</label>
+                        <select id="eq-element"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="eq-a">Mass number A</label>
+                        <input type="number" id="eq-a" min="1" max="300" step="1" inputmode="numeric" value="238">
+                    </div>
+                    <fieldset class="nu-modes">
+                        <legend>Decay mode</legend>
+                        <label><input type="radio" name="eq-mode" value="alpha" checked> α</label>
+                        <label><input type="radio" name="eq-mode" value="beta-"> β⁻</label>
+                        <label><input type="radio" name="eq-mode" value="beta+"> β⁺</label>
+                        <label><input type="radio" name="eq-mode" value="gamma"> γ</label>
+                    </fieldset>
+                    <div class="nu-presets" role="group" aria-label="Examples">
+                        <button type="button" class="btn btn-quiet" data-eq="92,238,alpha">U-238 α</button>
+                        <button type="button" class="btn btn-quiet" data-eq="6,14,beta-">C-14 β⁻</button>
+                        <button type="button" class="btn btn-quiet" data-eq="9,18,beta+">F-18 β⁺</button>
+                        <button type="button" class="btn btn-quiet" data-eq="43,99,gamma">Tc-99m γ</button>
+                        <button type="button" class="btn btn-quiet" data-eq="86,222,alpha">Rn-222 α</button>
+                    </div>
+                </div>
+                <div class="stage nu-stage">
+                    <div class="nu-equation" id="eq-out" role="img" aria-label=""></div>
+                    <dl class="nu-facts nu-eq-facts">
+                        <div class="stat-tile"><dt>Daughter</dt><dd id="eq-daughter">—</dd></div>
+                        <div class="stat-tile"><dt>Change</dt><dd id="eq-change">—</dd></div>
+                        <div class="stat-tile"><dt>Check</dt><dd id="eq-check">—</dd></div>
+                    </dl>
+                    <p class="nu-note" id="eq-note" role="status"></p>
+                </div>
+            </div>
+        </section>
+
+        <details class="model-panel" id="model">
+            <summary>Model &amp; assumptions</summary>
+            <p><strong>First-order decay.</strong> <span class="nu-eq">N(t) = N₀ e<sup>−λt</sup>, λ = ln 2 / t<sub>½</sub>, A = λN</span> The simulation gives each atom a random lifetime t = −ln(u)/λ (u uniform on 0–1), so the count left scatters around N₀e<sup>−λt</sup> by about √N.</p>
+            <p><strong>Decay chains (Bateman).</strong> For parent 1 → daughter 2 with no daughter at t = 0 and branching fraction b:
+                <span class="nu-eq">N₂(t) = b N₁(0) λ₁/(λ₂ − λ₁) (e<sup>−λ₁t</sup> − e<sup>−λ₂t</sup>)</span>
+                If λ₁ ≪ λ₂ (secular equilibrium) A₂ → A₁; if λ₁ &lt; λ₂ (transient) A₂/A₁ → bλ₂/(λ₂ − λ₁); if λ₁ &gt; λ₂ there is no equilibrium. The daughter activity peaks at t<sub>max</sub> = ln(λ₂/λ₁)/(λ₂ − λ₁). For ⁹⁹Mo, b = 0.876 of decays feed ⁹⁹ᵐTc.</p>
+            <p><strong>Radiocarbon.</strong> <span class="nu-eq">t = (t<sub>½</sub>/ln 2) ln(N₀/N), t<sub>½</sub>(¹⁴C) = 5730 y</span> A living sample gives about 13.6 disintegrations per minute per gram of carbon (0.226 Bq/g). Ages here are uncalibrated and assume a constant atmospheric ¹⁴C level.</p>
+            <p><strong>Binding energy.</strong> Semi-empirical (Bethe–Weizsäcker) mass formula, in MeV:
+                <span class="nu-eq">B = a<sub>V</sub>A − a<sub>S</sub>A<sup>2/3</sup> − a<sub>C</sub>Z(Z−1)/A<sup>1/3</sup> − a<sub>A</sub>(A−2Z)²/A ± δ</span>
+                with a<sub>V</sub> = 15.8, a<sub>S</sub> = 18.3, a<sub>C</sub> = 0.714, a<sub>A</sub> = 23.2, δ = 12/√A (+ even–even, − odd–odd, 0 odd A). The curve uses, for each A, the Z with the largest B. The formula is poor for very light nuclei (no shell effects), so the measured values (dots; AME2020) are shown alongside. Measured B/A peaks at ⁶²Ni (8.795 MeV) just ahead of ⁵⁸Fe (8.792 MeV) and ⁵⁶Fe (8.790 MeV).</p>
+            <p><strong>Decay equations.</strong> α: (A, Z) → (A − 4, Z − 2) + ⁴₂He. β⁻: (A, Z) → (A, Z + 1) + ⁰₋₁e + ν̄. β⁺: (A, Z) → (A, Z − 1) + ⁰₊₁e + ν. γ: an excited nucleus releases a photon and A and Z are unchanged. The balancer checks the bookkeeping only; it does not say whether a nuclide really decays that way.</p>
+            <p><strong>Worked example.</strong> After one half-life of ¹⁴C (5730 y), A/A₀ = e<sup>−ln 2</sup> = 0.500. A sample with 25% of its ¹⁴C left is two half-lives old: 11 460 years.</p>
+            <p><strong>Sources.</strong> <a href="https://openstax.org/books/chemistry-2e/pages/21-3-radioactive-decay">OpenStax Chemistry 2e, 21.3 Radioactive decay</a>;
+                <a href="https://openstax.org/books/chemistry-2e/pages/21-1-nuclear-structure-and-stability">21.1 Nuclear structure and stability</a>;
+                <a href="https://openstax.org/books/chemistry-2e/pages/21-2-nuclear-equations">21.2 Nuclear equations</a>. Half-lives: NNDC NuDat 3. Binding energies: Atomic Mass Evaluation 2020.</p>
+        </details>
+    </main>
+    <script src="explain.js"></script>
+    <script src="shared.js"></script>
+    <script src="nuclear.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

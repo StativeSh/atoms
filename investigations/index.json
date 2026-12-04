@@ -1,0 +1,18 @@
+{
+  "investigations": [
+    "titration-unknown-acid",
+    "weak-acid-pka-half-equivalence",
+    "nernst-concentration-cell",
+    "ir-functional-group",
+    "limiting-reagent",
+    "rate-law-order",
+    "le-chatelier",
+    "crystal-density",
+    "vsepr-prediction",
+    "sn1-vs-sn2",
+    "periodic-trend"
+  ],
+  "aliases": {
+    "unknown-acid": "titration-unknown-acid"
+  }
+}

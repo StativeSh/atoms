@@ -1,0 +1,334 @@
+{
+  "id": "rate-law-order",
+  "title": "Find the rate law from initial-rate data",
+  "tool": "kinetics",
+  "toolLabel": "Kinetics",
+  "toolPage": null,
+  "summary": "Use the method of initial rates to find the order in each reactant and the rate constant.",
+  "level": "Intermediate",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-5"
+    ],
+    "AP": [
+      "Unit 5"
+    ],
+    "IB": [
+      "R2.2"
+    ],
+    "GCSE": [
+      "Rates of reaction"
+    ]
+  },
+  "intro": "For the reaction A + B → products, three experiments were run at the same temperature.",
+  "params": [
+    {
+      "name": "m",
+      "label": "Order in A",
+      "choices": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "n",
+      "label": "Order in B",
+      "choices": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "a0",
+      "label": "[A]₀ (M)",
+      "min": 0.1,
+      "max": 0.3,
+      "step": 0.05
+    },
+    {
+      "name": "b0",
+      "label": "[B]₀ (M)",
+      "min": 0.1,
+      "max": 0.3,
+      "step": 0.05
+    },
+    {
+      "name": "fB",
+      "label": "B factor",
+      "choices": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "kRaw",
+      "label": "k mantissa",
+      "min": 1.0,
+      "max": 9.0,
+      "step": 0.1
+    },
+    {
+      "name": "k",
+      "label": "k",
+      "expr": "kRaw*10^(-2)"
+    },
+    {
+      "name": "r1",
+      "label": "Rate 1",
+      "expr": "k*a0^m*b0^n"
+    },
+    {
+      "name": "r2",
+      "label": "Rate 2",
+      "expr": "k*(2*a0)^m*b0^n"
+    },
+    {
+      "name": "r3",
+      "label": "Rate 3",
+      "expr": "k*a0^m*(fB*b0)^n"
+    },
+    {
+      "name": "order",
+      "label": "Overall order",
+      "expr": "m+n"
+    },
+    {
+      "name": "kUnit",
+      "label": "Units of k",
+      "expr": "order == 0 ? 'M s⁻¹' : order == 1 ? 's⁻¹' : 'M⁻' + (order-1) + ' s⁻¹'"
+    }
+  ],
+  "constraints": [
+    "m + n > 0"
+  ],
+  "hostValues": {
+    "concentrationA": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Initial [A] for a planned kinetics tool."
+    },
+    "concentrationB": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Initial [B] for a planned kinetics tool."
+    }
+  },
+  "stages": [
+    {
+      "id": "orderA",
+      "title": "Order in A",
+      "prompt": "Compare experiments 1 and 2: [A] doubles while [B] is constant.",
+      "table": {
+        "caption": "Initial-rate data",
+        "columns": [
+          "Experiment",
+          "[A]₀ (M)",
+          "[B]₀ (M)",
+          "Initial rate (M s⁻¹)"
+        ],
+        "rows": [
+          [
+            "1",
+            "{a0|2}",
+            "{b0|2}",
+            "{r1|3s}"
+          ],
+          [
+            "2",
+            "{2*a0|2}",
+            "{b0|2}",
+            "{r2|3s}"
+          ],
+          [
+            "3",
+            "{a0|2}",
+            "{fB*b0|2}",
+            "{r3|3s}"
+          ]
+        ]
+      },
+      "inputs": [
+        {
+          "id": "ordA",
+          "type": "choice",
+          "label": "Order with respect to A",
+          "options": [
+            {
+              "value": 0,
+              "label": "0"
+            },
+            {
+              "value": 1,
+              "label": "1"
+            },
+            {
+              "value": 2,
+              "label": "2"
+            }
+          ],
+          "answerExpr": "m"
+        }
+      ],
+      "hints": [
+        "Rate 2 ÷ rate 1 = {r2/r1|3s}. Solve 2ˣ = that ratio."
+      ],
+      "success": "Order in A = {m}."
+    },
+    {
+      "id": "orderB",
+      "title": "Order in B",
+      "prompt": "Compare experiments 1 and 3: [B] is multiplied by {fB}.",
+      "table": {
+        "columns": [
+          "Experiment",
+          "[A]₀ (M)",
+          "[B]₀ (M)",
+          "Initial rate (M s⁻¹)"
+        ],
+        "rows": [
+          [
+            "1",
+            "{a0|2}",
+            "{b0|2}",
+            "{r1|3s}"
+          ],
+          [
+            "3",
+            "{a0|2}",
+            "{fB*b0|2}",
+            "{r3|3s}"
+          ]
+        ]
+      },
+      "inputs": [
+        {
+          "id": "ordB",
+          "type": "choice",
+          "label": "Order with respect to B",
+          "options": [
+            {
+              "value": 0,
+              "label": "0"
+            },
+            {
+              "value": 1,
+              "label": "1"
+            },
+            {
+              "value": 2,
+              "label": "2"
+            }
+          ],
+          "answerExpr": "n"
+        }
+      ],
+      "hints": [
+        "Rate 3 ÷ rate 1 = {r3/r1|3s}. Solve {fB}ʸ = that ratio."
+      ],
+      "success": "Rate = k[A]^{m}[B]^{n}."
+    },
+    {
+      "id": "constant",
+      "title": "Rate constant",
+      "prompt": "Substitute experiment 1 into rate = k[A]^{m}[B]^{n}.",
+      "inputs": [
+        {
+          "id": "kval",
+          "type": "number",
+          "label": "Rate constant k (units {kUnit})",
+          "answer": "k",
+          "tolerance": {
+            "rel": 0.03
+          }
+        }
+      ],
+      "hints": [
+        "k = rate₁ ÷ ([A]₁^{m} × [B]₁^{n})."
+      ],
+      "success": "k = {k|3s} {kUnit}."
+    },
+    {
+      "id": "predict",
+      "title": "Predict a new rate",
+      "prompt": "Predict the initial rate when [A]₀ = 0.40 M and [B]₀ = 0.050 M.",
+      "inputs": [
+        {
+          "id": "rnew",
+          "type": "number",
+          "label": "Predicted initial rate",
+          "unit": "M s⁻¹",
+          "answer": "k*0.40^m*0.050^n",
+          "tolerance": {
+            "rel": 0.03
+          }
+        }
+      ],
+      "success": "Rate = {k*0.40^m*0.050^n|3s} M s⁻¹."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-overall",
+      "type": "number",
+      "prompt": "What is the overall order of the reaction?",
+      "answer": "m+n",
+      "tolerance": {
+        "abs": 0
+      }
+    },
+    {
+      "id": "q-triple",
+      "type": "number",
+      "prompt": "By what factor does the rate change if [A] is tripled?",
+      "answer": "3^m",
+      "tolerance": {
+        "abs": 0.01
+      }
+    },
+    {
+      "id": "q-units",
+      "type": "choice",
+      "prompt": "Which units does k have for a second-order reaction overall?",
+      "options": [
+        {
+          "value": "m1",
+          "label": "M⁻¹ s⁻¹"
+        },
+        {
+          "value": "s",
+          "label": "s⁻¹"
+        },
+        {
+          "value": "ms",
+          "label": "M s⁻¹"
+        }
+      ],
+      "answer": "m1"
+    },
+    {
+      "id": "q-half",
+      "type": "choice",
+      "prompt": "For a first-order reaction, the half-life…",
+      "options": [
+        {
+          "value": "const",
+          "label": "is independent of the starting concentration"
+        },
+        {
+          "value": "up",
+          "label": "increases as concentration increases"
+        },
+        {
+          "value": "down",
+          "label": "decreases as concentration increases"
+        }
+      ],
+      "answer": "const"
+    }
+  ]
+}
