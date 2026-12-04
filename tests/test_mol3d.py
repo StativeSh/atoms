@@ -119,7 +119,7 @@ class Mol3DTest(ChemTestCase):
         self.page.get_by_role('button', name='Ozone', exact=False).click()
         angle = self.page.locator('.info-item').filter(has_text='Bond Angle').locator('.info-item-value')
         expect(angle).to_have_text('116.8°')
-        self.assertIn('molecule=ozone', self.page.url)
+        self.page.wait_for_url('**molecule=ozone**')
 
     def test_unknown_molecule_and_url_state(self):
         self.open('mol3d.html?molecule=unobtainium')
@@ -179,6 +179,7 @@ class Mol3DTest(ChemTestCase):
         expect(self.page.locator('.ci-mount, [class*="ci-"]').first).to_be_visible(timeout=5000)
         self.page.evaluate('window.ChemVerseHost.set("molecule", "ClF3")')
         expect(self.page.locator('#info-name')).to_have_text('Chlorine Trifluoride')
+        self.page.wait_for_timeout(400)
         self.assertIn('investigation=vsepr-prediction', self.page.url)
 
 

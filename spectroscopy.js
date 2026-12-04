@@ -797,7 +797,7 @@
         ctx.fillStyle = P.muted;
         ctx.font = P.font(11, 500, 'body');
         ctx.textAlign = 'center';
-        ctx.fillText('fingerprint region', (map.x(1500) + map.x(400)) / 2, box.y + box.h - 8);
+        ctx.fillText('fingerprint region', (map.x(1500) + map.x(400)) / 2, box.y + 14);
         ctx.restore();
 
         const peaks = currentPeaks();
@@ -1548,7 +1548,7 @@
                 case 'absorbance': { const c = currentCalibration(); return c ? c.Au : null; }
                 case 'slope': { const c = currentCalibration(); return c ? c.slope : null; }
                 case 'concentration': { const c = currentCalibration(); return c ? c.cCalc : null; }
-                case 'blind': return blind;
+                case 'blind': case 'hideName': return blind;
                 default: return undefined;
             }
         },
@@ -1561,7 +1561,7 @@
             } else if (name === 'peak') {
                 const i = currentPeaks().findIndex(p => p.pos === v);
                 selectPeak(typeof v === 'number' && i < 0 && v < currentPeaks().length ? v : i);
-            } else if (name === 'blind') {
+            } else if (name === 'blind' || name === 'hideName') {
                 blind = !!v;
                 refresh();
             } else if (name === 'pathLength' && [0.1, 0.5, 1, 2, 5].includes(+v)) {
