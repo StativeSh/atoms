@@ -49,6 +49,7 @@
             name: 'Na₂CO₃', type: 'weak-base', pKa: [6.351, 10.329], dH: [9.15, 14.70], cation: 2,
             forms: ['H₂CO₃', 'HCO₃⁻', 'CO₃²⁻'], designer: false,
         },
+        'weak-acid': { name: 'HA', type: 'weak-acid', pKa: [4.74], dH: null, forms: ['HA', 'A⁻'], designer: false },
         'naoh': { name: 'NaOH', type: 'strong-base' },
         'hcl-t': { name: 'HCl', type: 'strong-acid' },
     };
@@ -66,11 +67,11 @@
     const DEFAULTS = { a: 'hcl', t: 'naoh', ca: -1, va: 25, ct: -1, ind: 'phenolphthalein', T: 25, act: false, d: false, v: 0 };
     const params = new URLSearchParams(location.search);
     const investigationId = params.get('investigation');
-    const investigation = investigationId === 'unknown-acid';
-    const unknownConcentration = 0.080;
-    let investigationStage = 0;
+    // Guided investigations run in investigate.js; ?investigation=unknown-acid is an alias.
+    const investigation = Boolean(investigationId) && typeof ChemInvestigate !== 'undefined';
+    let buretteEnabled = true;
     let dataPoints = [], volAdded = 0;
-    let customCa = null, masked = false, showDerivative = false, dropT = 0;
+    let customCa = null, customCt = null, masked = false, showDerivative = false, dropT = 0;
     let lastDetail = null;
 
     // ─── Controls ───
@@ -98,7 +99,7 @@
     function getTitrant() { return SPECIES[tiSel.value]; }
     function getCa() { return customCa ?? Math.pow(10, parseFloat(anConcSlider.value)); }
     function getVa() { return parseFloat(anVolSlider.value); }
-    function getCt() { return Math.pow(10, parseFloat(tiConcSlider.value)); }
+    function getCt() { return customCt ?? Math.pow(10, parseFloat(tiConcSlider.value)); }
     function getTempC() { return parseFloat(tempSlider.value); }
     function conditions() { return { T: getTempC() + 273.15, activity: actToggle.checked }; }
     function phAt(vt) { return calcPH(vt, conditions()); }
@@ -216,7 +217,7 @@
         const n = protons(getAnalyte());
         return Math.max(10, Math.ceil(Math.max(1.5, n + 0.5) * v1 / 5) * 5);
     }
-    function maxVolume() { return investigation ? 35 : plotLimit(); }
+    function maxVolume() { return plotLimit(); }
 
     function indicatorFraction(ph, ind) {
         const info = INDICATORS[ind || indSel.value];
@@ -287,7 +288,7 @@
     }
 
     function addTitrant(vol) {
-        if (investigation && investigationStage !== 1) return;
+        if (!buretteEnabled) return;
         const maxVol = maxVolume();
         const steps = Math.round(vol / STEP);
         const before = volAdded;
@@ -302,14 +303,14 @@
     function titrateTo(v) {
         const target = Math.max(0, Math.min(maxVolume(), Math.round(v / STEP) * STEP));
         if (target + 1e-9 < volAdded) reset();
-        const stage = investigationStage;
-        investigationStage = 1;
+        const was = buretteEnabled;
+        buretteEnabled = true;
         addTitrant(Math.round((target - volAdded) * 100) / 100);
-        investigationStage = stage;
+        buretteEnabled = was;
     }
 
     function saveState() {
-        if (investigation || investigationId) return;
+        if (investigationId) return;
         CV.state.write({
             a: anSel.value, t: tiSel.value, ca: parseFloat(anConcSlider.value), va: getVa(),
             ct: parseFloat(tiConcSlider.value), ind: indSel.value, T: getTempC(), act: actToggle.checked,
@@ -501,7 +502,7 @@
             ctx.restore();
         }
 
-        if (!investigation && !masked) {
+        if (!masked) {
             ctx.save();
             ctx.strokeStyle = CV.palette.alpha(P.dataAmber, 0.6); ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
             ctx.fillStyle = P.textAmber; ctx.font = CV.palette.font(11, 600); ctx.textAlign = 'center';
@@ -537,7 +538,7 @@
             ' mL; current pH ' + f2(currentPH()) + '.';
         const peaks = derivativePeaks();
         if (peaks.length) text += ' Steepest rise at ' + peaks.map(p => p.v.toFixed(2) + ' mL').join(', ') + '.';
-        if (!investigation && !masked) text += ' Equivalence at ' + eqVolumes().map(v => v.toFixed(1)).join(', ') + ' mL.';
+        if (!masked) text += ' Equivalence at ' + eqVolumes().map(v => v.toFixed(1)).join(', ') + ' mL.';
         return text;
     }
 
@@ -631,7 +632,7 @@
 
     function setMasked(on) {
         masked = !!on;
-        for (const id of ['eq-point', 'half-eq', 'eq-ph']) {
+        for (const id of ['eq-point', 'half-eq', 'eq-ph', 'pka-val', 'buffer-region']) {
             $(id).closest('.readout, .info-card').hidden = masked;
         }
         anConcSlider.hidden = masked;
@@ -645,68 +646,21 @@
         }
     }
 
-    function setupInvestigation() {
-        $('unknown-acid').hidden = false;
-        $('open-investigation').hidden = true;
-        customCa = unknownConcentration;
-        lockSetup(true);
-        setMasked(true);
+    function setBurette(on) {
+        buretteEnabled = !!on;
+        for (const button of document.querySelectorAll('.flask-controls button')) button.disabled = !buretteEnabled;
+        $('btn-reset').disabled = !buretteEnabled;
+    }
 
-        const predictionForm = $('prediction-form');
-        const measurementForm = $('measurement-form');
-        const calculationForm = $('calculation-form');
-        const feedback = $('investigation-feedback');
-        const additions = document.querySelectorAll('.flask-controls button');
-        const resetButton = $('btn-reset');
-        const prediction = $('predicted-volume');
-        const measurement = $('measured-volume');
-        const result = $('calculated-concentration');
-        const relationship = $('mole-relationship');
-        const setEnabled = (form, enabled) => {
-            for (const control of form.elements) control.disabled = !enabled;
-        };
-        for (const button of additions) button.disabled = true;
-        resetButton.disabled = true;
-        predictionForm.addEventListener('submit', event => {
-            event.preventDefault();
-            investigationStage = 1;
-            setEnabled(predictionForm, false);
-            setEnabled(measurementForm, true);
-            for (const button of additions) button.disabled = false;
-            resetButton.disabled = false;
-            feedback.textContent = `Prediction recorded at ${prediction.value} mL. Add NaOH below and record your equivalence volume.`;
-            additions[0].focus();
-        });
-        measurementForm.addEventListener('submit', event => {
-            event.preventDefault();
-            const equivalence = getCa() * getVa() / getCt();
-            if (volAdded + 1e-8 < equivalence) {
-                feedback.textContent = 'Continue the titration. You have yet to reach the steep jump near pH 7.';
-                return;
-            }
-            if (Math.abs(measurement.valueAsNumber - equivalence) > 0.051) {
-                feedback.textContent = 'Check the volume at pH 7.00. If you passed it, reset and use smaller additions near the jump.';
-                return;
-            }
-            investigationStage = 2;
-            setEnabled(measurementForm, false);
-            setEnabled(calculationForm, true);
-            for (const button of additions) button.disabled = true;
-            resetButton.disabled = true;
-            feedback.textContent = `You measured ${measurement.value} mL. Use that volume to calculate the moles of NaOH delivered.`;
-            relationship.focus();
-        });
-        calculationForm.addEventListener('submit', event => {
-            event.preventDefault();
-            if (relationship.value !== 'equal') {
-                feedback.textContent = 'Check the balanced equation. One mole of HCl reacts with one mole of NaOH.';
-            } else if (Math.abs(result.valueAsNumber - getCa()) > 0.0011) {
-                feedback.textContent = 'Multiply 0.100 M by the measured NaOH volume in litres for moles. Divide those moles by 0.02500 L.';
-            } else {
-                feedback.textContent = `Correct. The acid is ${getCa().toFixed(3)} M. The NaOH delivered ${(getCa() * getVa() / 1000).toFixed(5)} mol, equal to the HCl in 25.00 mL.`;
-                CV.progress.record('titration/unknown-acid', 1);
-            }
-        });
+    /** Generic weak acid HA whose Ka an investigation sets (its pKa stays hidden). */
+    function useUnknownAcid(Ka) {
+        SPECIES['weak-acid'].pKa = [-Math.log10(Ka)];
+        if (!Array.from(anSel.options).some(o => o.value === 'weak-acid')) {
+            const opt = document.createElement('option');
+            opt.value = 'weak-acid';
+            opt.textContent = 'HA (unknown weak acid)';
+            anSel.append(opt);
+        }
     }
 
     // ═══════════════════════════════
@@ -728,11 +682,13 @@
     const HOST_GET = {
         pH: () => currentPH(),
         volume: () => volAdded,
+        volumeAdded: () => volAdded,
         analyte: () => anSel.value,
         titrant: () => tiSel.value,
         analyteConc: () => getCa(),
         analyteVolume: () => getVa(),
         titrantConc: () => getCt(),
+        titrantConcentration: () => getCt(),
         temperature: () => getTempC(),
         activity: () => actToggle.checked,
         indicator: () => indSel.value,
@@ -752,17 +708,25 @@
     };
 
     const HOST_SET = {
-        analyte: v => { if (SPECIES[v] && Array.from(anSel.options).some(o => o.value === v)) { anSel.value = v; updateTitrants(); } },
+        analyte: v => {
+            if (v === 'weak-acid') useUnknownAcid(10 ** -SPECIES['weak-acid'].pKa[0]);
+            if (SPECIES[v] && Array.from(anSel.options).some(o => o.value === v)) { anSel.value = v; updateTitrants(); }
+        },
         titrant: v => { if (Array.from(tiSel.options).some(o => o.value === v)) { tiSel.value = v; reset(); } },
         analyteConc: v => { customCa = v === null ? null : +v; reset(); },
         analyteVolume: v => { anVolSlider.value = v; reset(); },
-        titrantConc: v => { tiConcSlider.value = Math.log10(+v); reset(); },
+        titrantConc: v => { customCt = v === null ? null : +v; reset(); },
+        titrantConcentration: v => HOST_SET.titrantConc(v),
+        unknownConcentration: v => { customCa = +v; lockSetup(true); setMasked(true); reset(); },
+        unknownKa: v => { useUnknownAcid(+v); anSel.value = 'weak-acid'; syncTitrants(); lockSetup(true); setMasked(true); reset(); },
+        burette: v => setBurette(v),
+        $stage: () => {},
         temperature: v => { tempSlider.value = v; updateAnalysis(); reset(); },
         activity: v => { actToggle.checked = !!v; reset(); },
         indicator: v => { indSel.value = v; updateReadouts(); render(); saveState(); emit('change'); },
         derivative: v => setDerivative(v),
         volume: v => titrateTo(+v),
-        add: v => { const s = investigationStage; investigationStage = 1; addTitrant(+v); investigationStage = s; },
+        add: v => { const was = buretteEnabled; buretteEnabled = true; addTitrant(+v); buretteEnabled = was; },
         reset: () => reset(),
         mask: v => setMasked(v),
         lock: v => lockSetup(v),
@@ -811,8 +775,7 @@
 
     // ─── Init ───
     let restoreVolume = 0;
-    if (investigation) setupInvestigation();
-    else restoreVolume = restoreState();
+    if (!investigationId) restoreVolume = restoreState();
     syncTitrants();
     reset();
     if (restoreVolume > 0) titrateTo(restoreVolume);
