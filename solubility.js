@@ -487,7 +487,7 @@
         slider.max = Vmax;
         S.v = Math.min(Vmax, Math.max(0, S.v));
         slider.value = S.v;
-        $('sel-v-val').textContent = num(S.v, 3, { trim: true }) + ' mL';
+        $('sel-v-val').textContent = S.v.toFixed(1) + ' mL';
         slider.setAttribute('aria-valuetext', S.v.toFixed(1) + ' millilitres');
         $('sel-c').labels[0].textContent = 'Each halide (mol/L), ' + V0.toFixed(1) + ' mL';
         computeSelCurve();

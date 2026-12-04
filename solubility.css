@@ -241,3 +241,9 @@
         display: none;
     }
 }
+
+.sol-stage canvas {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+}

@@ -216,9 +216,11 @@
     }
 
     // ── Canvases ──
-    const box = CV.canvas.setup('#box-canvas', { onResize: () => loop.invalidate() });
-    const mb = CV.canvas.setup('#mb-canvas', { onResize: () => loop.invalidate() });
-    const law = CV.canvas.setup('#law-canvas', { onResize: () => loop.invalidate() });
+    let loop = null;
+    const redraw = () => { if (loop) loop.invalidate(); };
+    const box = CV.canvas.setup('#box-canvas', { onResize: redraw });
+    const mb = CV.canvas.setup('#mb-canvas', { onResize: redraw });
+    const law = CV.canvas.setup('#law-canvas', { onResize: redraw });
     const boxA11y = CV.canvas.a11y(box.canvas, { label: 'Particle box: gas molecules colliding inside a cylinder with a movable piston on the right', summaryEl: '#box-summary' });
     const mbA11y = CV.canvas.a11y(mb.canvas, { label: 'Maxwell–Boltzmann speed distribution chart', summaryEl: '#mb-summary' });
     const lawA11y = CV.canvas.a11y(law.canvas, { label: 'Gas law plot', summaryEl: '#law-summary' });
@@ -416,7 +418,7 @@
     }
 
     let lastReadout = 0;
-    const loop = CV.canvas.loop((dt, now) => {
+    loop = CV.canvas.loop((dt, now) => {
         if (running && dt > 0) step(dt);
         drawBox();
         drawMB();
