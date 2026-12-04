@@ -18,6 +18,9 @@ const chemverseGlobals = {
     ChemExport: 'readonly',         // export.js
     MOLECULE_RECORDS: 'readonly',   // molecule-records.js
     ChemVerse: 'readonly',          // chemverse.js
+    ChemInvestigate: 'readonly',    // investigate.js
+    ChemGlossary: 'readonly',       // glossary-lookup.js
+    ChemElementProps: 'readonly',   // element-properties.js
     html2canvas: 'readonly',        // vendor/html2canvas (loaded on demand)
 };
 
@@ -42,6 +45,19 @@ export default [
     {
         files: ['main.js', 'mol3d.js', 'orbitals/*.js'],
         languageOptions: { sourceType: 'module' },
+    },
+    {
+        // Files that define these globals must not also see them as readonly.
+        files: ['investigate.js'],
+        languageOptions: { globals: { ChemInvestigate: 'off' } },
+    },
+    {
+        files: ['glossary-lookup.js'],
+        languageOptions: { globals: { ChemGlossary: 'off' } },
+    },
+    {
+        files: ['tests/fixtures/**/*.js'],
+        languageOptions: { sourceType: 'script', globals: { ...globals.browser, ...chemverseGlobals } },
     },
     {
         files: ['sw.js'],

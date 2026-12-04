@@ -38,7 +38,7 @@ export function siteFiles() {
         if (!statSync(path.join(ROOT, name)).isFile()) return false;
         return ROOT_EXT.has(path.extname(name));
     }).sort();
-    const dirs = SITE_DIRS.flatMap(d => { try { return walk(d); } catch (_) { return []; } });
+    const dirs = SITE_DIRS.flatMap(d => { try { return walk(d); } catch { return []; } });
     return [...root, ...dirs];
 }
 
