@@ -932,3 +932,9 @@ html[data-reduced-motion="true"] *::after {
         font-size: 13px;
     }
 }
+
+/* Skip-link targets get tabindex=-1; no focus ring on the whole region */
+main[tabindex="-1"]:focus,
+#main-content[tabindex="-1"]:focus {
+    outline: none;
+}
