@@ -582,8 +582,9 @@
 
     // ─────────────────────────── links ───────────────────────────
 
-    const TOOLS = ['index', 'periodic-table', 'viewer', 'spectroscopy', 'organic', 'mol3d', 'reaction-lab',
-        'titration', 'electrochem', 'mechanisms', 'crystal'];
+    const TOOLS = ['index', 'periodic-table', 'viewer', 'mo-diagram', 'spectroscopy', 'nuclear', 'organic', 'mol3d',
+        'reaction-lab', 'stoichiometry', 'mechanisms', 'titration', 'electrochem', 'crystal', 'gas-laws', 'equilibrium',
+        'kinetics', 'calorimetry', 'solubility', 'phases', 'learn', 'glossary', 'notebook'];
 
     const links = {
         /** Known tool page ids (file names without .html). */

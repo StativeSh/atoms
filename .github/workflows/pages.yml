@@ -87,7 +87,9 @@ jobs:
             if revision=$(curl -fsS --max-time 12 "$site/version.json?revision=$GITHUB_SHA") &&
                jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' <<< "$revision" >/dev/null &&
                curl -fsS --max-time 12 "$site/titration.html?revision=$GITHUB_SHA" -o "$RUNNER_TEMP/titration.html" &&
-               grep -q 'id="unknown-acid"' "$RUNNER_TEMP/titration.html"; then
+               grep -q 'investigation=unknown-acid' "$RUNNER_TEMP/titration.html" &&
+               curl -fsS --max-time 12 "$site/investigations/index.json?revision=$GITHUB_SHA" -o /dev/null &&
+               curl -fsS --max-time 12 "$site/sw.js?revision=$GITHUB_SHA" -o /dev/null; then
               printf 'Live commit: %s\nSite: %s\n' "$GITHUB_SHA" "$PAGE_URL" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi

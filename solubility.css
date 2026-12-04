@@ -198,7 +198,7 @@
 }
 
 .ksp-table button[aria-pressed="true"] {
-    background: var(--accent-soft);
+    background: #fff;
     border-color: rgba(47, 91, 234, 0.35);
     color: var(--accent);
 }

@@ -89,12 +89,14 @@ ChemInvestigate.list()              // → Promise<definition[]>
 ChemInvestigate.validate(def)       // → string[] of schema errors
 ChemInvestigate.rollParams(def, seed)
 ChemInvestigate.expr.evaluate(src, scope, host)
-ChemInvestigate.progress.get(id)    // { completed, score (0–1), attempts, ts } | null
+ChemInvestigate.progress.get(id)    // { id, completed, score (0–1), attempts, ts } | null
 ```
 
-**Progress** is stored in `localStorage['chemverse.progress']` as `{ [id]: { completed, score, attempts, ts } }`.
+**Shortcut for tool pages:** `ChemVerse.investigate({ exitHref: 'kinetics.html' })` (in `chemverse.js`) does nothing without `?investigation=`; otherwise it lazy-loads `investigate.css`/`investigate.js`, uses `window.ChemVerseHost` as the host and calls `fromURL`. Crystal, stoichiometry, kinetics and equilibrium use it.
+
+**Progress** has one store for the whole site: `localStorage['chemverse.progress']` = `{ [id]: { id, completed, score, attempts, ts } }`.
+`ChemVerse.progress` (chemverse.js) owns it (`update`, `record`, `get`, `all`, `map`, `clear`); `ChemInvestigate.progress` delegates to it when the page loads chemverse.js and falls back to the same key and shape otherwise. Tool challenges record there too (e.g. `kinetics/mystery-order`). Old `chemverse:progress` records are migrated on first read.
 `score` is the best score as a fraction (0 to 1). `attempts` counts runs where the student submitted at least one answer.
-When `window.ChemVerse.progress.record` exists, completion is also reported there.
 
 **Score** is the stages answered right first time plus quiz items right, divided by the graded stages plus quiz items. Skipped stages are left out.
 
@@ -197,10 +199,10 @@ Remember to add new files to `investigations/index.json`.
 | weak-acid-pka-half-equivalence | titration | volumeAdded, pH | analyte (`'weak-acid'`), titrant, analyteVolume, titrantConcentration, unknownConcentration, unknownKa |
 | nernst-concentration-cell | electrochem | ecell | anodeMetal, cathodeMetal, anodeConcentration, cathodeConcentration |
 | ir-functional-group | spectroscopy | — | molecule, hideName |
-| limiting-reagent | stoichiometry | — | reaction, massA, massB |
-| rate-law-order | kinetics (planned) | — | concentrationA, concentrationB |
-| le-chatelier | equilibrium (planned) | — | reaction |
-| crystal-density | crystal | — | lattice (`sc`/`bcc`/`fcc`) |
+| limiting-reagent | stoichiometry | — | reaction (`water` etc. map to the tool's presets), massA, massB |
+| rate-law-order | kinetics | — | concentrationA (sets [A]₀), concentrationB (ignored: one-reactant model) |
+| le-chatelier | equilibrium | — | reaction (`haber`/`n2o4`/`hi`; `contact` has no preset) |
+| crystal-density | crystal | — | lattice (`sc`/`bcc`/`fcc`/`hcp`/`diamond`) |
 | vsepr-prediction | mol3d | — | molecule (e.g. `H2O`) |
 | sn1-vs-sn2 | mechanisms | — | mechanism (`sn1`/`sn2`) |
 | periodic-trend | periodic-table | selected, selectedValue | property (`electronegativity`/`ionizationEnergy`/`covalentRadius`) |

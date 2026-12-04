@@ -285,7 +285,7 @@
         name.textContent = el.name;
         const val = document.createElement('span');
         val.className = 'tile-mass';
-        tile.append(zEl, sym, name, val);
+        tile.append(zEl, ' ', sym, ' ', name, ' ', val);   // spaces: visible text reads "1 H Hydrogen 1.01"
 
         tile.addEventListener('mouseenter', () => showHoverCard(el, tile));
         tile.addEventListener('mouseleave', () => { if (document.activeElement !== tile) hideHoverCard(); });
@@ -307,7 +307,8 @@
     }
 
     function tileLabel(el) {
-        let s = el.name + ', ' + el.symbol + ', atomic number ' + el.z + ', ' + catOf(el).label;
+        // Starts with the tile's visible text in reading order (WCAG 2.5.3 label in name).
+        let s = el.z + ' ' + el.symbol + ' ' + el.name + ' ' + tileValueText(el) + ', ' + catOf(el).label;
         if (st.color !== 'category') {
             const v = EP.get(el.z, st.color);
             s += ', ' + EP.props[st.color].label.toLowerCase() + ' ' + (v === null ? missingText(el.z, st.color) : fmtVal(st.color, v));

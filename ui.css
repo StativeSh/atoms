@@ -128,6 +128,15 @@ a:hover {
     text-decoration: underline;
 }
 
+/* Links inside running text must not rely on colour alone (WCAG 1.4.1). */
+p a:not(.btn):not([class*="nav"]),
+dd a:not(.btn),
+li > p a:not(.btn) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+}
+
 img,
 canvas,
 svg {

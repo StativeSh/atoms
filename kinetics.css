@@ -63,7 +63,7 @@
     gap: 6px;
     flex: none;
     font: 500 13px var(--font-mono);
-    color: var(--muted);
+    color: var(--muted-strong);
 }
 
 .kn-num input {
@@ -106,7 +106,7 @@
     gap: 16px;
 }
 
-.kn-arr.is-off { opacity: 0.6; }
+.kn-arr.is-off { color: var(--muted-strong); }
 
 .kn-hint {
     margin: 0;

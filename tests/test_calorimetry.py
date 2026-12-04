@@ -72,8 +72,8 @@ class CalorimetryTest(ChemTestCase):
 
     def test_hess_builder_with_keyboard_buttons(self):
         page = self.page
-        page.get_by_role('button', name='Add equation A to the sum').click()
-        page.get_by_role('button', name='Add equation B to the sum').click()
+        page.get_by_role('button', name='Add to sum: equation A').click()
+        page.get_by_role('button', name='Add to sum: equation B').click()
         self.assertIn('Not yet', page.locator('#hess-status').inner_text())
         rev = page.get_by_role('button', name='Reverse equation B')
         rev.focus()

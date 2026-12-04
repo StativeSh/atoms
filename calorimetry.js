@@ -548,7 +548,7 @@
             line.append(tag, txt, dh);
             const acts = document.createElement('div'); acts.className = 'card-actions';
             const L = letter(i);
-            if (!f) acts.append(button('Add to sum', 'add', 'Add equation ' + L + ' to the sum', false, () => setFactor(i, 1)));
+            if (!f) acts.append(button('Add to sum', 'add', 'Add to sum: equation ' + L, false, () => setFactor(i, 1)));
             else acts.append(button('Remove', 'remove', 'Remove equation ' + L + ' from the sum', false, () => setFactor(i, 0)));
             acts.append(
                 button('Reverse', 'rev', 'Reverse equation ' + L, !f, () => setFactor(i, -f)),
