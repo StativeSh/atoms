@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" font-family="Inter, Arial, sans-serif">
+  <rect width="960" height="300" fill="#FFFFFF"/>
+  <text x="24" y="34" font-size="18" font-weight="700" fill="#1D1D1F">ChemVerse upgrade roadmap</text>
+  <line x1="24" y1="70" x2="936" y2="70" stroke="#D2D2D7" stroke-width="2"/>
+  <g font-size="12" fill="#6E6E73">
+    <text x="24" y="62">Phase 0 · wk 1–2</text><text x="200" y="62">Phase 1 · wk 3–6</text>
+    <text x="400" y="62">Phase 2 · wk 7–12</text><text x="610" y="62">Phase 3 · wk 13–18</text><text x="800" y="62">Phase 4 · wk 19+</text>
+  </g>
+  <g font-size="12" fill="#FFFFFF" font-weight="600">
+    <rect x="24" y="86" width="166" height="40" rx="8" fill="#6E6E73"/><text x="36" y="111">Foundations &amp; tests</text>
+    <rect x="200" y="86" width="190" height="40" rx="8" fill="#2F5BEA"/><text x="212" y="111">Platform: state, PWA, a11y</text>
+    <rect x="400" y="86" width="200" height="40" rx="8" fill="#2F7DD6"/><text x="412" y="111">Chemistry depth per tool</text>
+    <rect x="610" y="86" width="180" height="40" rx="8" fill="#2E9D57"/><text x="622" y="111">Learning layer</text>
+    <rect x="800" y="86" width="136" height="40" rx="8" fill="#7A4FD6"/><text x="812" y="111">New tools</text>
+  </g>
+  <g font-size="11.5" fill="#1D1D1F">
+    <text x="24" y="150">CI on every PR</text><text x="24" y="168">Unit tests for chem math</text><text x="24" y="186">ES modules, lint</text><text x="24" y="204">Perf budget</text>
+    <text x="200" y="150">URL state + localStorage</text><text x="200" y="168">Offline PWA</text><text x="200" y="186">WCAG 2.2 AA, keyboard</text><text x="200" y="204">Unified molecule store</text>
+    <text x="400" y="150">Equilibrium, kinetics</text><text x="400" y="168">Real spectra + NMR</text><text x="400" y="186">SMILES in/out, 3D sync</text><text x="400" y="204">Buffers, polyprotic acids</text>
+    <text x="610" y="150">Guided labs v2</text><text x="610" y="168">Quizzes, spaced review</text><text x="610" y="186">Teacher mode / share</text><text x="610" y="204">Glossary + explain v2</text>
+    <text x="800" y="150">Gas laws</text><text x="800" y="168">Stoichiometry</text><text x="800" y="186">Thermochem / MO</text><text x="800" y="204">Lab notebook</text>
+  </g>
+  <path d="M190 106 h10 M390 106 h10 M600 106 h10 M790 106 h10" stroke="#1D1D1F" stroke-width="2"/>
+  <text x="24" y="270" font-size="12" fill="#6E6E73">Each phase ends with a release gate: smoke + unit tests green, Lighthouse ≥ 90, no a11y regressions, chemistry reviewed against cited sources.</text>
+</svg>
