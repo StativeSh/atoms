@@ -5,6 +5,7 @@
 // and optional Davies activity coefficients. Everything else (curve,
 // derivative, indicator colour, buffer designer, investigation host) reads
 // from it.
+/* global ChemInvestigate */
 (function () {
     'use strict';
 
@@ -779,6 +780,11 @@
     syncTitrants();
     reset();
     if (restoreVolume > 0) titrateTo(restoreVolume);
+    if (investigation) {
+        $('open-investigation').hidden = true;
+        ChemInvestigate.fromURL({ host: window.ChemVerseHost, exitHref: 'titration.html', exitLabel: 'Free exploration' })
+            .catch(err => console.warn('[titration] investigation', err));
+    }
 
     // ─── Explain Mode Hooks ───
     if (typeof ChemExplain !== 'undefined') {

@@ -8,7 +8,7 @@
 //  the builder; ΔG°(T) = ΔH° − TΔS° (ΔCp = 0), K = e^(−ΔG°/RT); Arrhenius
 //  kinetics with integrated 0th/1st/2nd-order rate laws; ICE in pressures.
 // ============================================
-/* global ReactionThermo, ReactionEnergy */
+/* global ReactionThermo, ReactionEnergy, ChemInvestigate */
 
 (function () {
     'use strict';
@@ -1398,8 +1398,14 @@
                 case 'react': react(); break;
             }
         },
-        on(evt, cb) { (listeners[evt] = listeners[evt] || []).push(cb); },
+        on(evt, cb) {
+            (listeners[evt] = listeners[evt] || []).push(cb);
+            return () => { listeners[evt] = listeners[evt].filter(f => f !== cb); };
+        },
     };
+    if (typeof ChemInvestigate !== 'undefined' && new URLSearchParams(location.search).has('investigation')) {
+        ChemInvestigate.fromURL({ host: window.ChemVerseHost }).catch(err => console.warn('[reaction-lab] investigation', err));
+    }
 
     // ─── Init ───
     buildPresets();
