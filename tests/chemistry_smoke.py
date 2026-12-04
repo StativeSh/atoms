@@ -50,7 +50,7 @@ class ChemistrySmoke(ChemTestCase):
         self.open('reaction-lab.html')
         self.page.get_by_role('button', name='Water Formation', exact=False).click()
         expect(self.page.locator('#eq-text')).to_contain_text('2H₂O(g)')
-        expect(self.page.locator('#thermo-dg .thermo-value')).to_have_text('-109.3')
+        expect(self.page.locator('#thermo-dg .thermo-value')).to_have_text('-457.2')  # kJ/mol (default unit)
         expect(self.page.locator('#thermo-spont .thermo-value')).to_have_text('Products favored')
 
     def test_organic_presets(self):

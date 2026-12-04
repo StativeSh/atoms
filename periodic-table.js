@@ -649,7 +649,7 @@
 
     const trendCanvas = document.getElementById('trend-canvas');
     const loop = CV.canvas.loop(() => { draw(); });
-    const handle = CV.canvas.setup(trendCanvas, { aspect: 2, onResize: () => loop.invalidate() });
+    const handle = CV.canvas.setup(trendCanvas, { aspect: 1.8, onResize: () => loop.invalidate() });
     const access = CV.canvas.a11y(trendCanvas, {
         role: 'application',
         label: 'Trend plot of the chosen property against atomic number. Left and right arrows step through elements.',
@@ -710,9 +710,9 @@
             if (hl.length <= 32) {
                 ctx.font = CV.palette.font(11, 600, 'body');
                 ctx.fillStyle = CV.palette.textBlue;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                hl.forEach(q => ctx.fillText(q.el.symbol, q.x, q.y - 6));
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                hl.forEach(q => ctx.fillText(q.el.symbol, q.x - 7, q.y - 7));
             }
         }
 
