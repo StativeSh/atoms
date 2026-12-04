@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Learn</title>
+    <meta name="description" content="Guided chemistry investigations with randomised unknowns, hints and quizzes, tagged to NGSS, AP Chemistry, IB and GCSE.">
+    <meta name="theme-color" content="#2F5BEA">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="investigate.css">
+    <link rel="stylesheet" href="learn.css">
+    <script src="chemverse.js"></script>
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main ln-main" id="main">
+        <section id="ln-hub" aria-labelledby="ln-title">
+            <header class="ln-header">
+                <h1 id="ln-title">Learn</h1>
+                <p class="ln-lede">Guided investigations with a fresh unknown every time. Each one runs inside its simulator, and works here on its own too. Teachers: add <code>?teacher=1</code> to see answers and build a class link. Look up any term in the <a href="glossary.html">glossary</a>.</p>
+            </header>
+            <form class="panel ln-filters" id="ln-filters" role="search" aria-label="Filter investigations">
+                <div class="ln-field ln-grow">
+                    <label for="ln-search">Search</label>
+                    <input type="search" id="ln-search" autocomplete="off" placeholder="e.g. pKa, density">
+                </div>
+                <div class="ln-field">
+                    <label for="ln-curriculum">Curriculum</label>
+                    <select id="ln-curriculum">
+                        <option value="">All standards</option>
+                    </select>
+                </div>
+                <div class="ln-field">
+                    <label for="ln-tool">Tool</label>
+                    <select id="ln-tool">
+                        <option value="">All tools</option>
+                    </select>
+                </div>
+                <div class="ln-field">
+                    <label for="ln-status">Progress</label>
+                    <select id="ln-status">
+                        <option value="">Any</option>
+                        <option value="todo">Not started</option>
+                        <option value="started">Started</option>
+                        <option value="done">Completed</option>
+                    </select>
+                </div>
+                <p class="ln-count" id="ln-count" role="status" aria-live="polite"></p>
+            </form>
+            <ul class="ln-grid" id="ln-grid" aria-busy="true"></ul>
+        </section>
+        <section id="ln-runner" hidden aria-label="Investigation">
+            <p class="ln-back"><a href="learn.html">← All investigations</a></p>
+            <div id="ln-mount"></div>
+        </section>
+    </main>
+    <script src="shared.js"></script>
+    <script src="investigate.js"></script>
+    <script src="learn.js"></script>
+    <script src="nav.js"></script>
+</body>
+
+</html>

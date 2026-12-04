@@ -40,10 +40,10 @@
             'NIST Chemistry WebBook · Acetone', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&Mask=80#IR-Spec'
         ],
         viewer: [
-            'Hydrogen-like orbital points are sampled using r²|R(r)|² in radius and |Y(θ,φ)|² in angle.',
-            'Multi-electron atoms reuse hydrogen-like shapes without shielding. Enhanced contrast changes the angular sampling. The nucleus is drawn at an illustrative scale.',
-            'A 2s orbital has n − l − 1 = 1 radial node and no angular node.',
-            'OpenStax · Development of quantum theory', openStax + '6-3-development-of-quantum-theory'
+            'Points are sampled from r²R_nl(r)² (hydrogen-like, Laguerre polynomials) and |Y(θ,φ)|², real or complex. Each subshell uses Slater\'s-rules Z_eff = Z − S (Slater, Phys. Rev. 36, 57, 1930), so ⟨r⟩ = a₀[3n² − l(l+1)]/(2Z_eff). Orbital energy ε = −13.606 eV (Z_eff/n*)². IE₁(Slater) = E(X⁺) − E(X) from the summed ε. Constants: CODATA 2018.',
+            'Each electron moves in a screened Coulomb field. The shapes are hydrogen-like, with no electron correlation or relativity. ⟨r⟩ uses the true n, so n ≥ 4 orbitals come out larger than Slater\'s n* would make them. Slater energies only estimate ionisation energies, and the estimate is poor for d-block atoms (Cu gives 13.6 eV; the measured value is 7.73 eV). Enhanced contrast changes the angular sampling. The nucleus is drawn at an illustrative scale.',
+            'Carbon 2p: S = 3 × 0.35 + 2 × 0.85 = 2.75, so Z_eff = 3.25 and ⟨r⟩ = 10/6.5 a₀ = 81 pm. Zn: Z_eff(4s) = 4.35 and Z_eff(3d) = 8.85. Na 3s (Z_eff = 2.20) has n − l − 1 = 2 radial nodes, at 0.86 a₀ and 3.23 a₀. He: IE₁ ≈ 24.2 eV (measured 24.59 eV).',
+            'OpenStax · Electronic structure of atoms (shielding and Z_eff)', openStax + '6-4-electronic-structure-of-atoms-electron-configurations'
         ],
         crystal: [
             'Sites in the conventional cell are generated from the lattice and basis. Z adds each site\'s share of the cell (corner ⅛, edge ¼, face ½). The coordination number counts neighbours at the nearest-neighbour distance. Spheres touch at that distance, which fixes a(r) and APF = Z·(4/3)πr³/V. Density is ρ = ZM/(N_A·V) from the measured lattice constant. XRD uses d = a/√(h²+k²+l²) (hexagonal: 1/d² = 4(h²+hk+k²)/3a² + l²/c²) and nλ = 2d sin θ with Cu Kα1 λ = 154.06 pm. A peak appears when the structure factor F(hkl) ≠ 0.',
