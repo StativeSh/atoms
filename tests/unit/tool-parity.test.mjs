@@ -36,8 +36,8 @@ test('titration.js calcPH agrees with ChemCore.titrationPH', () => {
     assert.throws(() => calcPH(0), /acid and a base/);
 });
 
-test('main.js laguerreL agrees with ChemCore.laguerre', () => {
-    const { laguerreL } = compileFunctions([extractFunction('main.js', 'laguerreL')], ['laguerreL']);
+test('orbitals/sampling.js laguerreL agrees with ChemCore.laguerre', () => {
+    const { laguerreL } = compileFunctions([extractFunction('orbitals/sampling.js', 'laguerreL')], ['laguerreL']);
     for (let p = 0; p <= 6; p++) {
         for (let k = 1; k <= 11; k += 2) {
             for (const x of [0, 0.3, 1, 2.5, 7, 20]) {

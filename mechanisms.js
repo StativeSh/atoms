@@ -447,16 +447,16 @@
     const $ = id => document.getElementById(id);
 
     // ─── Canvases ───
-    const mechCv = CV.canvas.setup('#mech-canvas', { aspect: 900 / 450, onResize: () => loop.invalidate() });
-    const profCv = CV.canvas.setup('#profile-canvas', { aspect: 900 / 300, touchAction: false, onResize: () => loop.invalidate() });
-    const mechA11y = CV.canvas.a11y('#mech-canvas', { label: 'Mechanism animation: curved arrows on the reacting species', summaryEl: '#mech-canvas-summary' });
-    const profA11y = CV.canvas.a11y('#profile-canvas', { label: 'Reaction-coordinate energy profile', summaryEl: '#profile-canvas-summary' });
     const loop = CV.canvas.loop(dt => {
         if (anim < 1) anim = Math.min(1, anim + dt / 0.6);
         drawStep();
         drawProfile();
         return anim < 1;
     });
+    const mechCv = CV.canvas.setup('#mech-canvas', { onResize: () => loop.invalidate() });
+    const profCv = CV.canvas.setup('#profile-canvas', { touchAction: false, onResize: () => loop.invalidate() });
+    const mechA11y = CV.canvas.a11y('#mech-canvas', { label: 'Mechanism animation: curved arrows on the reacting species', summaryEl: '#mech-canvas-summary' });
+    const profA11y = CV.canvas.a11y('#profile-canvas', { label: 'Reaction-coordinate energy profile', summaryEl: '#profile-canvas-summary' });
 
     // ─── Build Mechanism List ───
     const mechList = $('mech-list');
@@ -658,6 +658,9 @@
         ctx.save();
         ctx.scale(k, k);
         const w = 900, h = 450;
+        const minPx = px => Math.max(px, 9.5 / k); // keep labels legible on phones
+        const sizeOf = a => Math.min(24, minPx(a.r > 14 ? 14 : 12));
+        const rad = a => Math.max(a.r, sizeOf(a) * 0.95);
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, pal('card')); bg.addColorStop(1, pal('ground'));
         ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
@@ -720,13 +723,13 @@
             const fill = pal(ROLE_FILL[ar.color]), text = pal(ROLE_TEXT[ar.color]);
             const [source, partner] = ar.from.map(i => s.atoms[i]);
             const [target, targetPartner] = ar.to.map(i => s.atoms[i]);
-            const toAtom = targetPartner ? { x: (target.x + targetPartner.x) / 2, y: (target.y + targetPartner.y) / 2, r: 0 } : target;
-            const fromAtom = partner ? { x: (source.x + partner.x) / 2, y: (source.y + partner.y) / 2, r: 0 } : source;
+            const toAtom = targetPartner ? { x: (target.x + targetPartner.x) / 2, y: (target.y + targetPartner.y) / 2, r: 0 } : { x: target.x, y: target.y, r: rad(target) };
+            const fromAtom = partner ? { x: (source.x + partner.x) / 2, y: (source.y + partner.y) / 2, r: 0 } : { x: source.x, y: source.y, r: rad(source) };
             if (!partner) {
                 ctx.fillStyle = fill;
                 for (const offset of [-3, 3]) {
                     ctx.beginPath();
-                    ctx.arc(source.x + offset, source.y - source.r, 1.5, 0, Math.PI * 2);
+                    ctx.arc(source.x + offset, source.y - rad(source) - 3, 1.5 / Math.min(1, k * 1.6), 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
@@ -749,26 +752,29 @@
                 ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
             }
             ctx.globalAlpha = ease;
-            ctx.fillStyle = text; ctx.font = CV.palette.font(13, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = text; ctx.font = CV.palette.font(minPx(13), 500); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             ctx.fillText(ar.label, cx, cy - 8);
             ctx.globalAlpha = 1;
         });
 
         s.atoms.forEach(a => {
             const fill = pal(ROLE_FILL[a.color]);
-            ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+            const size = sizeOf(a), r = rad(a);
+            ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
             ctx.fillStyle = CV.palette.alpha(fill, 0.2); ctx.fill();
             ctx.strokeStyle = fill; ctx.lineWidth = 2; ctx.stroke();
             if (s.highlight && a.label.includes('‡')) { ctx.shadowColor = amber; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0; }
-            ctx.fillStyle = pal(ROLE_TEXT[a.color]); ctx.font = CV.palette.font(a.r > 14 ? 14 : 12, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = pal(ROLE_TEXT[a.color]); ctx.font = CV.palette.font(size, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(a.label, a.x, a.y);
         });
 
         ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = ink; ctx.font = CV.palette.font(15, 600, 'display'); ctx.textAlign = 'left';
+        ctx.fillStyle = ink; ctx.font = CV.palette.font(minPx(15), 600, 'display'); ctx.textAlign = 'left';
         ctx.fillText(`Step ${currentStep + 1}: ${s.title}`, 20, h - 16);
-        ctx.fillStyle = pal('muted'); ctx.font = CV.palette.font(12, 400); ctx.textAlign = 'right';
-        ctx.fillText(m.name + ' mechanism', w - 20, h - 16);
+        if (k > 0.6) {
+            ctx.fillStyle = pal('muted'); ctx.font = CV.palette.font(12, 400); ctx.textAlign = 'right';
+            ctx.fillText(m.name + ' mechanism', w - 20, h - 16);
+        }
         ctx.restore();
     }
 
@@ -796,13 +802,13 @@
         ctx.clearRect(0, 0, W, H);
         ctx.fillStyle = pal('card'); ctx.fillRect(0, 0, W, H);
         const narrow = W < 520;
-        const box = { x: narrow ? 46 : 60, y: 22, w: W - (narrow ? 56 : 80), h: H - (narrow ? 58 : 66) };
+        const box = { x: narrow ? 54 : 60, y: 22, w: W - (narrow ? 56 : 80), h: H - (narrow ? 58 : 66) };
         const Gs = pts.map(p => p.G);
         const lo = Math.min(...Gs), hi = Math.max(...Gs);
         const yMin = Math.floor((lo - 20) / 20) * 20, yMax = Math.ceil((hi + 25) / 20) * 20;
         const map = CV.chart.axes(ctx, box, {
             xRange: [-0.4, pts.length - 0.6], yRange: [yMin, yMax],
-            ticks: { x: [], y: 5 }, xLabel: narrow ? 'Reaction coordinate →' : 'Reaction coordinate →', yLabel: 'G (kJ/mol)'
+            ticks: { x: [], y: 5 }, xLabel: 'Reaction coordinate →', yLabel: 'G (kJ/mol)'
         });
         profMap = map;
         const accent = pal('accent'), red = pal('data-red'), amber = pal('data-amber');
@@ -848,8 +854,9 @@
             ctx.fillStyle = isRds ? pal('text-red') : isTs ? pal('text-amber') : p.kind === 'int' ? pal('text-teal') : pal('muted-strong');
             const above = isTs || i === 0 || p.kind === 'int';
             ctx.textBaseline = above ? 'bottom' : 'top';
-            const label = isRds ? (p.label + ' RDS') : p.label;
-            const lx = Math.min(W - 30, Math.max(box.x + 24, x));
+            const label = isRds ? (narrow ? 'RDS ‡' : p.label + ' RDS') : p.label;
+            const half = ctx.measureText(label).width / 2;
+            const lx = Math.min(W - half - 4, Math.max(box.x + half + 2, x));
             ctx.fillText(label, lx, above ? y - 9 : y + 9);
             if (!narrow) {
                 ctx.font = CV.palette.font(10, 400, 'mono');

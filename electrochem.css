@@ -335,3 +335,107 @@
         padding: 16px;
     }
 }
+
+/* Phase 1/2 additions */
+.canvas-container {
+    position: relative;
+}
+
+.anim-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-height: 36px;
+    padding: 0 14px;
+}
+
+.nernst-note {
+    flex-basis: 100%;
+    font: 400 13px var(--font-mono);
+    color: var(--muted);
+}
+
+.electrolysis-section {
+    padding: 20px;
+    border-radius: 22px;
+    background: var(--chip);
+}
+
+.electrolysis-section[hidden] {
+    display: none;
+}
+
+.electrolysis-section h3 {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.el-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.el-results .prop-item {
+    background: var(--card);
+}
+
+.el-note {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+@media (max-width: 600px) {
+    .ec-layout {
+        width: calc(100% - 24px);
+        margin: 12px auto 40px;
+        gap: 12px;
+    }
+
+    .ec-sidebar,
+    .ec-info {
+        padding: 16px;
+    }
+
+    .ec-viewport {
+        padding: 12px;
+        border-radius: 22px;
+    }
+
+    #cell-canvas {
+        aspect-ratio: 1 / 1;
+    }
+
+    .nernst-formula {
+        font-size: 16px;
+    }
+
+    .nernst-section,
+    .electrolysis-section {
+        padding: 14px;
+    }
+
+    .nernst-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .type-btn,
+    .anim-btn {
+        min-height: 44px;
+    }
+
+    .prop-item {
+        flex-wrap: wrap;
+    }
+
+    .hc-equation {
+        overflow-wrap: anywhere;
+    }
+}

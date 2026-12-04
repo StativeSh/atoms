@@ -1,30 +1,29 @@
 // ============================================
-//  ChemVerse — Reaction Lab Engine v3
-//  Chemistry-accurate simulation backed by:
-//  - Pauling bond energies & covalent radii
-//  - Electronegativity-based bond types
-//  - VSEPR molecular geometry
-//  - Enthalpy tracking (ΔH)
-//  - % Ionic character (Pauling formula)
-//  - Lewis dot rendering
+//  ChemVerse — Reaction Lab (page controller)
+//  Builder canvas, presets, balancer and the readout panels.
+//  Pure maths and reaction data live in reaction-thermo.js (ReactionThermo);
+//  the energy diagram is drawn by reaction-energy.js (ReactionEnergy).
+//
+//  Models: Pauling bond energies, covalent radii and electronegativity for
+//  the builder; ΔG°(T) = ΔH° − TΔS° (ΔCp = 0), K = e^(−ΔG°/RT); Arrhenius
+//  kinetics with integrated 0th/1st/2nd-order rate laws; ICE in pressures.
 // ============================================
+/* global ReactionThermo, ReactionEnergy */
 
 (function () {
     'use strict';
 
-    // ─── Canvas Setup ───
-    const canvas = document.getElementById('lab-canvas');
-    const ctx = canvas.getContext('2d');
-    let W, H;
+    const CV = window.ChemVerse;
+    const TH = ReactionThermo;
+    const C = CV.palette.all();          // colours resolved once (light theme only)
+    const alpha = (c, a) => CV.palette.alpha(c, a);
+    const font = (s, w, f) => CV.palette.font(s, w, f);
+    const $ = id => document.getElementById(id);
 
-    function resize() {
-        const rect = canvas.getBoundingClientRect();
-        W = canvas.width = Math.round(rect.width * devicePixelRatio);
-        H = canvas.height = Math.round(rect.height * devicePixelRatio);
-        ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
+    // ─── URL state + preferences ───
+    const DEFAULTS = { rx: '', T: 298, cat: false, ord: '', p0: 1, a0: 1 };
+    const initial = CV.state.read(DEFAULTS);
+    let unit = CV.prefs.get('energyUnit', 'kJ') === 'kcal' ? 'kcal' : 'kJ';
 
     // ─── State ───
     const atoms = [];
@@ -34,37 +33,91 @@
     let dragging = null;
     let dragOffX = 0, dragOffY = 0;
     let dragSaved = false;
-    let undoStack = [];
+    const undoStack = [];
     let activePreset = null;
     let score = 0;
     let reacting = false;
+    let anim = null;        // running preset-reaction animation
     let hoveredAtom = null;
     let selectedAtom = null;
-    const elementPicker = document.getElementById('lab-element');
-    const selectedPicker = document.getElementById('lab-selected');
-    const removeButton = document.getElementById('lab-remove');
-    const summary = document.getElementById('lab-summary');
+    let lastOverlay = null; // {dH, dHbond} for re-rendering on unit change
+    let kineticsOrder = null;
+    const listeners = {};
+
+    const canvas = $('lab-canvas');
+    const elementPicker = $('lab-element');
+    const selectedPicker = $('lab-selected');
+    const removeButton = $('lab-remove');
+    const summary = $('lab-summary');
+    const tempSlider = $('temp-slider');
+    const tempDisplay = $('temp-display');
+    const catBox = $('kin-cat');
+    const orderSelect = $('kin-order');
+    const a0Input = $('kin-a0');
+    const p0Input = $('ice-p0');
 
     const BASE_RADIUS = 22;
     const BOND_DIST = 72;
 
-    // ─── Chemistry Helpers ───
+    // ─── Canvas (HiDPI, on-demand) ───
+    let loop = null;
+    const view = CV.canvas.setup(canvas, {
+        onResize: () => {
+            atoms.forEach(a => clampAtom(a));
+            if (loop) loop.invalidate();
+        },
+    });
+    const ctx = view.ctx;
+    loop = CV.canvas.loop((dt, now) => {
+        let busy = false;
+        if (anim) { stepAnimation(now); busy = !!anim; }
+        if (particles.length) { stepParticles(dt); busy = busy || particles.length > 0; }
+        render();
+        return busy;
+    });
+    const invalidate = () => loop.invalidate();
+    CV.canvas.a11y(canvas, { label: 'Reaction canvas', summaryEl: summary, role: 'application' });
 
+    // ─── Units and formatting ───
+    const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+    const sup = n => String(n).replace(/[-0-9]/g, c => SUP[c]);
+    const eUnit = () => TH.energyLabel(unit);
+    const fmtE = kJ => TH.energy(kJ, unit).toFixed(1);
+    const fmtEU = kJ => fmtE(kJ) + ' ' + eUnit();
+    const kcalToKJ = kcal => kcal * TH.KJ_PER_KCAL;
+
+    /** Format a positive number given its natural log (works far beyond double range). */
+    function fmtLn(lnx, sig) {
+        if (!isFinite(lnx)) return lnx < 0 ? '0' : '∞';
+        if (Math.abs(lnx) < 690) return CV.fmt.num(Math.exp(lnx), sig || 3);
+        const { mant, exp } = TH.sciFromLn(lnx);
+        return mant.toFixed((sig || 3) - 1) + ' × 10' + sup(exp);
+    }
+    const fmtLog10 = (log10x, sig) => fmtLn(log10x * Math.LN10, sig);
+
+    /** Pick a readable time unit for a span in seconds. */
+    function timeUnit(seconds) {
+        const units = [[1, 's'], [60, 'min'], [3600, 'h'], [86400, 'days'], [3.156e7, 'years']];
+        let pick = units[0];
+        for (const u of units) if (seconds / u[0] >= 1) pick = u;
+        return { div: pick[0], label: pick[1] };
+    }
+    const fmtTime = s => { const u = timeUnit(s); return CV.fmt.num(s / u.div, 3) + ' ' + u.label; };
+
+    // ─── Chemistry helpers ───
     function getEN(z) { return ELECTRONEGATIVITY[z] || 1.5; }
     function getProps(z) { return ELEMENT_PROPERTIES[z] || { valence: 0, maxBonds: 0, electronsNeeded: 0, isMetal: false, lonePairs: 0 }; }
     function getRadius(z) { return COVALENT_RADII[z] || 0.77; }
 
     // Atom visual radius scaled by covalent radius (Pauling Ch. 7)
     function atomRadius(z) {
-        const r = getRadius(z);
-        return Math.max(14, Math.min(32, BASE_RADIUS * (r / 0.77)));
+        return Math.max(14, Math.min(32, BASE_RADIUS * (getRadius(z) / 0.77)));
     }
 
     function getElementColor(z) {
         const el = ELEMENTS_BY_Z[z];
-        if (!el) return '#888';
-        const cat = ELEMENT_CATEGORIES[el.category];
-        return cat ? cat.color : '#888';
+        const cat = el && ELEMENT_CATEGORIES[el.category];
+        return cat ? cat.color : '#8A8A90';
     }
 
     function getElementInfo(z) {
@@ -79,24 +132,22 @@
         return 'nonpolar';
     }
 
-    // % Ionic character — Pauling Ch. 3-9 formula
+    // % ionic character — Pauling: 1 − e^(−ΔEN²/4)
     function ionicCharacter(z1, z2) {
         const delta = Math.abs(getEN(z1) - getEN(z2));
         return Math.round(100 * (1 - Math.exp(-0.25 * delta * delta)));
     }
 
-    // Bond energy lookup (Pauling Table 3-4)
+    // Mean bond enthalpy in kJ/mol (shared.js stores Pauling's kcal values)
     function getBondEnergy(z1, z2, order) {
         const a = Math.min(z1, z2), b = Math.max(z1, z2);
-        const key = `${a}-${b}-${order}`;
-        if (BOND_ENERGIES[key]) return BOND_ENERGIES[key];
-        // Try single bond as fallback
-        const fallback = `${a}-${b}-1`;
-        if (BOND_ENERGIES[fallback]) return BOND_ENERGIES[fallback] * order * 0.8;
-        return 80 * order; // rough estimate
+        const exact = BOND_ENERGIES[`${a}-${b}-${order}`];
+        if (exact) return kcalToKJ(exact);
+        const single = BOND_ENERGIES[`${a}-${b}-1`];
+        if (single) return kcalToKJ(single * order * 0.8);
+        return kcalToKJ(80 * order); // rough estimate
     }
 
-    // Bond order from electrons needed
     function calculateBondOrder(z1, z2) {
         const p1 = getProps(z1), p2 = getProps(z2);
         if (p1.isMetal || p2.isMetal) return 1;
@@ -104,28 +155,37 @@
     }
 
     function getAvailableBonds(atom) {
-        const props = getProps(atom.z);
         const used = atom.bonds.reduce((s, b) => s + b.order, 0);
-        return Math.max(0, props.maxBonds - used);
+        return Math.max(0, getProps(atom.z).maxBonds - used);
     }
 
     function canBond(z1, z2) {
         const p1 = getProps(z1), p2 = getProps(z2);
         if (p1.maxBonds === 0 || p2.maxBonds === 0) return false;
-        if (p1.isMetal && p2.isMetal) return false;
-        return true;
+        return !(p1.isMetal && p2.isMetal);
     }
 
-    // VSEPR shape for a central atom
     function getMolecularShape(atom) {
-        const props = getProps(atom.z);
-        const bondCount = atom.bonds.length;
-        const lp = props.lonePairs || 0;
-        const steric = bondCount + lp;
-        const key = `${steric}-${lp}`;
-        return MOLECULAR_SHAPES[key] || null;
+        const lp = getProps(atom.z).lonePairs || 0;
+        return MOLECULAR_SHAPES[`${atom.bonds.length + lp}-${lp}`] || null;
     }
 
+    function presetData(preset) {
+        return TH.DATA[preset.name] || {
+            dH: kcalToKJ(preset.deltaH), dS: kcalToKJ(preset.deltaS), Ea: kcalToKJ(preset.activationEnergy || 50),
+            order: 2, A: 1e10, illustrative: true, catalyst: null,
+        };
+    }
+    const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    // ─── Element pickers ───
     for (const z of LAB_ELEMENTS) {
         const element = getElementInfo(z);
         elementPicker.add(new Option(`${element.name} (${element.symbol})`, String(z)));
@@ -139,13 +199,12 @@
     selectedPicker.addEventListener('change', () => {
         selectedAtom = atoms.find(atom => atom.id === Number(selectedPicker.value)) ?? null;
         updateCanvasControls();
-        render();
+        invalidate();
     });
-    document.getElementById('lab-add').addEventListener('click', () => {
+    $('lab-add').addEventListener('click', () => {
         if (reacting) return;
-        const width = W / devicePixelRatio, height = H / devicePixelRatio;
-        for (let y = 48; y < height - 30; y += 60) {
-            for (let x = 42; x < width - 30; x += 60) {
+        for (let y = 48; y < view.height - 30; y += 60) {
+            for (let x = 42; x < view.width - 30; x += 60) {
                 if (atoms.every(atom => Math.hypot(atom.x - x, atom.y - y) >= 48)) {
                     addAtom(Number(elementPicker.value), x, y);
                     return;
@@ -168,79 +227,70 @@
         summary.textContent = `${atoms.length} atoms, ${bonds.length} bonds.${selection}`;
     }
 
-    // ─── Build Palette ───
+    // ─── Palette ───
     function buildPalette() {
-        const list = document.getElementById('palette-list');
-        list.innerHTML = '';
-        const searchVal = (document.getElementById('palette-search').value || '').toLowerCase();
-
+        const list = $('palette-list');
+        const searchVal = ($('palette-search').value || '').toLowerCase();
+        const items = [];
         LAB_ELEMENTS.forEach(z => {
-            const el = getElementInfo(z);
-            if (searchVal && !el.name.toLowerCase().includes(searchVal) && !el.symbol.toLowerCase().includes(searchVal)) return;
+            const info = getElementInfo(z);
+            if (searchVal && !info.name.toLowerCase().includes(searchVal) && !info.symbol.toLowerCase().includes(searchVal)) return;
 
-            const item = document.createElement('button');
+            const item = el('button', 'palette-item');
             item.type = 'button';
-            item.className = 'palette-item';
             item.draggable = true;
             item.dataset.z = z;
-
             const color = getElementColor(z);
             const props = getProps(z);
-            const en = getEN(z);
-            const r = getRadius(z);
 
-            item.innerHTML = `
-                <div class="pi-symbol" style="color:${color}; background:${color}15; border-color:${color}40">
-                    <span>${el.symbol}</span>
-                    <span class="pi-z">${z}</span>
-                </div>
-                <div class="pi-info">
-                    <div class="pi-name">${el.name}</div>
-                    <div class="pi-stats">
-                        <span title="Maximum bonds">${props.maxBonds} bonds</span>
-                        <span title="Electronegativity">EN ${en.toFixed(1)}</span>
-                        <span title="Covalent radius">r ${r.toFixed(2)}Å</span>
-                    </div>
-                </div>
-            `;
+            const sym = el('div', 'pi-symbol');
+            sym.style.background = color + '15';
+            sym.style.borderColor = color + '60';
+            sym.append(el('span', '', info.symbol), el('span', 'pi-z', String(z)));
+            const infoBox = el('div', 'pi-info');
+            const stats = el('div', 'pi-stats');
+            const stat = (title, text) => { const s = el('span', '', text); s.title = title; return s; };
+            stats.append(
+                stat('Maximum bonds', `${props.maxBonds} bonds`),
+                stat('Electronegativity', `EN ${getEN(z).toFixed(1)}`),
+                stat('Covalent radius', `r ${getRadius(z).toFixed(2)}Å`));
+            infoBox.append(el('div', 'pi-name', info.name), stats);
+            item.append(sym, infoBox);
 
             item.addEventListener('dragstart', (e) => {
                 e.dataTransfer.setData('text/plain', z);
                 e.dataTransfer.effectAllowed = 'copy';
             });
-
             item.setAttribute('aria-pressed', String(Number(elementPicker.value) === z));
             item.addEventListener('click', () => {
                 selectElement(z);
-                summary.textContent = `${el.name} selected. Tap the canvas or choose Place atom.`;
+                summary.textContent = `${info.name} selected. Tap the canvas or choose Place atom.`;
             });
-
-            list.appendChild(item);
+            items.push(item);
         });
+        list.replaceChildren(...items);
     }
-
-    document.getElementById('palette-search').addEventListener('input', buildPalette);
+    $('palette-search').addEventListener('input', buildPalette);
     buildPalette();
 
-    // ─── Canvas Drop ───
+    // ─── Canvas drop ───
     canvas.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
     canvas.addEventListener('drop', (e) => {
         e.preventDefault();
-        const z = parseInt(e.dataTransfer.getData('text/plain'));
+        const z = parseInt(e.dataTransfer.getData('text/plain'), 10);
         if (reacting || !LAB_ELEMENTS.includes(z)) return;
-        const rect = canvas.getBoundingClientRect();
-        addAtom(z, e.clientX - rect.left, e.clientY - rect.top);
+        const p = view.toLocal(e);
+        addAtom(z, p.x, p.y);
     });
 
-    // ─── Add/Remove Atoms ───
+    // ─── Add / remove atoms ───
     function addAtom(z, x, y) {
         saveUndo();
-        const atom = { id: nextId++, z, x, y, bonds: [], charge: 0 };
-        atoms.push(atom);
+        const atom = addAtomSilent(z, x, y);
+        clampAtom(atom);
         selectedAtom = atom;
-        // No auto-bonding — user clicks React! to trigger bonds
         updateBondInfo();
-        render();
+        invalidate();
     }
 
     function addAtomSilent(z, x, y) {
@@ -260,75 +310,57 @@
         }
         atoms.splice(atoms.indexOf(atom), 1);
         updateBondInfo();
-        render();
+        invalidate();
     }
 
-    // ─── Smart Bond Engine ───
+    function makeBond(a, b, order, type) {
+        const bond = { a, b, order, type: type || determineBondType(a.z, b.z), energy: getBondEnergy(a.z, b.z, order), ionicPct: ionicCharacter(a.z, b.z) };
+        bonds.push(bond);
+        a.bonds.push(bond);
+        b.bonds.push(bond);
+        return bond;
+    }
+
+    // ─── Smart bond engine (free building) ───
     function trySmartBond(newAtom) {
         let avail = getAvailableBonds(newAtom);
         if (avail <= 0) return;
-
         const candidates = [];
         for (const other of atoms) {
-            if (other === newAtom) continue;
-            if (getAvailableBonds(other) <= 0) continue;
-            if (!canBond(newAtom.z, other.z)) continue;
+            if (other === newAtom || getAvailableBonds(other) <= 0 || !canBond(newAtom.z, other.z)) continue;
             if (bonds.some(b => (b.a === newAtom && b.b === other) || (b.a === other && b.b === newAtom))) continue;
-
-            const dx = other.x - newAtom.x, dy = other.y - newAtom.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
+            const dist = Math.hypot(other.x - newAtom.x, other.y - newAtom.y);
             if (dist < BOND_DIST) candidates.push({ atom: other, dist });
         }
-
         candidates.sort((a, b) => a.dist - b.dist);
-
         for (const c of candidates) {
             if (avail <= 0) break;
             const otherAvail = getAvailableBonds(c.atom);
             if (otherAvail <= 0) continue;
-
-            const bondType = determineBondType(newAtom.z, c.atom.z);
-            let order = calculateBondOrder(newAtom.z, c.atom.z);
-            order = Math.min(order, avail, otherAvail);
+            const order = Math.min(calculateBondOrder(newAtom.z, c.atom.z), avail, otherAvail);
             if (order <= 0) continue;
-
-            const energy = getBondEnergy(newAtom.z, c.atom.z, order);
-            const ionic = ionicCharacter(newAtom.z, c.atom.z);
-
-            const bond = { a: newAtom, b: c.atom, order, type: bondType, energy, ionicPct: ionic };
-            bonds.push(bond);
-            newAtom.bonds.push(bond);
-            c.atom.bonds.push(bond);
+            const bond = makeBond(newAtom, c.atom, order);
             avail -= order;
-
-            if (bondType === 'ionic') {
+            if (bond.type === 'ionic') {
                 const p1 = getProps(newAtom.z), p2 = getProps(c.atom.z);
-                if (p1.isMetal) {
-                    newAtom.charge = p1.valence;
-                    c.atom.charge = -p1.valence;
-                } else {
-                    c.atom.charge = p2.valence;
-                    newAtom.charge = -p2.valence;
-                }
+                if (p1.isMetal) { newAtom.charge = p1.valence; c.atom.charge = -p1.valence; }
+                else { c.atom.charge = p2.valence; newAtom.charge = -p2.valence; }
             }
         }
     }
 
-    // ─── Mouse Interaction ───
+    // ─── Pointer interaction ───
     function getAtomAt(x, y) {
         for (let i = atoms.length - 1; i >= 0; i--) {
-            const a = atoms[i];
-            const r = atomRadius(a.z);
-            const dx = a.x - x, dy = a.y - y;
-            if (dx * dx + dy * dy < r * r) return a;
+            const a = atoms[i], r = atomRadius(a.z);
+            if ((a.x - x) ** 2 + (a.y - y) ** 2 < r * r) return a;
         }
         return null;
     }
 
     canvas.addEventListener('pointerdown', event => {
         if (reacting || !event.isPrimary || (event.button !== 0 && event.button !== 2)) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        const { x, y } = view.toLocal(event);
         const atom = getAtomAt(x, y);
         if (event.button === 2) {
             if (atom) removeAtom(atom);
@@ -344,12 +376,11 @@
         dragOffY = atom.y - y;
         canvas.setPointerCapture(event.pointerId);
         updateCanvasControls();
-        render();
+        invalidate();
     });
     canvas.addEventListener('pointermove', event => {
         if (reacting) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        const { x, y } = view.toLocal(event);
         if (dragging && canvas.hasPointerCapture(event.pointerId)) {
             if (!dragSaved && Math.hypot(x + dragOffX - dragging.x, y + dragOffY - dragging.y) > 3) {
                 saveUndo();
@@ -357,51 +388,57 @@
             }
             if (dragSaved) moveAtom(dragging, x + dragOffX, y + dragOffY);
         } else if (event.pointerType === 'mouse') {
-            hoveredAtom = getAtomAt(x, y);
-            canvas.style.cursor = hoveredAtom ? 'grab' : 'crosshair';
+            const hit = getAtomAt(x, y);
+            canvas.style.cursor = hit ? 'grab' : 'crosshair';
+            if (hit !== hoveredAtom) { hoveredAtom = hit; invalidate(); }
         }
     });
-    canvas.addEventListener('lostpointercapture', () => { dragging = null; });
-    canvas.addEventListener('pointerleave', () => { hoveredAtom = null; });
+    canvas.addEventListener('lostpointercapture', () => { dragging = null; invalidate(); });
+    canvas.addEventListener('pointerleave', () => { if (hoveredAtom) { hoveredAtom = null; invalidate(); } });
     canvas.addEventListener('keydown', event => {
         if (!selectedAtom || reacting) return;
-        if (event.key === 'Delete') {
+        if (event.key === 'Delete' || event.key === 'Backspace') {
             event.preventDefault();
             removeAtom(selectedAtom);
             return;
         }
-        const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
+        const step = event.shiftKey ? 30 : 10;
+        const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
         if (!delta) return;
         event.preventDefault();
         saveUndo();
         moveAtom(selectedAtom, selectedAtom.x + delta[0], selectedAtom.y + delta[1]);
         summary.textContent = `Moved ${getElementInfo(selectedAtom.z).name} to ${Math.round(selectedAtom.x)}, ${Math.round(selectedAtom.y)}.`;
     });
-
-    function moveAtom(atom, x, y) {
-        const radius = atomRadius(atom.z);
-        atom.x = Math.max(radius, Math.min(W / devicePixelRatio - radius, x));
-        atom.y = Math.max(radius, Math.min(H / devicePixelRatio - radius, y));
-        render();
-    }
-
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // ─── Undo ───
+    function clampAtom(atom) {
+        const r = atomRadius(atom.z);
+        atom.x = Math.max(r, Math.min(view.width - r, atom.x));
+        atom.y = Math.max(r, Math.min(view.height - r, atom.y));
+    }
+
+    function moveAtom(atom, x, y) {
+        atom.x = x; atom.y = y;
+        clampAtom(atom);
+        invalidate();
+    }
+
+    // ─── Undo / clear ───
     function saveUndo() {
         undoStack.push({
             atoms: atoms.map(a => ({ id: a.id, z: a.z, x: a.x, y: a.y, charge: a.charge, bonds: [] })),
-            bonds: bonds.map(b => ({ aId: b.a.id, bId: b.b.id, order: b.order, type: b.type, energy: b.energy, ionicPct: b.ionicPct }))
+            bonds: bonds.map(b => ({ aId: b.a.id, bId: b.b.id, order: b.order, type: b.type, energy: b.energy, ionicPct: b.ionicPct })),
         });
         if (undoStack.length > 20) undoStack.shift();
     }
 
-    document.getElementById('btn-undo').addEventListener('click', () => {
+    function undo() {
         if (undoStack.length === 0 || reacting) return;
-        const state = undoStack.pop();
+        const snap = undoStack.pop();
         atoms.length = 0; bonds.length = 0;
-        state.atoms.forEach(a => atoms.push(a));
-        state.bonds.forEach(b => {
+        snap.atoms.forEach(a => atoms.push(a));
+        snap.bonds.forEach(b => {
             const a = atoms.find(at => at.id === b.aId);
             const bAt = atoms.find(at => at.id === b.bId);
             if (a && bAt) {
@@ -412,223 +449,308 @@
             }
         });
         updateBondInfo();
-        render();
-    });
+        invalidate();
+    }
+    $('btn-undo').addEventListener('click', undo);
 
-    document.getElementById('btn-clear').addEventListener('click', () => {
+    $('btn-clear').addEventListener('click', () => {
         if (reacting) return;
         saveUndo();
         atoms.length = 0; bonds.length = 0; particles.length = 0;
         activePreset = null;
-        document.getElementById('equation-section').style.display = 'none';
-        document.getElementById('balancer-section').style.display = 'none';
-        document.getElementById('bond-info-section').style.display = 'none';
-        document.getElementById('energy-overlay').style.display = 'none';
-        document.getElementById('thermo-section').style.display = 'none';
+        lastOverlay = null;
+        ['equation-section', 'balancer-section', 'bond-info-section', 'energy-overlay', 'thermo-section', 'deep-section']
+            .forEach(id => { $(id).hidden = true; });
+        markActivePreset();
+        writeState();
         updateCanvasControls();
-        render();
+        invalidate();
+        emit('change');
     });
 
     // ═══════════════════════════════════════════════════════════════
-    // THERMODYNAMICS DASHBOARD
+    // THERMODYNAMICS, KINETICS AND EQUILIBRIUM
     // ═══════════════════════════════════════════════════════════════
 
-    const tempSlider = document.getElementById('temp-slider');
-    const tempDisplay = document.getElementById('temp-display');
+    const model = {};   // latest computed values (also exposed via ChemVerseHost)
 
-    tempSlider.addEventListener('input', () => {
-        tempDisplay.textContent = tempSlider.value + ' K';
-        if (activePreset) updateThermo(activePreset, parseFloat(tempSlider.value));
-    });
+    function compute() {
+        const preset = activePreset;
+        if (!preset) return null;
+        const d = presetData(preset);
+        const T = parseFloat(tempSlider.value);
+        const dG = TH.gibbs(d.dH, d.dS, T);
+        const lnK = TH.lnK(dG, T);
+        const bond = TH.bondEnergyDH(preset, getBondEnergy);
+        const order = kineticsOrder ?? d.order;
+        const catalysed = !!(catBox.checked && d.catalyst);
+        const Ea = catalysed ? d.catalyst.Ea : d.Ea;
+        const k = TH.rateConstant(d.A, Ea, T);
+        const A0 = Math.min(10, Math.max(0.01, parseFloat(a0Input.value) || 1));
+        const P0 = Math.min(1000, Math.max(0.01, parseFloat(p0Input.value) || 1));
+        Object.assign(model, {
+            preset: preset.name, T, dH: d.dH, dS: d.dS, dG, lnK, K: Math.exp(lnK),
+            dHbond: bond.dH, broken: bond.broken, formed: bond.formed,
+            crossover: TH.crossoverT(d.dH, d.dS),
+            Ea, EaUncat: d.Ea, EaCat: d.catalyst ? d.catalyst.Ea : null, catalysed,
+            order, A: d.A, k, A0, halfLife: TH.halfLife(order, k, A0),
+            speedup: d.catalyst ? TH.catalystSpeedup(d.Ea, d.catalyst.Ea, T) : null,
+            P0, ice: TH.solveICE(preset.equation, lnK, P0), data: d,
+        });
+        return model;
+    }
 
-    function updateThermo(preset, T) {
-        if (!preset) return;
-        const section = document.getElementById('thermo-section');
-        section.style.display = 'block';
+    function setThermo(id, value, cls) {
+        const item = $(id);
+        item.querySelector('.thermo-value').textContent = value;
+        item.className = 'thermo-item' + (cls ? ' ' + cls : '') + (id === 'thermo-spont' ? ' thermo-spontaneity' : '');
+    }
 
-        const dH = preset.deltaH;           // kcal per mol of reaction as written
-        const dS = preset.deltaS / 1000;    // kcal/(mol·K)
-        const Ea = preset.activationEnergy || 50;  // kcal/mol
+    function updateUnitLabels() {
+        document.querySelectorAll('[data-unit-kind="energy"]').forEach(n => { n.textContent = eUnit(); });
+        document.querySelectorAll('[data-unit-kind="entropy"]').forEach(n => { n.textContent = TH.entropyLabel(unit); });
+        document.querySelectorAll('.unit-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+    }
 
-        // Estimate ΔG° with temperature-independent ΔH° and ΔS°.
-        const dG = dH - T * dS;
+    function updateThermo() {
+        const m = compute();
+        if (!m) return;
+        $('thermo-section').hidden = false;
+        $('deep-section').hidden = false;
+        tempDisplay.textContent = m.T + ' K';
+        updateUnitLabels();
 
-        // Keq = exp(-ΔG / RT)  where R = 1.987 cal/mol·K = 0.001987 kcal/mol·K
-        const R = 0.001987; // kcal/(mol·K)
-        const Keq = Math.exp(-dG / (R * T));
+        setThermo('thermo-dh', fmtE(m.dH), m.dH < 0 ? 'exo' : 'endo');
+        setThermo('thermo-dh-bond', fmtE(m.dHbond), m.dHbond < 0 ? 'exo' : 'endo');
+        setThermo('thermo-ds', TH.entropy(m.dS, unit).toFixed(1), m.dS > 0 ? 'endo' : 'exo');
+        setThermo('thermo-dg', fmtE(m.dG), m.dG < 0 ? 'exo' : 'endo');
+        setThermo('thermo-keq', fmtLn(m.lnK), '');
+        setThermo('thermo-ea', fmtE(m.Ea) + (m.catalysed ? ' (cat.)' : ''), '');
 
-        // Update display
-        const setThermo = (id, value, cls) => {
-            const el = document.getElementById(id);
-            el.querySelector('.thermo-value').textContent = value;
-            el.className = 'thermo-item' + (cls ? ' ' + cls : '');
-        };
-
-        setThermo('thermo-dh', dH.toFixed(1), dH < 0 ? 'exo' : 'endo');
-        setThermo('thermo-ds', dS.toFixed(4), dS > 0 ? 'endo' : 'exo');
-        setThermo('thermo-dg', dG.toFixed(1), dG < 0 ? 'exo' : 'endo');
-
-        // Format Keq nicely
-        let keqStr;
-        if (Keq > 1e10) keqStr = Keq.toExponential(1);
-        else if (Keq > 1e4) keqStr = Keq.toExponential(2);
-        else if (Keq > 1) keqStr = Keq.toFixed(1);
-        else if (Keq > 0.01) keqStr = Keq.toFixed(3);
-        else keqStr = Keq.toExponential(1);
-        setThermo('thermo-keq', keqStr, '');
-
-        setThermo('thermo-ea', Ea.toFixed(0), '');
-
-        // Spontaneity
-        const spontEl = document.getElementById('thermo-spont');
-        const spontVal = spontEl.querySelector('.thermo-value');
-        if (Math.abs(dG / (R * T)) < 0.1) {
+        const spontVal = $('thermo-spont').querySelector('.thermo-value');
+        if (Math.abs(m.lnK) < 0.1) {
             spontVal.textContent = 'K near 1';
             spontVal.className = 'thermo-value equilibrium';
-        } else if (dG < 0) {
+        } else if (m.dG < 0) {
             spontVal.textContent = 'Products favored';
             spontVal.className = 'thermo-value spontaneous';
         } else {
             spontVal.textContent = 'Reactants favored';
             spontVal.className = 'thermo-value non-spontaneous';
         }
+        const cross = $('thermo-crossover');
+        if (m.crossover !== null) {
+            cross.textContent = `ΔG° changes sign near ${Math.round(m.crossover)} K (ΔH°/ΔS°): ` +
+                (m.dH < 0 ? 'products favoured below it.' : 'products favoured above it.');
+        } else {
+            cross.textContent = m.dH < 0 ? 'ΔH° < 0 and ΔS° > 0: products favoured at every T.' : 'ΔH° > 0 and ΔS° < 0: reactants favoured at every T.';
+        }
+        $('thermo-live').textContent = `At ${m.T} K, ΔG° = ${fmtEU(m.dG)}, K = ${fmtLn(m.lnK)}. ${spontVal.textContent}.`;
 
-        // Draw energy diagram
-        drawEnergyDiagram(dH, Ea);
+        drawEnergy();
+        updateBondComparison(m);
+        updateKinetics(m);
+        updateICE(m);
+        emit('change');
     }
 
-    function drawEnergyDiagram(dH, Ea) {
-        const cv = document.getElementById('energy-diagram');
-        const ctx = cv.getContext('2d');
-        const w = cv.width, h = cv.height;
-        ctx.clearRect(0, 0, w, h);
+    // ─── Energy diagram ───
+    const energyCanvas = $('energy-diagram');
+    const energyView = CV.canvas.setup(energyCanvas, { aspect: 300 / 190, onResize: () => drawEnergy() });
+    const energyA11y = CV.canvas.a11y(energyCanvas, { label: 'Reaction energy diagram' });
 
-        const pad = 20;
-        const plotW = w - pad * 2;
-        const plotH = h - pad * 2;
+    function drawEnergy() {
+        if (!activePreset || !model.preset) return;
+        ReactionEnergy.draw(energyView.ctx, energyView.width, energyView.height, {
+            dH: TH.energy(model.dH, unit),
+            Ea: TH.energy(model.EaUncat, unit),
+            EaCat: model.EaCat === null ? null : TH.energy(model.EaCat, unit),
+            catalysed: model.catalysed,
+            unit,
+            format: v => v.toFixed(0),
+        });
+        energyA11y.update(`Energy profile: reactants at 0, transition state ${fmtEU(model.Ea)} above them` +
+            (model.EaCat !== null ? ` (catalysed path ${fmtEU(model.EaCat)})` : '') +
+            `, products at ${fmtEU(model.dH)}.`);
+    }
 
-        // Normalize energies so diagram fits
-        const reactantE = 0;
-        const productE = dH;
-        const peakE = Math.max(Math.abs(Ea), Math.abs(dH)) + Math.abs(Ea);
-        const minE = Math.min(reactantE, productE) - 10;
-        const maxE = Ea + 10;
-        const range = maxE - minE;
+    // ─── Bond-energy ΔH vs tabulated ΔH ───
+    function updateBondComparison(m) {
+        const bars = $('dh-bars');
+        const max = Math.max(Math.abs(m.dH), Math.abs(m.dHbond)) || 1;
+        const row = (label, value, cls) => {
+            const r = el('div', 'dh-row');
+            const track = el('div', 'dh-track');
+            const fill = el('div', 'dh-fill ' + cls);
+            fill.style.width = (Math.abs(value) / max * 100).toFixed(1) + '%';
+            track.append(fill);
+            r.append(el('span', 'dh-name', label), track, el('span', 'dh-num', fmtEU(value)));
+            return r;
+        };
+        bars.replaceChildren(
+            row('Tabulated ΔH° (ΔfH° data)', m.dH, 'tab'),
+            row('Bond-enthalpy estimate', m.dHbond, 'bond'),
+            el('p', 'dh-sum', `Bonds broken ${fmtE(m.broken)} − bonds formed ${fmtE(m.formed)} = ${fmtEU(m.dHbond)}`));
+        const gap = m.dHbond - m.dH;
+        const pct = Math.abs(gap / m.dH) * 100;
+        $('dh-gap').textContent = `Gap: ${gap > 0 ? '+' : ''}${fmtEU(gap)} (${pct.toFixed(0)} % of ΔH°). ` +
+            (pct < 5 ? 'Close agreement: every species is a gas made of ordinary covalent bonds.' : 'Why they differ:');
+        const reasons = TH.gapReasons(activePreset);
+        $('dh-reasons').replaceChildren(...reasons.map(r => el('li', '', r)));
+    }
 
-        const yOf = (e) => pad + plotH * (1 - (e - minE) / range);
+    // ─── Kinetics ───
+    const kinCanvas = $('kinetics-chart');
+    const kinView = CV.canvas.setup(kinCanvas, { aspect: 420 / 230, onResize: () => drawKinetics() });
+    const kinA11y = CV.canvas.a11y(kinCanvas, { label: 'Concentration against time' });
 
-        // Background gradient
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#FFFFFF');
-        grad.addColorStop(1, '#F6F6F9');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
+    function kineticSpecies() {
+        const eq = TH.parseEquation(activePreset.equation);
+        const r = eq.reactants.find(s => s.phase !== 's') || eq.reactants[0];
+        const p = eq.products.find(s => s.phase !== 's') || eq.products[0];
+        return { r, p, ratio: p.coef / r.coef };
+    }
 
-        // Axes
-        ctx.strokeStyle = 'rgba(29, 29, 31, 0.10)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pad, pad);
-        ctx.lineTo(pad, h - pad);
-        ctx.lineTo(w - pad, h - pad);
-        ctx.stroke();
+    function updateKinetics(m) {
+        orderSelect.value = String(m.order);
+        const d = m.data;
+        catBox.disabled = !d.catalyst;
+        $('kin-cat-label').textContent = d.catalyst ? `Catalyst: ${d.catalyst.name}` : 'Catalyst: none listed for this reaction';
+        const kUnits = m.order === 1 ? 's⁻¹' : m.order === 0 ? 'M s⁻¹' : 'M⁻¹ s⁻¹';
+        $('kin-k').textContent = `${CV.fmt.num(m.k, 3)} ${kUnits}`;
+        $('kin-half').textContent = fmtTime(m.halfLife);
+        $('kin-speed').textContent = m.speedup === null ? '—' : `× ${CV.fmt.num(m.speedup, 3)} (Eₐ ${fmtE(m.EaUncat)} → ${fmtE(m.EaCat)})`;
+        const sp = kineticSpecies();
+        $('kin-note').textContent = `Rate = −(1/${sp.r.coef}) d[${sp.r.formula}]/dt, here modelled as −d[A]/dt = k[A]${m.order === 1 ? '' : sup(m.order)} with A = ${sp.r.formula}. ` +
+            `A = ${CV.fmt.num(m.A, 2)} (same with and without catalyst). ` +
+            (d.illustrative ? 'Eₐ and A for this preset are illustrative.' : 'Eₐ values are textbook data; A is illustrative.');
+        drawKinetics();
+    }
 
-        // Curve points
-        const rX = pad + plotW * 0.15;  // reactants
-        const pX = pad + plotW * 0.85;  // products
-        const tX = pad + plotW * 0.50;  // transition state
+    function drawKinetics() {
+        if (!activePreset || !model.preset) return;
+        const m = model;
+        const g = kinView.ctx, w = kinView.width, h = kinView.height;
+        g.clearRect(0, 0, w, h);
+        const tEnd = TH.timeWindow(m.order, m.k, m.A0);
+        const tu = timeUnit(tEnd);
+        const sp = kineticSpecies();
+        const yMax = m.A0 * Math.max(1, sp.ratio);
+        const box = { x: 54, y: 24, w: w - 70, h: h - 70 };
+        const map = CV.chart.axes(g, box, {
+            xRange: [0, tEnd / tu.div], yRange: [0, yMax * 1.05],
+            xLabel: `Time (${tu.label})`, yLabel: 'Conc. (M)', ticks: { x: 4, y: 4 },
+        });
+        const series = TH.concentrationSeries(m.order, m.k, m.A0, tEnd, 160);
+        CV.chart.line(g, map, series.map(([t, c]) => [t / tu.div, c]), { color: C.accent, width: 2.5 });
+        CV.chart.line(g, map, series.map(([t, c]) => [t / tu.div, sp.ratio * (m.A0 - c)]), { color: C['data-orange'], width: 2, dash: [6, 4] });
+        // half-life marker
+        const th = m.halfLife / tu.div;
+        if (th <= tEnd / tu.div) {
+            g.save();
+            g.strokeStyle = C.muted;
+            g.setLineDash([2, 3]);
+            g.beginPath();
+            g.moveTo(map.x(th), box.y);
+            g.lineTo(map.x(th), box.y + box.h);
+            g.stroke();
+            g.restore();
+            g.fillStyle = C['muted-strong'];
+            g.font = font(10, 500, 'body');
+            g.textAlign = 'left';
+            g.textBaseline = 'top';
+            g.fillText('t½', map.x(th) + 3, box.y + 2);
+        }
+        // legend
+        g.font = font(11, 600, 'body');
+        g.textBaseline = 'middle';
+        g.textAlign = 'left';
+        g.fillStyle = C.accent;
+        g.fillText('[' + sp.r.formula + ']', box.x + 4, 10);
+        g.fillStyle = C['text-orange'];
+        g.fillText('[' + sp.p.formula + '] formed', box.x + 70, 10);
+        kinA11y.update(`[${sp.r.formula}] falls from ${CV.fmt.num(m.A0, 3)} M with half-life ${fmtTime(m.halfLife)} ` +
+            `(${['zeroth', 'first', 'second'][m.order]} order, k = ${CV.fmt.num(m.k, 3)} at ${m.T} K${m.catalysed ? ', catalysed' : ''}).`);
+    }
 
-        const rY = yOf(reactantE);
-        const pY = yOf(productE);
-        const tY = yOf(Ea);
+    // ─── ICE table ───
+    function updateICE(m) {
+        const ice = m.ice;
+        const head = $('ice-head'), body = $('ice-body');
+        if (ice.gasFree || !ice.rows.length) {
+            head.replaceChildren();
+            body.replaceChildren();
+            $('ice-result').textContent = 'No gaseous species: K involves only pure phases.';
+            return;
+        }
+        const th = (t, scope) => { const c = el('th', '', t); if (scope) c.scope = scope; return c; };
+        head.replaceChildren(th('bar', 'col'), ...ice.rows.map(r => th(`${r.formula}`, 'col')));
+        const mk = (label, vals) => { const tr = el('tr'); tr.append(th(label, 'row'), ...vals.map(v => el('td', '', v))); return tr; };
+        body.replaceChildren(
+            mk('I', ice.rows.map(r => CV.fmt.num(r.p0, 3))),
+            mk('C', ice.rows.map(r => (r.change > 0 ? '+' : r.change < 0 ? '−' : '') + CV.fmt.num(Math.abs(r.change), 3))),
+            mk('E', ice.rows.map(r => fmtLog10(r.log10p, 3))));
 
-        // Draw reaction coordinate curve
-        ctx.beginPath();
-        ctx.moveTo(rX - 20, rY);
-        ctx.lineTo(rX, rY);
-        ctx.bezierCurveTo(rX + plotW * 0.12, rY, tX - plotW * 0.12, tY, tX, tY);
-        ctx.bezierCurveTo(tX + plotW * 0.12, tY, pX - plotW * 0.12, pY, pX, pY);
-        ctx.lineTo(pX + 20, pY);
+        const sp = TH.parseEquation(activePreset.equation);
+        let text;
+        if (ice.unbounded) {
+            const gasP = ice.rows[0];
+            const condensed = sp.reactants.map(s => s.formula).join(' + ');
+            text = gasP.log10p > Math.log10(Math.max(1000, m.P0 * 100))
+                ? `K = ${fmtLn(m.lnK)}: the equilibrium p(${gasP.formula}) would be ${fmtLog10(gasP.log10p)} bar, far above any real pressure, so the reaction runs until ${condensed} is used up.`
+                : `Equilibrium p(${gasP.formula}) = ${fmtLog10(gasP.log10p)} bar at ${m.T} K.`;
+        } else {
+            const pct = ice.fraction * 100;
+            const pctText = ice.complete ? '> 99.9999 %' : pct >= 99.99 ? pct.toFixed(4) + ' %' : CV.fmt.num(pct, 3) + ' %';
+            text = `Q starts at ${ice.rows.some(r => r.nu > 0) ? '0' : fmtLn(-Math.log(m.P0))}, below K = ${fmtLn(m.lnK)}, so the mixture reacts forward. ` +
+                `At equilibrium ${pctText} of the limiting reactant has reacted (x = ${CV.fmt.num(ice.x, 4)} bar).`;
+        }
+        $('ice-result').textContent = text;
+    }
 
-        const pathGrad = ctx.createLinearGradient(rX, 0, pX, 0);
-        pathGrad.addColorStop(0, '#2F5BEA');
-        pathGrad.addColorStop(0.5, '#D6428F');
-        pathGrad.addColorStop(1, dH < 0 ? '#E8770F' : '#2F5BEA');
-        ctx.strokeStyle = pathGrad;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+    // ─── Controls ───
+    tempSlider.addEventListener('input', () => {
+        tempDisplay.textContent = tempSlider.value + ' K';
+        if (activePreset) updateThermo();
+        writeState();
+    });
+    catBox.addEventListener('change', () => { if (activePreset) updateThermo(); writeState(); });
+    orderSelect.addEventListener('change', () => {
+        kineticsOrder = Number(orderSelect.value);
+        if (activePreset) updateThermo();
+        writeState();
+    });
+    [a0Input, p0Input].forEach(inp => inp.addEventListener('change', () => { if (activePreset) updateThermo(); writeState(); }));
 
-        // Horizontal energy lines
-        ctx.setLineDash([4, 3]);
-        ctx.lineWidth = 1;
+    function setUnit(u) {
+        unit = u === 'kcal' ? 'kcal' : 'kJ';
+        CV.prefs.set('energyUnit', unit);
+        updateUnitLabels();
+        refreshPresetLabels();
+        if (activePreset) {
+            showEquationDH();
+            updateThermo();
+        }
+        if (lastOverlay) showEnthalpy(lastOverlay.dH, 1, lastOverlay.dHbond);
+        updateBondInfo();
+        invalidate();
+    }
+    document.querySelectorAll('.unit-btn').forEach(b => b.addEventListener('click', () => setUnit(b.dataset.unit)));
 
-        // Reactant line
-        ctx.strokeStyle = 'rgba(47, 91, 234, 0.4)';
-        ctx.beginPath();
-        ctx.moveTo(rX - 20, rY);
-        ctx.lineTo(pX + 20, rY);
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-
-        // Ea arrow
-        ctx.strokeStyle = '#D6428F';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(tX + 25, rY);
-        ctx.lineTo(tX + 25, tY);
-        ctx.stroke();
-        // Arrowhead
-        ctx.beginPath();
-        ctx.moveTo(tX + 21, tY + 6);
-        ctx.lineTo(tX + 25, tY);
-        ctx.lineTo(tX + 29, tY + 6);
-        ctx.stroke();
-
-        // ΔH arrow
-        ctx.strokeStyle = dH < 0 ? '#E8770F' : '#2F5BEA';
-        ctx.beginPath();
-        ctx.moveTo(pX + 5, rY);
-        ctx.lineTo(pX + 5, pY);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(pX + 1, pY + (dH < 0 ? -6 : 6));
-        ctx.lineTo(pX + 5, pY);
-        ctx.lineTo(pX + 9, pY + (dH < 0 ? -6 : 6));
-        ctx.stroke();
-
-        // Labels
-        ctx.font = '600 12px Inter, sans-serif';
-        ctx.fillStyle = '#1D1D1F';
-        ctx.textAlign = 'center';
-        ctx.fillText('Reactants', rX, rY + 14);
-        ctx.fillText('Products', pX, pY + (dH < 0 ? 14 : -6));
-
-        ctx.fillStyle = '#D6428F';
-        ctx.fillText('Eₐ', tX + 35, (rY + tY) / 2 + 3);
-
-        ctx.fillStyle = dH < 0 ? '#E8770F' : '#2F5BEA';
-        ctx.fillText('ΔH', pX + 18, (rY + pY) / 2 + 3);
-
-        ctx.fillStyle = '#2F5BEA';
-        ctx.fillText('‡', tX, tY - 6);
-
-        // Axis labels
-        ctx.fillStyle = '#6E6E73';
-        ctx.font = '500 11px Inter, sans-serif';
-        ctx.save();
-        ctx.translate(10, h / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillText('Energy', 0, 0);
-        ctx.restore();
-        ctx.fillText('Reaction Coordinate', w / 2, h - 4);
+    function writeState() {
+        const order = kineticsOrder === null ? '' : String(kineticsOrder);
+        CV.state.write({
+            rx: activePreset ? slug(activePreset.name) : '',
+            T: parseFloat(tempSlider.value), cat: catBox.checked, ord: order,
+            p0: parseFloat(p0Input.value) || 1, a0: parseFloat(a0Input.value) || 1,
+        }, { defaults: DEFAULTS });
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // REACT! — Product-Aware Reaction with Enthalpy
+    // REACT — product-aware reaction with enthalpy
     // ═══════════════════════════════════════════════════════════════
 
-    document.getElementById('btn-react').addEventListener('click', () => {
+    function react() {
         if (atoms.length < 2 || reacting) return;
         if (activePreset) {
             runPresetReaction();
@@ -638,177 +760,155 @@
             atoms.forEach(a => { a.bonds = []; a.charge = 0; });
             atoms.forEach(a => trySmartBond(a));
             updateBondInfo();
-            render();
+            summary.textContent = `Reacted: ${atoms.length} atoms, ${bonds.length} bonds.`;
+            invalidate();
         }
-    });
+    }
+    $('btn-react').addEventListener('click', react);
+
+    const ease = t => t * t * (3 - 2 * t);
+    const PHASES = [600, 900, 600, 800];   // scatter, assemble, bond, show ΔH (ms)
 
     function runPresetReaction() {
         reacting = true;
         saveUndo();
         const preset = activePreset;
-        const cw = W / devicePixelRatio;
-        const ch = H / devicePixelRatio;
-
-        // Calculate enthalpy from bond energies
-        const bondsBreaking = bonds.map(b => b.energy || getBondEnergy(b.a.z, b.b.z, b.order));
-        const totalBroken = bondsBreaking.reduce((s, e) => s + e, 0);
+        const d = presetData(preset);
+        const bond = TH.bondEnergyDH(preset, getBondEnergy);
 
         const startPositions = atoms.map(a => ({ x: a.x, y: a.y }));
-        const productAtomGroups = [];
-        const atomPool = {};
-        atoms.forEach(a => { if (!atomPool[a.z]) atomPool[a.z] = []; atomPool[a.z].push(a); });
-
+        const groups = [];
+        const pool = {};
+        atoms.forEach(a => { (pool[a.z] = pool[a.z] || []).push(a); });
         for (const product of preset.products) {
             for (let pi = 0; pi < product.count; pi++) {
-                const atomRefs = [];
+                const refs = [];
                 let valid = true;
                 for (const z of product.atoms) {
-                    if (!atomPool[z] || atomPool[z].length === 0) { valid = false; break; }
-                    atomRefs.push(atomPool[z].shift());
+                    if (!pool[z] || pool[z].length === 0) { valid = false; break; }
+                    refs.push(pool[z].shift());
                 }
-                if (valid) {
-                    productAtomGroups.push({ atomRefs, blueprint: product });
-                }
+                if (valid) groups.push({ atomRefs: refs, blueprint: product });
             }
         }
-
-        // Calculate energy of formed bonds
-        let totalFormed = 0;
-        productAtomGroups.forEach(g => {
-            g.blueprint.bonds.forEach(bDef => {
-                const [ai, bi, order] = bDef;
-                totalFormed += getBondEnergy(g.atomRefs[ai].z, g.atomRefs[bi].z, order);
-            });
-        });
-
-        const deltaH = totalBroken - totalFormed;  // + = endothermic, - = exothermic
-        const presetDH = preset.deltaH ?? deltaH;
-
-        // Phase timing
-        const P1 = 600, P2 = 900, P3 = 600, P4 = 800;
 
         bonds.length = 0;
         atoms.forEach(a => { a.bonds = []; a.charge = 0; });
 
-        const scatterPositions = atoms.map(a => ({
-            x: a.x + (Math.random() - 0.5) * 80,
-            y: a.y + (Math.random() - 0.5) * 80
-        }));
-
-        const targetPositions = new Map();
-        productAtomGroups.forEach((group, groupIndex) => {
-            const center = groupCenter(groupIndex, productAtomGroups.length);
+        const scatter = atoms.map(a => ({ x: a.x + (Math.random() - 0.5) * 80, y: a.y + (Math.random() - 0.5) * 80 }));
+        const targets = new Map();
+        groups.forEach((group, gi) => {
+            const center = groupCenter(gi, groups.length);
             group.atomRefs.forEach((atom, i) => {
                 const layout = group.blueprint.layout[i];
-                targetPositions.set(atom.id, { x: center.x + layout.x, y: center.y + layout.y });
+                targets.set(atom.id, { x: center.x + layout.x, y: center.y + layout.y });
             });
         });
-        atoms.forEach(a => { if (!targetPositions.has(a.id)) targetPositions.set(a.id, { x: a.x, y: a.y }); });
+        atoms.forEach(a => { if (!targets.has(a.id)) targets.set(a.id, { x: a.x, y: a.y }); });
 
-        let startTime = null;
-        let bondsFormed = false;
-
-        function animateStep(timestamp) {
-            if (!startTime) startTime = timestamp;
-            const elapsed = timestamp - startTime;
-            const total = P1 + P2 + P3 + P4;
-
-            const ease = t => t * t * (3 - 2 * t);
-
-            if (elapsed < P1) {
-                const t = ease(elapsed / P1);
-                atoms.forEach((a, i) => {
-                    a.x = startPositions[i].x + (scatterPositions[i].x - startPositions[i].x) * t;
-                    a.y = startPositions[i].y + (scatterPositions[i].y - startPositions[i].y) * t;
-                });
-            } else if (elapsed < P1 + P2) {
-                const t = ease((elapsed - P1) / P2);
-                atoms.forEach((a, i) => {
-                    const target = targetPositions.get(a.id);
-                    a.x = scatterPositions[i].x + (target.x - scatterPositions[i].x) * t;
-                    a.y = scatterPositions[i].y + (target.y - scatterPositions[i].y) * t;
-                });
-            } else if (elapsed < P1 + P2 + P3) {
-                atoms.forEach(a => {
-                    const target = targetPositions.get(a.id);
-                    a.x = target.x; a.y = target.y;
-                });
-
-                if (!bondsFormed) {
-                    bondsFormed = true;
-                    productAtomGroups.forEach(group => {
-                        const bp = group.blueprint;
-                        bp.bonds.forEach((bDef, bi) => {
-                            const [ai, bi2, order] = bDef;
-                            const atomA = group.atomRefs[ai], atomB = group.atomRefs[bi2];
-                            let bondType = (bp.bondTypes && bp.bondTypes[bi]) ? bp.bondTypes[bi] : determineBondType(atomA.z, atomB.z);
-                            const energy = getBondEnergy(atomA.z, atomB.z, order);
-                            const ionic = ionicCharacter(atomA.z, atomB.z);
-                            const bond = { a: atomA, b: atomB, order, type: bondType, energy, ionicPct: ionic };
-                            bonds.push(bond);
-                            atomA.bonds.push(bond);
-                            atomB.bonds.push(bond);
-
-                            if (bondType === 'ionic') {
-                                const p1 = getProps(atomA.z), p2 = getProps(atomB.z);
-                                if (p1.isMetal) { atomA.charge = Math.min(p1.valence, order); atomB.charge = -Math.min(p1.valence, order); }
-                                else if (p2.isMetal) { atomB.charge = Math.min(p2.valence, order); atomA.charge = -Math.min(p2.valence, order); }
-                            }
-                        });
-                    });
-
-                    // Spawn reaction particles
-                    spawnReactionParticles(presetDH, cw / 2, ch / 2);
-                }
-            } else if (elapsed < total) {
-                // Phase 4: show enthalpy
-                const t = ease((elapsed - P1 - P2 - P3) / P4);
-                showEnthalpy(presetDH, t);
-            } else {
-                reacting = false;
-                showEnthalpy(presetDH, 1);
-                updateBondInfo();
-                updateThermo(activePreset, parseFloat(tempSlider.value));
-                render();
-                return;
-            }
-
-            render();
-            requestAnimationFrame(animateStep);
+        anim = { t0: null, startPositions, scatter, targets, groups, bondsFormed: false, dH: d.dH, dHbond: bond.dH };
+        updateCanvasControls();
+        if (CV.prefs.reducedMotion()) {
+            // No motion: jump straight to the products.
+            atoms.forEach(a => { const t = targets.get(a.id); a.x = t.x; a.y = t.y; });
+            formProductBonds(anim, false);
+            finishReaction();
+            invalidate();
+            return;
         }
-        requestAnimationFrame(animateStep);
+        loop.start();
     }
 
-    // ─── Enthalpy Display ───
-    function showEnthalpy(deltaH, t) {
-        const overlay = document.getElementById('energy-overlay');
-        overlay.style.display = 'flex';
+    function formProductBonds(a, withParticles) {
+        a.bondsFormed = true;
+        a.groups.forEach(group => {
+            const bp = group.blueprint;
+            bp.bonds.forEach(([ai, bi, order], idx) => {
+                const atomA = group.atomRefs[ai], atomB = group.atomRefs[bi];
+                const type = (bp.bondTypes && bp.bondTypes[idx]) || determineBondType(atomA.z, atomB.z);
+                makeBond(atomA, atomB, order, type);
+                if (type === 'ionic') {
+                    const p1 = getProps(atomA.z), p2 = getProps(atomB.z);
+                    if (p1.isMetal) { atomA.charge = Math.min(p1.valence, order); atomB.charge = -Math.min(p1.valence, order); }
+                    else if (p2.isMetal) { atomB.charge = Math.min(p2.valence, order); atomA.charge = -Math.min(p2.valence, order); }
+                }
+            });
+        });
+        if (withParticles) spawnReactionParticles(a.dH, view.width / 2, view.height / 2);
+    }
 
-        const label = document.getElementById('energy-label');
-        const fill = document.getElementById('energy-bar-fill');
-        const typeEl = document.getElementById('energy-type');
+    function stepAnimation(now) {
+        const a = anim;
+        if (a.t0 === null) a.t0 = now;
+        const elapsed = now - a.t0;
+        const [P1, P2, P3, P4] = PHASES;
+        if (elapsed < P1) {
+            const t = ease(elapsed / P1);
+            atoms.forEach((at, i) => {
+                at.x = a.startPositions[i].x + (a.scatter[i].x - a.startPositions[i].x) * t;
+                at.y = a.startPositions[i].y + (a.scatter[i].y - a.startPositions[i].y) * t;
+            });
+        } else if (elapsed < P1 + P2) {
+            const t = ease((elapsed - P1) / P2);
+            atoms.forEach((at, i) => {
+                const target = a.targets.get(at.id);
+                at.x = a.scatter[i].x + (target.x - a.scatter[i].x) * t;
+                at.y = a.scatter[i].y + (target.y - a.scatter[i].y) * t;
+            });
+        } else if (elapsed < P1 + P2 + P3) {
+            atoms.forEach(at => { const t = a.targets.get(at.id); at.x = t.x; at.y = t.y; });
+            if (!a.bondsFormed) formProductBonds(a, true);
+        } else if (elapsed < P1 + P2 + P3 + P4) {
+            if (!a.bondsFormed) formProductBonds(a, true);
+            showEnthalpy(a.dH, ease((elapsed - P1 - P2 - P3) / P4), a.dHbond);
+        } else {
+            if (!a.bondsFormed) formProductBonds(a, true);
+            finishReaction();
+        }
+    }
 
-        const val = Math.round(deltaH * t);
-        label.textContent = `ΔH = ${val} kcal/mol`;
+    function finishReaction() {
+        const a = anim;
+        anim = null;
+        reacting = false;
+        showEnthalpy(a.dH, 1, a.dHbond);
+        updateBondInfo();
+        updateThermo();
+        summary.textContent = `Reacted: ${activePreset.equation}. ΔH° = ${fmtEU(a.dH)}.`;
+        emit('react');
+    }
 
-        const pct = Math.min(Math.abs(val) / 400 * 100, 100);
-        fill.style.width = pct + '%';
-
-        if (deltaH < 0) {
+    // ─── Enthalpy overlay ───
+    function showEnthalpy(dH, t, dHbond) {
+        lastOverlay = { dH, dHbond };
+        const overlay = $('energy-overlay');
+        overlay.hidden = false;
+        const fill = $('energy-bar-fill');
+        const typeEl = $('energy-type');
+        const val = TH.energy(dH * t, unit);
+        const label = `ΔH° = ${Math.round(val)} ${eUnit()}`;
+        // Only announce the final value: the label is a live region.
+        const labelEl = $('energy-label');
+        labelEl.setAttribute('aria-live', t >= 1 ? 'polite' : 'off');
+        labelEl.textContent = label;
+        fill.style.width = Math.min(Math.abs(dH * t) / 1700 * 100, 100) + '%';
+        const bondNote = dHbond === undefined ? '' : ` (bond estimate ${Math.round(TH.energy(dHbond, unit))})`;
+        if (dH < 0) {
             fill.className = 'energy-bar-fill exothermic';
-            typeEl.textContent = 'Exothermic: energy released';
+            typeEl.textContent = 'Exothermic: energy released' + bondNote;
             typeEl.className = 'energy-type exo';
         } else {
             fill.className = 'energy-bar-fill endothermic';
-            typeEl.textContent = 'Endothermic: energy absorbed';
+            typeEl.textContent = 'Endothermic: energy absorbed' + bondNote;
             typeEl.className = 'energy-type endo';
         }
     }
 
-    // ─── Reaction Particles ───
-    function spawnReactionParticles(deltaH, cx, cy) {
-        const isExo = deltaH < 0;
-        const count = Math.min(Math.abs(deltaH) / 5, 40);
+    // ─── Reaction particles ───
+    function spawnReactionParticles(dHkJ, cx, cy) {
+        const isExo = dHkJ < 0;
+        const count = Math.min(Math.abs(dHkJ) / 20, 40);
+        const base = isExo ? [C['data-orange'], C['data-red'], C['data-amber']] : [C['data-blue'], C['data-teal']];
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2;
             const speed = 1 + Math.random() * 3;
@@ -819,140 +919,207 @@
                 vy: Math.sin(angle) * speed,
                 life: 60 + Math.random() * 40,
                 maxLife: 100,
-                color: isExo
-                    ? `hsl(${20 + Math.random() * 30}, 90%, ${45 + Math.random() * 15}%)`
-                    : `hsl(${200 + Math.random() * 40}, 75%, ${45 + Math.random() * 15}%)`,
-                size: 2 + Math.random() * 3
+                color: base[i % base.length],
+                size: 2 + Math.random() * 3,
             });
         }
     }
 
-    // ─── Bond Info Panel ───
+    function stepParticles(dt) {
+        const f = dt * 60;   // the motion constants were tuned per 60 Hz frame
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * f; p.y += p.vy * f;
+            p.vy += 0.02 * f;
+            p.life -= f;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    // ─── Bond info panel ───
     function updateBondInfo() {
         updateCanvasControls();
-        const section = document.getElementById('bond-info-section');
-        const content = document.getElementById('bond-info-content');
-
+        const section = $('bond-info-section');
+        const content = $('bond-info-content');
         if (bonds.length === 0) {
-            section.style.display = 'none';
+            section.hidden = true;
+            content.replaceChildren();
             return;
         }
-
-        section.style.display = 'block';
-        let html = '<div class="bond-info-grid">';
-
-        // Deduplicate bond types
+        section.hidden = false;
+        const grid = el('div', 'bond-info-grid');
         const seen = new Set();
         bonds.forEach(b => {
             const el1 = getElementInfo(b.a.z), el2 = getElementInfo(b.b.z);
             const key = `${Math.min(b.a.z, b.b.z)}-${Math.max(b.a.z, b.b.z)}-${b.order}`;
             if (seen.has(key)) return;
             seen.add(key);
-
             const orderStr = b.order === 1 ? 'Single' : b.order === 2 ? 'Double' : 'Triple';
             const typeStr = b.type === 'ionic' ? 'Ionic' : b.type === 'polar' ? 'Polar Covalent' : 'Nonpolar Covalent';
-            const typeClass = b.type === 'ionic' ? 'ionic' : b.type === 'polar' ? 'polar' : 'nonpolar';
-
-            html += `
-                <div class="bond-info-row">
-                    <div class="bond-pair">${el1.symbol}${b.order > 1 ? '═'.repeat(b.order - 1) : '─'}${el2.symbol}</div>
-                    <div class="bond-details">
-                        <span class="bond-tag ${typeClass}">${typeStr}</span>
-                        <span class="bond-tag order">${orderStr}</span>
-                    </div>
-                    <div class="bond-numbers">
-                        <span title="Bond energy">${Math.round(b.energy || 0)} kcal</span>
-                        <span title="Ionic character">${b.ionicPct || 0}% ionic</span>
-                    </div>
-                </div>
-            `;
+            const row = el('div', 'bond-info-row');
+            const glyph = b.order === 3 ? '≡' : b.order === 2 ? '═' : '─';
+            const details = el('div', 'bond-details');
+            details.append(el('span', 'bond-tag ' + b.type, typeStr), el('span', 'bond-tag order', orderStr));
+            const nums = el('div', 'bond-numbers');
+            const e = el('span', '', `${Math.round(TH.energy(b.energy || 0, unit))} ${eUnit()}`);
+            e.title = 'Mean bond enthalpy';
+            const ion = el('span', '', `${b.ionicPct || 0}% ionic`);
+            ion.title = 'Ionic character';
+            nums.append(e, ion);
+            row.append(el('div', 'bond-pair', `${el1.symbol}${glyph}${el2.symbol}`), details, nums);
+            grid.append(row);
         });
-
-        html += '</div>';
-
-        // VSEPR info for central atoms
+        const shapes = [];
         atoms.forEach(a => {
             if (a.bonds.length >= 2) {
                 const shape = getMolecularShape(a);
-                if (shape) {
-                    const el = getElementInfo(a.z);
-                    html += `<div class="vsepr-label">${el.symbol}: ${shape.shape} (${shape.angle}°)</div>`;
-                }
+                if (shape) shapes.push(el('div', 'vsepr-label', `${getElementInfo(a.z).symbol}: ${shape.shape} (${shape.angle}°)`));
             }
         });
-
-        content.innerHTML = html;
+        content.replaceChildren(grid, ...shapes);
     }
 
-    // ─── Load Preset ───
+    // ─── Presets ───
     function groupCenter(index, count) {
-        const width = W / devicePixelRatio, height = H / devicePixelRatio;
+        const width = view.width, height = view.height;
         const columns = Math.min(count, Math.max(1, Math.floor(width / 110)));
         const rows = Math.ceil(count / columns);
         const row = Math.floor(index / columns);
         const inRow = Math.min(columns, count - row * columns);
-        return {
-            x: ((index % columns) + 0.5) * width / inRow,
-            y: (row + 0.5) * height / rows
-        };
+        return { x: ((index % columns) + 0.5) * width / inRow, y: (row + 0.5) * height / rows };
     }
 
-    function loadPreset(idx) {
+    function showEquationDH() {
+        const d = presetData(activePreset);
+        const dhEl = $('eq-dh');
+        dhEl.textContent = `ΔH° = ${fmtEU(d.dH)}`;
+        dhEl.className = 'equation-dh ' + (d.dH < 0 ? 'exo' : 'endo');
+    }
+
+    function loadPreset(idx, opts) {
         if (reacting) return;
         const preset = PRESET_REACTIONS[idx];
+        if (!preset) return;
         activePreset = preset;
         atoms.length = 0; bonds.length = 0; particles.length = 0;
         undoStack.length = 0;
+        lastOverlay = null;
+        if (!(opts && opts.keepKinetics)) { kineticsOrder = null; catBox.checked = false; }
 
-        const totalGroups = preset.reactantMolecules.reduce((count, mol) => count + mol.count, 0);
+        const totalGroups = preset.reactantMolecules.reduce((n, mol) => n + mol.count, 0);
         let groupIndex = 0;
-
         for (const mol of preset.reactantMolecules) {
             for (let mi = 0; mi < mol.count; mi++) {
                 const center = groupCenter(groupIndex++, totalGroups);
-                const molAtoms = [];
-                mol.atoms.forEach((z, ai) => {
+                const molAtoms = mol.atoms.map((z, ai) => {
                     const angle = mol.atoms.length > 1 ? (ai / mol.atoms.length) * Math.PI * 2 : 0;
                     const spread = mol.atoms.length > 1 ? 28 : 0;
-                    const x = center.x + Math.cos(angle) * spread;
-                    const y = center.y + Math.sin(angle) * spread;
-                    molAtoms.push(addAtomSilent(z, x, y));
+                    return addAtomSilent(z, center.x + Math.cos(angle) * spread, center.y + Math.sin(angle) * spread);
                 });
-
-                if (mol.bonds) {
-                    mol.bonds.forEach(bDef => {
-                        const [ai, bi, order] = bDef;
-                        const atomA = molAtoms[ai], atomB = molAtoms[bi];
-                        const bondType = determineBondType(atomA.z, atomB.z);
-                        const energy = getBondEnergy(atomA.z, atomB.z, order);
-                        const ionic = ionicCharacter(atomA.z, atomB.z);
-                        const bond = { a: atomA, b: atomB, order, type: bondType, energy, ionicPct: ionic };
-                        bonds.push(bond);
-                        atomA.bonds.push(bond);
-                        atomB.bonds.push(bond);
-                    });
-                }
+                (mol.bonds || []).forEach(([ai, bi, order]) => makeBond(molAtoms[ai], molAtoms[bi], order));
             }
         }
 
-        // Show equation + metadata
-        document.getElementById('equation-section').style.display = 'block';
-        document.getElementById('eq-text').textContent = preset.equation;
-        document.getElementById('eq-name').textContent = preset.name + ' — ' + preset.type;
+        $('equation-section').hidden = false;
+        $('eq-text').textContent = preset.equation;
+        $('eq-name').textContent = preset.name + ' — ' + preset.type;
+        showEquationDH();
+        $('eq-geometry').textContent = preset.geometry || '';
+        $('eq-hybrid').textContent = preset.hybridization || '';
+        $('energy-overlay').hidden = true;
 
-        const dhEl = document.getElementById('eq-dh');
-        dhEl.textContent = `ΔH° = ${preset.deltaH} kcal/mol`;
-        dhEl.className = 'equation-dh ' + (preset.deltaH < 0 ? 'exo' : 'endo');
-
-        document.getElementById('eq-geometry').textContent = preset.geometry || '';
-        document.getElementById('eq-hybrid').textContent = preset.hybridization || '';
-
-        document.getElementById('energy-overlay').style.display = 'none';
-
+        markActivePreset();
         buildBalancer(preset);
         updateBondInfo();
-        updateThermo(preset, parseFloat(tempSlider.value));
-        render();
+        updateThermo();
+        writeState();
+        invalidate();
+        emit('preset');
+    }
+
+    const presetButtons = [];
+    function buildPresets() {
+        const list = $('preset-list');
+        PRESET_REACTIONS.forEach((preset, idx) => {
+            const btn = el('button', 'preset-btn');
+            btn.type = 'button';
+            btn.setAttribute('aria-pressed', 'false');
+            const top = el('div', 'preset-top');
+            top.append(el('span', 'preset-name', preset.name), el('span', 'preset-type', preset.type));
+            const bottom = el('div', 'preset-bottom');
+            const dh = el('span', 'preset-dh');
+            bottom.append(dh);
+            btn.append(top, bottom);
+            btn.addEventListener('click', () => loadPreset(idx));
+            presetButtons.push({ btn, dh, preset });
+            list.append(btn);
+        });
+        refreshPresetLabels();
+    }
+    function refreshPresetLabels() {
+        presetButtons.forEach(({ dh, preset }) => {
+            const v = presetData(preset).dH;
+            dh.textContent = `${v > 0 ? '+' : ''}${fmtE(v)} ${unit === 'kcal' ? 'kcal' : 'kJ'}`;
+            dh.className = 'preset-dh ' + (v < 0 ? 'exo' : 'endo');
+        });
+    }
+    function markActivePreset() {
+        presetButtons.forEach(({ btn, preset }) => btn.setAttribute('aria-pressed', String(preset === activePreset)));
+    }
+
+    // ─── Equation balancer ───
+    function buildBalancer(preset) {
+        $('balancer-section').hidden = false;
+        const container = $('balance-terms');
+        container.replaceChildren();
+        const q = preset.balanceQuestion;
+        const allTerms = [];
+        const addSide = (formulas) => formulas.forEach((formula, i) => {
+            if (i > 0) container.append(el('span', 'balance-operator', '+'));
+            const term = createBalanceTerm(formula);
+            container.append(term.el);
+            allTerms.push(term);
+        });
+        addSide(Object.keys(q.reactants));
+        container.append(el('span', 'balance-arrow', '→'));
+        addSide(Object.keys(q.products));
+
+        $('btn-check').onclick = () => {
+            const userAnswer = {};
+            allTerms.forEach(t => { userAnswer[t.formula] = t.value; });
+            const correct = Object.keys(q.answer).every(k => userAnswer[k] === q.answer[k]);
+            const fb = $('balance-feedback');
+            fb.classList.remove('hidden', 'correct', 'incorrect');
+            if (correct) {
+                fb.classList.add('correct');
+                fb.textContent = 'Perfectly balanced';
+                score++;
+            } else {
+                fb.classList.add('incorrect');
+                fb.textContent = 'Not quite: check the atom counts';
+                score = Math.max(0, score - 1);
+            }
+            $('score-num').textContent = score;
+        };
+        $('balance-feedback').classList.add('hidden');
+    }
+
+    function createBalanceTerm(formula) {
+        const term = { formula, value: 1, el: null };
+        const div = el('div', 'balance-term');
+        const minus = el('button', 'coeff-btn', '−');
+        minus.type = 'button';
+        minus.setAttribute('aria-label', `Decrease coefficient of ${formula}`);
+        const val = el('span', 'coeff-value', '1');
+        val.setAttribute('aria-live', 'polite');
+        const plus = el('button', 'coeff-btn', '+');
+        plus.type = 'button';
+        plus.setAttribute('aria-label', `Increase coefficient of ${formula}`);
+        minus.addEventListener('click', () => { term.value = Math.max(1, term.value - 1); val.textContent = term.value; });
+        plus.addEventListener('click', () => { term.value = Math.min(10, term.value + 1); val.textContent = term.value; });
+        div.append(minus, val, plus, el('span', 'balance-formula', formula));
+        term.el = div;
+        return term;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -960,12 +1127,11 @@
     // ═══════════════════════════════════════════════════════════════
 
     function render() {
-        const w = W / devicePixelRatio;
-        const h = H / devicePixelRatio;
+        const w = view.width, h = view.height;
         ctx.clearRect(0, 0, w, h);
 
         // Grid dots
-        ctx.fillStyle = 'rgba(29,29,31,0.07)';
+        ctx.fillStyle = alpha(C.ink, 0.07);
         for (let gx = 0; gx < w; gx += 40) {
             for (let gy = 0; gy < h; gy += 40) {
                 ctx.beginPath();
@@ -978,111 +1144,97 @@
         bonds.forEach(bond => {
             const { a, b, order, type } = bond;
             const dx = b.x - a.x, dy = b.y - a.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
+            const dist = Math.hypot(dx, dy);
             if (dist === 0) return;
             const nx = -dy / dist, ny = dx / dist;
-
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
             ctx.lineCap = 'round';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
 
             if (type === 'ionic') {
-                // Ionic: animated dashed golden line
                 ctx.setLineDash([4, 6]);
-                ctx.strokeStyle = 'rgba(201,138,0,0.7)';
+                ctx.strokeStyle = alpha(C['data-amber'], 0.7);
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
                 ctx.stroke();
                 ctx.setLineDash([]);
-
-                // Ionic % label
-                ctx.font = '11px Inter, sans-serif';
-                ctx.fillStyle = '#9A6A00';
-                ctx.textAlign = 'center';
-                ctx.fillText(`${bond.ionicPct}% ionic`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 10);
-            } else {
-                const bondColor = type === 'polar' ? 'rgba(47,91,234,0.7)' : 'rgba(29,29,31,0.50)';
-                const glowColor = type === 'polar' ? 'rgba(47,91,234,0.14)' : 'rgba(29,29,31,0.07)';
-
-                for (let i = 0; i < order; i++) {
-                    const offset = (i - (order - 1) / 2) * 6;
-                    const ax = a.x + nx * offset, ay = a.y + ny * offset;
-                    const bx = b.x + nx * offset, by = b.y + ny * offset;
-
-                    // Glow
-                    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-                    ctx.strokeStyle = glowColor; ctx.lineWidth = 6; ctx.stroke();
-
-                    // Line
-                    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-                    ctx.strokeStyle = bondColor; ctx.lineWidth = 2; ctx.stroke();
-                }
-
-                // Polarity labels
-                if (type === 'polar') {
-                    const en_a = getEN(a.z), en_b = getEN(b.z);
-                    ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    if (en_a > en_b) {
-                        ctx.fillStyle = '#2F5BEA'; ctx.fillText('δ⁻', a.x + nx * 16, a.y + ny * 16);
-                        ctx.fillStyle = '#C2570C'; ctx.fillText('δ⁺', b.x - nx * 16, b.y - ny * 16);
-                    } else {
-                        ctx.fillStyle = '#2F5BEA'; ctx.fillText('δ⁻', b.x + nx * 16, b.y + ny * 16);
-                        ctx.fillStyle = '#C2570C'; ctx.fillText('δ⁺', a.x - nx * 16, a.y - ny * 16);
-                    }
-
-                    // % ionic on polar bonds
-                    ctx.font = '10px Inter, sans-serif';
-                    ctx.fillStyle = '#6E6E73';
-                    ctx.fillText(`${bond.ionicPct}%`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 10);
-                }
-
-                // Bond energy label (subtle)
-                if (bond.energy && !reacting) {
-                    ctx.font = '10px Inter, sans-serif';
-                    ctx.fillStyle = '#8A8A90';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`${Math.round(bond.energy)}`, (a.x + b.x) / 2, (a.y + b.y) / 2 + 10);
-                }
+                ctx.font = font(11, 500);
+                ctx.fillStyle = C['text-amber'];
+                ctx.fillText(`${bond.ionicPct}% ionic`, mx, my - 10);
+                return;
+            }
+            const bondColor = type === 'polar' ? alpha(C.accent, 0.7) : alpha(C.ink, 0.5);
+            const glowColor = type === 'polar' ? alpha(C.accent, 0.14) : alpha(C.ink, 0.07);
+            for (let i = 0; i < order; i++) {
+                const offset = (i - (order - 1) / 2) * 6;
+                const ax = a.x + nx * offset, ay = a.y + ny * offset;
+                const bx = b.x + nx * offset, by = b.y + ny * offset;
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+                ctx.strokeStyle = glowColor; ctx.lineWidth = 6; ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+                ctx.strokeStyle = bondColor; ctx.lineWidth = 2; ctx.stroke();
+            }
+            if (type === 'polar') {
+                const neg = getEN(a.z) > getEN(b.z) ? a : b, pos = neg === a ? b : a;
+                const s = neg === a ? 1 : -1;
+                ctx.font = font(12, 500);
+                ctx.fillStyle = C['text-blue'];
+                ctx.fillText('δ⁻', neg.x + nx * 16 * s, neg.y + ny * 16 * s);
+                ctx.fillStyle = C['text-orange'];
+                ctx.fillText('δ⁺', pos.x - nx * 16 * s, pos.y - ny * 16 * s);
+                ctx.font = font(10, 500);
+                ctx.fillStyle = C.muted;
+                ctx.fillText(`${bond.ionicPct}%`, mx, my - 10);
+            }
+            if (bond.energy && !reacting) {
+                ctx.font = font(10, 500);
+                ctx.fillStyle = C.muted;
+                ctx.fillText(`${Math.round(TH.energy(bond.energy, unit))}`, mx, my + 10);
             }
         });
 
         // ── Atoms ──
         atoms.forEach(atom => {
-            const el = getElementInfo(atom.z);
+            const info = getElementInfo(atom.z);
             const color = getElementColor(atom.z);
             const r = atomRadius(atom.z);
             const props = getProps(atom.z);
-            const isHovered = hoveredAtom === atom || selectedAtom === atom;
+            const isHot = hoveredAtom === atom || selectedAtom === atom;
 
-            // Electron cloud (covalent radius visualization)
             const cloudR = r * 1.8;
             const cloud = ctx.createRadialGradient(atom.x, atom.y, r * 0.3, atom.x, atom.y, cloudR);
             cloud.addColorStop(0, color + '18');
             cloud.addColorStop(0.6, color + '08');
-            cloud.addColorStop(1, 'transparent');
+            cloud.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.fillStyle = cloud;
             ctx.beginPath(); ctx.arc(atom.x, atom.y, cloudR, 0, Math.PI * 2); ctx.fill();
 
-            // Atom body
             ctx.beginPath();
             ctx.arc(atom.x, atom.y, r, 0, Math.PI * 2);
-            ctx.fillStyle = color + (isHovered ? '35' : '18');
+            ctx.fillStyle = color + (isHot ? '35' : '18');
             ctx.fill();
-            ctx.strokeStyle = color + (isHovered ? 'cc' : '88');
-            ctx.lineWidth = isHovered ? 2.5 : 1.5;
+            ctx.strokeStyle = color + (isHot ? 'cc' : '88');
+            ctx.lineWidth = isHot ? 2.5 : 1.5;
             ctx.stroke();
+            if (selectedAtom === atom) {
+                ctx.setLineDash([3, 3]);
+                ctx.strokeStyle = C.accent;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.arc(atom.x, atom.y, r + 4, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+            }
 
-            // Symbol
-            ctx.fillStyle = color;
-            ctx.font = `bold ${Math.max(11, r * 0.7)}px Inter, sans-serif`;
+            ctx.fillStyle = C.ink;
+            ctx.font = font(Math.max(11, r * 0.7), 700, 'display');
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(el.symbol, atom.x, atom.y - 1);
+            ctx.fillText(info.symbol, atom.x, atom.y - 1);
+            ctx.fillStyle = C.muted;
+            ctx.font = font(10, 500, 'mono');
+            ctx.fillText(atom.z, atom.x, atom.y + r * 0.58);
 
-            // Atomic number
-            ctx.fillStyle = '#8A8A90';
-            ctx.font = '11px Inter, sans-serif';
-            ctx.fillText(atom.z, atom.x, atom.y + r * 0.55);
-
-            // Lone pairs (Lewis dots)
+            // Lone pairs (Lewis dots), placed in the largest gap between bonds
             const usedBonds = atom.bonds.reduce((s, b) => s + b.order, 0);
             const lonePairCount = props.lonePairs || 0;
             if (lonePairCount > 0 && !props.isMetal) {
@@ -1090,15 +1242,12 @@
                     const other = b.a === atom ? b.b : b.a;
                     return Math.atan2(other.y - atom.y, other.x - atom.x);
                 });
-
-                // Place lone pairs away from bonds
                 for (let lp = 0; lp < lonePairCount; lp++) {
                     let angle;
                     if (bondAngles.length === 0) {
                         angle = (lp / lonePairCount) * Math.PI * 2;
                     } else {
-                        // Find gap between bonds
-                        const sorted = [...bondAngles].sort((a, b) => a - b);
+                        const sorted = [...bondAngles].sort((p, q) => p - q);
                         let maxGap = 0, gapStart = 0;
                         for (let gi = 0; gi < sorted.length; gi++) {
                             const next = (gi + 1) % sorted.length;
@@ -1108,219 +1257,163 @@
                         }
                         angle = gapStart + maxGap * (lp + 1) / (lonePairCount + 1);
                     }
-
-                    const d1 = r + 6, d2 = r + 10;
-                    const perpOff = 2;
+                    const d1 = r + 6, d2 = r + 10, off = 2;
                     const cx = Math.cos(angle), sy = Math.sin(angle);
-
                     ctx.fillStyle = color + '80';
                     ctx.beginPath();
-                    ctx.arc(atom.x + cx * d1 - sy * perpOff, atom.y + sy * d1 + cx * perpOff, 2, 0, Math.PI * 2);
+                    ctx.arc(atom.x + cx * d1 - sy * off, atom.y + sy * d1 + cx * off, 2, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.beginPath();
-                    ctx.arc(atom.x + cx * d2 + sy * perpOff, atom.y + sy * d2 - cx * perpOff, 2, 0, Math.PI * 2);
+                    ctx.arc(atom.x + cx * d2 + sy * off, atom.y + sy * d2 - cx * off, 2, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
 
-            // Free bonding dots (available bonds)
+            // Free bonding sites
             const freeBonds = Math.max(0, props.maxBonds - usedBonds);
             if (freeBonds > 0 && !props.isMetal) {
                 for (let i = 0; i < freeBonds; i++) {
-                    const angle = (i / Math.max(freeBonds, 1)) * Math.PI * 2 - Math.PI / 2;
-                    // Check this position doesn't overlap with lone pairs
-                    const ddx = Math.cos(angle) * (r + 8);
-                    const ddy = Math.sin(angle) * (r + 8);
+                    const angle = (i / freeBonds) * Math.PI * 2 - Math.PI / 2;
                     ctx.beginPath();
-                    ctx.arc(atom.x + ddx, atom.y + ddy, 2.5, 0, Math.PI * 2);
+                    ctx.arc(atom.x + Math.cos(angle) * (r + 8), atom.y + Math.sin(angle) * (r + 8), 2.5, 0, Math.PI * 2);
                     ctx.fillStyle = color + '60';
                     ctx.fill();
                 }
             }
 
-            // Charge label
             if (atom.charge !== 0) {
-                const chargeStr = atom.charge > 0
-                    ? (atom.charge === 1 ? '⁺' : `${atom.charge}⁺`)
-                    : (atom.charge === -1 ? '⁻' : `${Math.abs(atom.charge)}⁻`);
-                ctx.fillStyle = atom.charge > 0 ? '#E8770F' : '#2F5BEA';
-                ctx.font = 'bold 11px Inter, sans-serif';
+                const n = Math.abs(atom.charge);
+                const chargeStr = (n === 1 ? '' : n) + (atom.charge > 0 ? '⁺' : '⁻');
+                ctx.fillStyle = atom.charge > 0 ? C['text-orange'] : C['text-blue'];
+                ctx.font = font(11, 700);
                 ctx.textAlign = 'left'; ctx.textBaseline = 'top';
                 ctx.fillText(chargeStr, atom.x + r - 6, atom.y - r - 6);
             }
 
-            // VSEPR shape label (on hover)
-            if (isHovered && atom.bonds.length >= 2) {
+            if (isHot && atom.bonds.length >= 2) {
                 const shape = getMolecularShape(atom);
                 if (shape) {
-                    ctx.fillStyle = '#515154';
-                    ctx.font = 'bold 10px Inter, sans-serif';
-                    ctx.textAlign = 'center';
+                    ctx.fillStyle = C['muted-strong'];
+                    ctx.font = font(10, 700);
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillText(`${shape.shape} ${shape.angle}°`, atom.x, atom.y - r - 14);
                 }
             }
         });
 
         // ── Drag hint lines ──
-        if (dragging && !reacting) {
-            const avail = getAvailableBonds(dragging);
-            if (avail > 0) {
-                for (const other of atoms) {
-                    if (other === dragging || getAvailableBonds(other) <= 0 || !canBond(dragging.z, other.z)) continue;
-                    const dx = other.x - dragging.x, dy = other.y - dragging.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < BOND_DIST * 1.5) {
-                        const bondType = determineBondType(dragging.z, other.z);
-                        ctx.setLineDash([4, 4]);
-                        ctx.strokeStyle = bondType === 'ionic' ? 'rgba(201,138,0,0.40)' : 'rgba(47,91,234,0.30)';
-                        ctx.lineWidth = 1;
-                        ctx.beginPath(); ctx.moveTo(dragging.x, dragging.y); ctx.lineTo(other.x, other.y); ctx.stroke();
-                        ctx.setLineDash([]);
-
-                        ctx.font = '11px Inter, sans-serif';
-                        ctx.fillStyle = '#6E6E73';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(bondType, (dragging.x + other.x) / 2, (dragging.y + other.y) / 2 - 8);
-                    }
-                }
+        if (dragging && !reacting && getAvailableBonds(dragging) > 0) {
+            for (const other of atoms) {
+                if (other === dragging || getAvailableBonds(other) <= 0 || !canBond(dragging.z, other.z)) continue;
+                if (Math.hypot(other.x - dragging.x, other.y - dragging.y) >= BOND_DIST * 1.5) continue;
+                const bondType = determineBondType(dragging.z, other.z);
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = bondType === 'ionic' ? alpha(C['data-amber'], 0.4) : alpha(C.accent, 0.3);
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(dragging.x, dragging.y); ctx.lineTo(other.x, other.y); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.font = font(11, 500);
+                ctx.fillStyle = C.muted;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(bondType, (dragging.x + other.x) / 2, (dragging.y + other.y) / 2 - 8);
             }
         }
 
         // ── Particles ──
-        for (let i = particles.length - 1; i >= 0; i--) {
-            const p = particles[i];
-            p.x += p.vx; p.y += p.vy;
-            p.vy += 0.02; // gravity
-            p.life--;
-            if (p.life <= 0) { particles.splice(i, 1); continue; } // life is fractional: drop it before alpha can go negative
-            const alpha = p.life / p.maxLife;
-            ctx.globalAlpha = alpha;
+        particles.forEach(p => {
+            const a = Math.max(0, p.life / p.maxLife);
+            ctx.globalAlpha = a;
             ctx.fillStyle = p.color;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
             ctx.fill();
-            ctx.globalAlpha = 1;
-        }
-    }
-
-    // ─── Presets ───
-    function buildPresets() {
-        const list = document.getElementById('preset-list');
-        PRESET_REACTIONS.forEach((preset, idx) => {
-            const btn = document.createElement('button');
-            btn.className = 'preset-btn';
-            const dhClass = preset.deltaH < 0 ? 'exo' : 'endo';
-            btn.innerHTML = `
-                <div class="preset-top">
-                    <span class="preset-name">${preset.name}</span>
-                    <span class="preset-type">${preset.type}</span>
-                </div>
-                <div class="preset-bottom">
-                    <span class="preset-dh ${dhClass}">${preset.deltaH > 0 ? '+' : ''}${preset.deltaH} kcal</span>
-                </div>
-            `;
-            btn.addEventListener('click', () => loadPreset(idx));
-            list.appendChild(btn);
         });
+        ctx.globalAlpha = 1;
     }
 
-    // ─── Equation Balancer ───
-    function buildBalancer(preset) {
-        const section = document.getElementById('balancer-section');
-        section.style.display = 'block';
+    // ─── Keyboard shortcuts ───
+    function selectNext() {
+        if (!atoms.length) return;
+        const i = atoms.indexOf(selectedAtom);
+        selectedAtom = atoms[(i + 1) % atoms.length];
+        updateCanvasControls();
+        invalidate();
+    }
+    CV.shortcuts.register('r', 'React', react);
+    CV.shortcuts.register('u', 'Undo', undo);
+    CV.shortcuts.register('n', 'Select the next atom', selectNext);
+    CV.shortcuts.register('c', 'Toggle the catalyst', () => {
+        if (catBox.disabled) return;
+        catBox.checked = !catBox.checked;
+        catBox.dispatchEvent(new Event('change'));
+    });
+    CV.shortcuts.register('k', 'Switch energy units (kJ / kcal)', () => setUnit(unit === 'kJ' ? 'kcal' : 'kJ'));
 
-        const container = document.getElementById('balance-terms');
-        container.innerHTML = '';
-
-        const q = preset.balanceQuestion;
-        const allTerms = [];
-
-        Object.keys(q.reactants).forEach((formula, i) => {
-            if (i > 0) {
-                const op = document.createElement('span');
-                op.className = 'balance-operator'; op.textContent = '+';
-                container.appendChild(op);
-            }
-            const term = createBalanceTerm(formula);
-            container.appendChild(term.el);
-            allTerms.push(term);
-        });
-
-        const arrow = document.createElement('span');
-        arrow.className = 'balance-arrow'; arrow.textContent = '→';
-        container.appendChild(arrow);
-
-        Object.keys(q.products).forEach((formula, i) => {
-            if (i > 0) {
-                const op = document.createElement('span');
-                op.className = 'balance-operator'; op.textContent = '+';
-                container.appendChild(op);
-            }
-            const term = createBalanceTerm(formula);
-            container.appendChild(term.el);
-            allTerms.push(term);
-        });
-
-        document.getElementById('btn-check').onclick = () => {
-            const userAnswer = {};
-            allTerms.forEach(t => { userAnswer[t.formula] = t.value; });
-            const correct = Object.keys(q.answer).every(k => userAnswer[k] === q.answer[k]);
-            const fb = document.getElementById('balance-feedback');
-            fb.classList.remove('hidden', 'correct', 'incorrect');
-            if (correct) {
-                fb.classList.add('correct');
-                fb.textContent = 'Perfectly balanced';
-                score++;
-            } else {
-                fb.classList.add('incorrect');
-                fb.textContent = 'Not quite: check the atom counts';
-                score = Math.max(0, score - 1);
-            }
-            document.getElementById('score-num').textContent = score;
-        };
-
-        document.getElementById('balance-feedback').classList.add('hidden');
+    // ─── Explain mode ───
+    if (typeof ChemExplain !== 'undefined') {
+        ChemExplain.register('#thermo-dh-bond', 'Bond-enthalpy ΔH',
+            'ΔH ≈ Σ(bonds broken) − Σ(bonds formed), using mean gas-phase bond enthalpies. It ignores phase changes and lattice energies, so it can differ from the tabulated ΔH°.');
+        ChemExplain.register('#thermo-dg', 'Gibbs energy ΔG°(T)',
+            'ΔG° = ΔH° − TΔS°. Here ΔH° and ΔS° are held at their 298 K values (ΔC<sub>p</sub> = 0), which is a fair approximation over a few hundred kelvin.');
+        ChemExplain.register('#thermo-keq', 'Equilibrium constant K',
+            'K = e<sup>−ΔG°/RT</sup>, with gases relative to 1 bar and pure solids and liquids at activity 1. K &gt; 1 means products are favoured at equilibrium.');
+        ChemExplain.register('#thermo-ea', 'Activation energy',
+            'The barrier from reactants to the transition state (‡). A catalyst offers a different path with a lower E<sub>a</sub>; it does not change ΔH° or K.');
+        ChemExplain.register('#kinetics-card', 'Arrhenius kinetics',
+            'k = A e<sup>−E<sub>a</sub>/RT</sup>. Integrated rate laws: [A] = [A]₀ − kt (zeroth), [A]₀e<sup>−kt</sup> (first), 1/[A] = 1/[A]₀ + kt (second).');
+        ChemExplain.register('#ice-card', 'ICE table',
+            'Initial, Change, Equilibrium partial pressures. The extent x is solved from Q(x) = K. Pure solids and liquids do not appear in Q.');
+        ChemExplain.register('.unit-toggle', 'Energy units', '1 kcal = 4.184 kJ (thermochemical calorie). Your choice is remembered.');
     }
 
-    function createBalanceTerm(formula) {
-        const term = { formula, value: 1, el: null };
-        const div = document.createElement('div');
-        div.className = 'balance-term';
-
-        const minus = document.createElement('button');
-        minus.className = 'coeff-btn'; minus.textContent = '−';
-        const val = document.createElement('span');
-        val.className = 'coeff-value'; val.textContent = '1';
-        const plus = document.createElement('button');
-        plus.className = 'coeff-btn'; plus.textContent = '+';
-        const label = document.createElement('span');
-        label.className = 'balance-formula'; label.textContent = formula;
-
-        minus.addEventListener('click', () => { term.value = Math.max(1, term.value - 1); val.textContent = term.value; });
-        plus.addEventListener('click', () => { term.value = Math.min(10, term.value + 1); val.textContent = term.value; });
-
-        div.appendChild(minus); div.appendChild(val); div.appendChild(plus); div.appendChild(label);
-        term.el = div;
-        return term;
-    }
+    // ─── Host adapter (investigations / external control) ───
+    function emit(evt) { (listeners[evt] || []).concat(listeners['*'] || []).forEach(cb => { try { cb(evt, model); } catch (_) { /* listener error */ } }); }
+    window.ChemVerseHost = {
+        get(name) {
+            switch (name) {
+                case 'preset': return activePreset ? activePreset.name : null;
+                case 'unit': return unit;
+                case 'atoms': return atoms.length;
+                case 'bonds': return bonds.length;
+                case 'catalyst': return catBox.checked;
+                case 'T': return parseFloat(tempSlider.value);
+                case 'fraction': return model.ice ? model.ice.fraction : null;
+                default: return model[name];
+            }
+        },
+        set(name, v) {
+            switch (name) {
+                case 'preset': {
+                    const idx = typeof v === 'number' ? v : PRESET_REACTIONS.findIndex(p => p.name === v || slug(p.name) === v);
+                    loadPreset(idx);
+                    break;
+                }
+                case 'T': tempSlider.value = v; tempSlider.dispatchEvent(new Event('input')); break;
+                case 'unit': setUnit(v); break;
+                case 'catalyst': catBox.checked = !!v; catBox.dispatchEvent(new Event('change')); break;
+                case 'order': orderSelect.value = String(v); orderSelect.dispatchEvent(new Event('change')); break;
+                case 'p0': p0Input.value = v; p0Input.dispatchEvent(new Event('change')); break;
+                case 'a0': a0Input.value = v; a0Input.dispatchEvent(new Event('change')); break;
+                case 'react': react(); break;
+            }
+        },
+        on(evt, cb) { (listeners[evt] = listeners[evt] || []).push(cb); },
+    };
 
     // ─── Init ───
     buildPresets();
-    render();
-
-    let time = 0;
-    function animate() {
-        time += 0.016;
-        if (!reacting) {
-            atoms.forEach(atom => {
-                if (atom.bonds.length === 0 && atom !== dragging) {
-                    atom.y += Math.sin(time * 2 + atom.id) * 0.12;
-                }
-            });
-        }
-        render();
-        requestAnimationFrame(animate);
+    updateUnitLabels();
+    tempSlider.value = String(Math.min(2000, Math.max(200, Math.round(initial.T))));
+    tempDisplay.textContent = tempSlider.value + ' K';
+    a0Input.value = String(initial.a0);
+    p0Input.value = String(initial.p0);
+    const startIdx = PRESET_REACTIONS.findIndex(p => slug(p.name) === initial.rx);
+    if (startIdx >= 0) {
+        if (initial.ord !== '' && [0, 1, 2].includes(Number(initial.ord))) kineticsOrder = Number(initial.ord);
+        catBox.checked = !!initial.cat;
+        loadPreset(startIdx, { keepKinetics: true });
+    } else {
+        updateCanvasControls();
     }
-    animate();
-
+    invalidate();
 })();

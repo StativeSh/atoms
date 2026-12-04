@@ -41,35 +41,40 @@
     <h1 class="sr-only">3D Molecular Viewer</h1>
     <div class="mol3d-layout">
         <!-- Left: Molecule Picker -->
-        <aside class="mol3d-sidebar">
+        <aside class="mol3d-sidebar" aria-label="Molecules and display options">
             <div class="sidebar-section">
-                <h3>Preset molecules</h3>
-                <div class="molecule-grid" id="molecule-grid">
+                <h2 class="side-title" id="molecules-title">Molecules</h2>
+                <label class="sr-only" for="mol-search">Search molecules by name or formula</label>
+                <input type="search" id="mol-search" class="mol-search" placeholder="Search name or formula (e.g. NH3)" autocomplete="off" aria-describedby="mol-count">
+                <p class="mol-count" id="mol-count" aria-live="polite"></p>
+                <div class="molecule-grid" id="molecule-grid" role="group" aria-labelledby="molecules-title">
                     <!-- Populated by JS -->
                 </div>
+                <p class="search-empty" id="search-empty" hidden>No molecule matches. Try a formula such as SF4 or a name such as ammonia.</p>
             </div>
 
             <div class="sidebar-section">
-                <h3>View mode</h3>
+                <h2 class="side-title">View mode</h2>
                 <div class="mode-toggles">
-                    <button class="mode-btn active" data-mode="ball-stick" id="mode-ball-stick"> Ball &amp; stick
-                    </button>
-                    <button class="mode-btn" data-mode="space-fill" id="mode-space-fill"> Space filling
-                    </button>
-                    <button class="mode-btn" data-mode="wireframe" id="mode-wireframe"> Wireframe
-                    </button>
+                    <button type="button" class="mode-btn active" data-mode="ball-stick" id="mode-ball-stick">Ball &amp; stick</button>
+                    <button type="button" class="mode-btn" data-mode="space-fill" id="mode-space-fill">Space filling</button>
+                    <button type="button" class="mode-btn" data-mode="wireframe" id="mode-wireframe">Wireframe</button>
                 </div>
             </div>
 
             <div class="sidebar-section">
-                <h3>Display options</h3>
+                <h2 class="side-title">Display options</h2>
                 <label class="toggle-label">
                     <input type="checkbox" id="show-labels" checked>
-                    <span>Atom Labels</span>
+                    <span>Atom labels</span>
                 </label>
-                <label class="toggle-label">
+                <label class="toggle-label" id="lone-pair-toggle">
                     <input type="checkbox" id="show-lone-pairs">
-                    <span>Lone Pairs</span>
+                    <span>Lone pairs</span>
+                </label>
+                <label class="toggle-label" id="dipole-toggle">
+                    <input type="checkbox" id="show-dipole">
+                    <span>Dipole arrow</span>
                 </label>
                 <label class="toggle-label">
                     <input type="checkbox" id="show-axes">
@@ -77,42 +82,45 @@
                 </label>
                 <label class="toggle-label">
                     <input type="checkbox" id="auto-rotate">
-                    <span>Auto Rotate</span>
+                    <span>Auto rotate</span>
                 </label>
             </div>
 
             <div class="sidebar-section">
-                <h3>Colour scheme</h3>
+                <h2 class="side-title">Colour scheme</h2>
                 <div class="mode-toggles">
-                    <button class="color-btn active" data-color="element" id="color-element">Element (CPK)</button>
-                    <button class="color-btn" data-color="electronegativity" id="color-en">Electronegativity</button>
-                    <button class="color-btn" data-color="charge" id="color-charge">Partial Charge</button>
+                    <button type="button" class="color-btn active" data-color="element" id="color-element">Element (CPK)</button>
+                    <button type="button" class="color-btn" data-color="electronegativity" id="color-en">Electronegativity</button>
+                    <button type="button" class="color-btn" data-color="charge" id="color-charge">Partial charge</button>
                 </div>
             </div>
         </aside>
 
         <!-- Center: 3D Viewport -->
-        <main class="viewport-area">
+        <main class="viewport-area" id="main">
             <div class="viewport-toolbar">
-                <button class="toolbar-btn" id="btn-reset-view" title="Reset camera">Reset view</button>
-                <button class="toolbar-btn" id="btn-screenshot" title="Save screenshot">Save screenshot</button>
-                <span class="viewport-info" id="viewport-info">Drag to rotate, scroll to zoom, shift-drag to pan</span>
+                <button type="button" class="toolbar-btn" id="btn-reset-view" title="Reset camera (R)">Reset view</button>
+                <button type="button" class="toolbar-btn" id="btn-screenshot" title="Save screenshot">Save screenshot</button>
             </div>
+            <p class="how-to" id="viewport-info">Drag to rotate, scroll to zoom, shift-drag to pan. Click the model, then use <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> to rotate and <kbd>+</kbd>/<kbd>−</kbd> to zoom.</p>
+            <p class="mol-status" id="mol-status" role="status"></p>
             <div class="viewport-container" id="viewport-container">
                 <!-- Three.js canvas injected here -->
             </div>
+            <p class="sr-only" id="mol3d-summary"></p>
         </main>
 
         <!-- Right: Info Panel -->
-        <aside class="info-panel">
+        <aside class="info-panel" aria-label="Molecule information">
             <div class="info-section" id="mol-info">
-                <h3>Molecule Info</h3>
+                <h2 class="side-title">Molecule info</h2>
                 <div class="info-card" id="info-card">
                     <div class="info-name" id="info-name">Select a molecule</div>
                     <div class="info-formula" id="info-formula"></div>
                     <div class="info-grid" id="info-grid">
                         <!-- Populated by JS -->
                     </div>
+                    <p class="mol-note" id="mol-note" hidden></p>
                 </div>
             </div>
 
@@ -120,16 +128,29 @@
                 <a id="open-builder">Open in Organic Builder</a>
                 <a id="open-spectrum">Compare IR bands</a>
             </p>
-            <div class="info-section" id="bond-section" style="display:none;">
-                <h3>Bonds</h3>
-                <div id="bond-list" class="bond-list-3d">
+
+            <div class="info-section" id="geometry-section" hidden>
+                <h2 class="side-title">VSEPR prediction</h2>
+                <div id="geometry-info" class="geometry-info">
                     <!-- Populated by JS -->
                 </div>
+                <p class="compression-note" id="compression-note" aria-live="polite"></p>
             </div>
 
-            <div class="info-section" id="geometry-section" style="display:none;">
-                <h3>Geometry</h3>
-                <div id="geometry-info" class="geometry-info">
+            <div class="info-section" id="dipole-section">
+                <h2 class="side-title">Dipole moment</h2>
+                <div class="dipole-grid" aria-live="polite">
+                    <div class="dipole-cell"><span class="geom-label">Bond-dipole model</span><span class="dipole-value" id="dipole-model">—</span></div>
+                    <div class="dipole-cell"><span class="geom-label">Measured (gas)</span><span class="dipole-value" id="dipole-exp">—</span></div>
+                    <div class="dipole-cell dipole-wide"><span class="geom-label">Verdict</span><span class="dipole-value" id="dipole-verdict">—</span></div>
+                </div>
+                <p class="dipole-comment" id="dipole-comment"></p>
+                <p class="dipole-source" id="dipole-source"></p>
+            </div>
+
+            <div class="info-section" id="bond-section" hidden>
+                <h2 class="side-title">Bonds</h2>
+                <div id="bond-list" class="bond-list-3d">
                     <!-- Populated by JS -->
                 </div>
             </div>
@@ -138,6 +159,7 @@
 
     <script src="shared.js"></script>
     <script src="molecule-records.js"></script>
+    <script src="molecules-3d.js"></script>
     <script type="importmap">
     {
         "imports": {

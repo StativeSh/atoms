@@ -39,6 +39,10 @@
     <div id="app">
         <!-- 3D Canvas Container -->
         <div id="canvas-container"></div>
+        <div id="webgl-fallback" class="webgl-fallback" role="alert" hidden>
+            <strong>3D view unavailable</strong>
+            <span>This browser could not start WebGL. The configuration, Slater's-rules readouts and radial plot below still work.</span>
+        </div>
 
         <!-- Header -->
         <header id="header">
@@ -55,7 +59,7 @@
         <!-- Electron Configuration Banner -->
         <div id="config-banner" class="config-banner glass">
             <span class="config-label">Electron Configuration:</span>
-            <span class="config-text" id="electron-config-text">1s² 2s² 2p²</span>
+            <span class="config-text" id="electron-config-text" aria-live="polite">1s² 2s² 2p²</span>
         </div>
 
         <!-- Control Panel -->
@@ -68,6 +72,7 @@
             </div>
 
             <div class="panel-content">
+                <p class="how-to">Drag to rotate, scroll to zoom, click a cloud to inspect. Keys: arrows rotate, <kbd>+</kbd>/<kbd>−</kbd> zoom, <kbd>[</kbd>/<kbd>]</kbd> change element.</p>
                 <!-- Mode Toggle -->
                 <div class="control-group">
                     <label class="control-label">Mode</label>
@@ -81,7 +86,7 @@
                 <div id="atom-controls">
                     <!-- Element Selector -->
                     <div class="control-group">
-                        <label class="control-label">Element</label>
+                        <label class="control-label" for="element-select">Element</label>
                         <select id="element-select" class="control-select">
                             <!-- Populated dynamically by main.js from shared.js data -->
                         </select>
@@ -90,8 +95,46 @@
                     <!-- Highlight Subshell -->
                     <div class="control-group">
                         <label class="control-label">Highlight subshell</label>
-                        <div id="subshell-buttons" class="subshell-buttons">
+                        <div id="subshell-buttons" class="subshell-buttons" role="group" aria-label="Highlight subshell">
                             <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Real vs complex orbitals -->
+                    <div class="control-group">
+                        <span class="control-label" id="orbital-type-label">Orbital form</span>
+                        <div class="mode-toggle" id="orbital-type" role="group" aria-labelledby="orbital-type-label">
+                            <button type="button" class="mode-btn active" data-type="real" id="orbital-real" aria-pressed="true">Real (px, dxy…)</button>
+                            <button type="button" class="mode-btn" data-type="complex" id="orbital-complex" aria-pressed="false">Complex (mₗ)</button>
+                        </div>
+                    </div>
+
+                    <!-- Slater's rules readouts -->
+                    <div class="control-group" id="slater-panel">
+                        <span class="control-label">Slater's rules <span class="control-value" id="slater-subshell">2p</span></span>
+                        <dl class="readout-grid" aria-live="polite">
+                            <div><dt>Z<sub>eff</sub></dt><dd id="zeff-readout">—</dd></div>
+                            <div><dt>⟨r⟩</dt><dd id="rmean-readout">—</dd></div>
+                            <div><dt>Orbital energy</dt><dd id="energy-readout">—</dd></div>
+                            <div><dt>Nodes</dt><dd id="nodes-readout">—</dd></div>
+                            <div><dt>IE₁ (Slater)</dt><dd id="ie-slater">—</dd></div>
+                            <div id="ie-measured-row" hidden><dt>IE₁ (measured)</dt><dd id="ie-measured">—</dd></div>
+                        </dl>
+                        <div class="slater-table-wrap">
+                            <table class="slater-table" id="slater-table">
+                                <caption class="sr-only">Slater effective nuclear charge, mean radius and orbital energy for each occupied subshell</caption>
+                                <thead><tr><th scope="col">Subshell</th><th scope="col">Z<sub>eff</sub></th><th scope="col">⟨r⟩ / pm</th><th scope="col">ε / eV</th></tr></thead>
+                                <tbody id="slater-rows"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Radial distribution -->
+                    <div class="control-group">
+                        <span class="control-label">Radial distribution</span>
+                        <div class="energy-diagram-container">
+                            <canvas id="radial-plot" width="300" height="190"></canvas>
+                            <p class="sr-only" id="radial-summary"></p>
                         </div>
                     </div>
                 </div>
@@ -132,7 +175,7 @@
 
                 <div class="control-group">
                     <label><input type="checkbox" id="stylized-orbitals"> Enhance orbital contrast</label>
-                    <p>Stationary hydrogen-like shapes use a common scene scale. Multi-electron atoms are shown without electron shielding.</p>
+                    <p class="control-note">Hydrogen-like shapes with Slater Z<sub>eff</sub> for each subshell, so ⟨r⟩ ∝ n²/Z<sub>eff</sub> on one common scale (1 a₀ = 3 scene units). Enhanced contrast sharpens the angular shape and is not physical.</p>
                 </div>
 
                 <!-- Nucleus Size -->
@@ -151,14 +194,21 @@
                     <div class="toggle-row">
                         <span>Show labels</span>
                         <label class="toggle-switch">
-                            <input type="checkbox" id="show-labels" checked>
+                            <input type="checkbox" id="show-labels" checked aria-label="Show labels">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <span>Auto-rotate</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="auto-rotate" aria-label="Auto-rotate">
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
                     <div class="toggle-row">
                         <span>Glow effects</span>
                         <label class="toggle-switch">
-                            <input type="checkbox" id="glow-effects" checked>
+                            <input type="checkbox" id="glow-effects" checked aria-label="Glow effects">
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
@@ -179,6 +229,7 @@
                     <label class="control-label">Energy levels</label>
                     <div class="energy-diagram-container">
                         <canvas id="energy-diagram"></canvas>
+                        <p class="sr-only" id="energy-summary"></p>
                     </div>
                 </div>
 
@@ -221,6 +272,10 @@
                 <div class="instruction-item">
                     <span class="key">Click</span>
                     <span>Inspect</span>
+                </div>
+                <div class="instruction-item">
+                    <span class="key">Arrows / + −</span>
+                    <span>Rotate / zoom</span>
                 </div>
             </div>
         </div>

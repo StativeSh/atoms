@@ -265,8 +265,7 @@
             const ca = coordination(s, ideal, 'A', true);
             const rc = m.cat[3], ra = m.an[3];
             out.Zc = Z.C; out.Za = Z.A;
-            out.formulaUnits = Math.min(Z.C, Z.A) * (Z.A > Z.C ? 1 : Z.C / Z.A);
-            out.formulaUnits = Z.C < Z.A ? Z.C : Z.A; // one formula unit holds the minority ion once
+            out.formulaUnits = Math.min(Z.C, Z.A); // one formula unit holds the minority ion once (CaF₂: 4 Ca, 8 F)
             out.cn = cc.cn; out.cnAnion = ca.cn;
             out.dnn = cc.dnn;
             out.aPerR = 1 / cc.dnn;                   // a = (r₊ + r₋)/dnn
@@ -351,7 +350,7 @@
         }).sort((A, B) => A.twoTheta - B.twoTheta);
         const max = Math.max(...peaks.map(p => p.I), 1e-12);
         peaks.forEach(p => { p.I = 100 * p.I / max; });
-        return peaks;
+        return peaks.filter(p => p.I >= 0.5);   // weaker lines would be lost in background
     }
 
     function hklText(hkl) {
@@ -402,7 +401,7 @@
     const init = CV.state.read(DEFAULTS);
     let active = BY_ID[init.s] || BY_ID.bcc;
     let material = MATERIALS[active.id].find(x => x.id === init.m) || MATERIALS[active.id][0];
-    let hkl = [init.h, init.k, init.l].map(v => Math.max(0, Math.min(4, Math.round(v) || 0)));
+    let hkl = [init.h, init.k, init.l].map(v => Math.max(0, Math.min(6, Math.round(v) || 0)));
     let showPlane = init.plane;
     let atomSize = Math.max(0.2, Math.min(1, init.size));
     let model = null, peaks = [];
@@ -466,7 +465,7 @@
     millerInputs.forEach((el, i) => el.addEventListener('input', () => {
         const v = parseInt(el.value, 10);
         if (!isFinite(v)) return;
-        hkl[i] = Math.max(0, Math.min(4, v));
+        hkl[i] = Math.max(0, Math.min(6, v));
         update();
     }));
     showPlaneCb.addEventListener('change', () => { showPlane = showPlaneCb.checked; update(); });
@@ -498,11 +497,11 @@
         if (ionic) {
             text('crys-atoms-label', 'Formula units / cell (Z)');
             text('crys-atoms', String(Math.round(A.Z)));
-            text('crys-atoms-sum', m.cat[0] + ': ' + parts('C') + ' = ' + fmt(A.Zc, 3) + ' · ' + m.an[0] + ': ' + parts('A') + ' = ' + fmt(A.Za, 3));
+            text('crys-atoms-sum', m.cat[0] + ': ' + parts('C') + ' = ' + fmt(A.Zc, 3, { trim: true }) + ' · ' + m.an[0] + ': ' + parts('A') + ' = ' + fmt(A.Za, 3, { trim: true }));
         } else {
             text('crys-atoms-label', 'Atoms / unit cell (Z)');
             text('crys-atoms', String(Math.round(A.Z)));
-            text('crys-atoms-sum', parts('M') + ' = ' + fmt(A.Z, 3));
+            text('crys-atoms-sum', parts('M') + ' = ' + fmt(A.Z, 3, { trim: true }));
         }
         text('crys-relation', s.relation);
         if (ionic) {
@@ -523,7 +522,7 @@
         text('crys-density', fmt(A.rho, 4) + ' g/cm³');
         const vText = s.cell === 'hex' ? '(3√3/2)a²c' : 'a³';
         text('crys-density-sub', Math.round(A.Z) + ' × ' + m.M + ' g/mol ÷ (N_A × ' + vText + ' = ' + fmt(A.Vpm3 * 1e-30, 4) + ' cm³). Measured ' +
-            m.rho + ' g/cm³ (' + (A.rhoErr >= 0 ? '+' : '−') + fmt(Math.abs(100 * A.rhoErr), 2) + '%)');
+            m.rho + ' g/cm³ (' + (A.rhoErr >= 0 ? '+' : '−') + Math.abs(100 * A.rhoErr).toFixed(2) + '%)');
         const ratioCard = $('card-ratio');
         ratioCard.hidden = !ionic;
         if (ionic) {
@@ -554,7 +553,8 @@
         const name = hklText(hkl);
         let msg = name + ': d = ' + fmt(mi.d, 4) + ' pm';
         msg += isFinite(mi.twoTheta) ? ', 2θ = ' + mi.twoTheta.toFixed(2) + '°' : ', beyond Cu Kα reach (λ > 2d)';
-        msg += mi.allowed ? '. Reflection allowed.' : '. Systematically absent: ' + active.absence + '.';
+        const listed = peaks.some(p => sameHkl(p.hkl));
+        msg += mi.allowed ? (listed || !isFinite(mi.twoTheta) || mi.twoTheta > 120 ? '. Reflection allowed.' : '. Allowed, but too weak to see: the two ions scatter almost exactly out of phase.') : '. No peak: the structure factor F(hkl) = 0 (' + active.absence + ').';
         if (active.cell === 'hex') msg += ' Planes are drawn for cubic cells only.';
         out.textContent = msg;
         return mi;
@@ -670,6 +670,15 @@
     }
 
     // ─── 3D view ───
+    const render = CV.canvas.loop(dt => {
+        if (render.animating) {
+            if (!autoRotateCb.checked) { draw(); return false; }
+            rotY += dt * 0.35;
+        }
+        draw();
+        return autoRotateCb.checked;
+    });
+
     const view = CV.canvas.setup(canvas, { aspect: 700 / 550, onResize: () => render.invalidate() });
     const canvasA11y = CV.canvas.a11y(canvas, {
         role: 'application', summaryEl: '#crys-summary',
@@ -689,7 +698,7 @@
         let rz = x * Math.sin(rotY) + z * Math.cos(rotY);
         const ry = y * Math.cos(rotX) - rz * Math.sin(rotX);
         rz = y * Math.sin(rotX) + rz * Math.cos(rotX);
-        const scale = Math.min(view.width, view.height) * 0.26 * zoom;
+        const scale = Math.min(view.width, view.height) * 0.2 * zoom;
         return { x: view.width / 2 + rx * scale, y: view.height / 2 + ry * scale, z: rz, scale };
     }
 
@@ -813,15 +822,6 @@
         return 'rgb(' + r + ',' + g + ',' + b + ')';
     }
 
-    const render = CV.canvas.loop(dt => {
-        if (render.animating) {
-            if (!autoRotateCb.checked) { draw(); return false; }
-            rotY += dt * 0.35;
-        }
-        draw();
-        return autoRotateCb.checked;
-    });
-
     // Pointer: drag rotates, wheel / pinch zooms
     const pointers = new Map();
     let pinchDist = 0;
@@ -886,13 +886,14 @@
     CV.shortcuts.register('p', 'Toggle the Miller plane', () => { showPlaneCb.checked = !showPlaneCb.checked; showPlane = showPlaneCb.checked; update(); });
 
     // ─── XRD chart ───
-    const xrdView = CV.canvas.setup(xrdCanvas, { aspect: 700 / 260, onResize: () => drawXrd() });
+    let xrdMap = null, xrdReady = false;
+    const XMIN = 10, XMAX = 120;
+    const xrdView = CV.canvas.setup(xrdCanvas, { aspect: 700 / 260, onResize: () => { if (xrdReady) drawXrd(); } });
+    xrdReady = true;
     const xrdA11y = CV.canvas.a11y(xrdCanvas, {
         role: 'application', summaryEl: '#xrd-summary',
         label: 'Predicted powder X-ray diffraction pattern. Left and right arrows step through peaks; click a peak to show its plane.'
     });
-    let xrdMap = null;
-    const XMIN = 10, XMAX = 120;
 
     function drawXrd() {
         const ctx = xrdView.ctx, w = xrdView.width, h = xrdView.height;
@@ -973,7 +974,7 @@
                 if (sid) selectStructure(sid, v);
             } else if (name === 'h' || name === 'k' || name === 'l') {
                 const i = 'hkl'.indexOf(name);
-                hkl[i] = Math.max(0, Math.min(4, Math.round(Number(v)) || 0));
+                hkl[i] = Math.max(0, Math.min(6, Math.round(Number(v)) || 0));
                 millerInputs[i].value = hkl[i];
                 update();
             } else if (name === 'hideDensity') {

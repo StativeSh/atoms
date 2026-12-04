@@ -1,1558 +1,401 @@
 // ============================================
-//  Quantum Mechanical Atomic Model Viewer
-//  Faithful to quantum mechanics: probability
-//  density clouds, s/p/d/f orbital shapes,
-//  Aufbau filling order, quantum numbers
+//  Quantum Mechanical Atomic Model Viewer — entry module
+//  orbitals/sampling.js  Slater's rules, radial/angular maths, sampling
+//  orbitals/scene.js     Three.js scene, on-demand rendering
+//  orbitals/ui.js        panel DOM, energy diagram, radial plot
 // ============================================
 
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+    BOHR_PM, SCENE_PER_A0, getElectronConfiguration, configToString, analyseAtom, outermostSubshell,
+    slaterIonisationEnergy, radialNodes, orbitalName,
+} from './orbitals/sampling.js';
+import { createScene, ORBITAL_COLORS, MOLECULES } from './orbitals/scene.js';
+import {
+    el, populateElementSelect, renderSubshellButtons, renderLegend, renderSlaterTable, setReadouts,
+    drawEnergyDiagram, drawRadialPlot, showTooltip,
+} from './orbitals/ui.js';
 
-// ─── Element Data (from shared.js) ──────────────────────────────
+const CV = window.ChemVerse;
+const $ = id => document.getElementById(id);
+
+// ─── Element data (shared.js) ────────────────────────────────────
+const ELEMENT_LIST = typeof ALL_ELEMENTS !== 'undefined' ? ALL_ELEMENTS : [];
 const ELEMENTS = {};
-if (typeof ALL_ELEMENTS !== 'undefined') {
-    ALL_ELEMENTS.forEach(el => { ELEMENTS[el.z] = el; });
-} else {
-    console.warn('shared.js not loaded — using fallback element data');
+ELEMENT_LIST.forEach(e => { ELEMENTS[e.z] = e; });
+
+/** Measured first ionisation energy (eV) from shared data, if any page data provides it. */
+function measuredIE(z) {
+    const e = ELEMENTS[z] || {};
+    const v = e.ie1 ?? e.ionizationEnergy ?? e.ionisationEnergy ?? e.firstIonizationEnergy;
+    if (typeof v === 'number' && isFinite(v)) return v > 100 ? v / 96.485 : v; // kJ/mol → eV
+    /* global IONIZATION_ENERGIES */
+    const table = typeof IONIZATION_ENERGIES !== 'undefined' ? IONIZATION_ENERGIES : null;
+    const t = table && (table[z] ?? table[e.symbol]);
+    if (typeof t === 'number' && isFinite(t)) return t > 100 ? t / 96.485 : t;
+    return null;
 }
 
-// ─── Aufbau Filling Order ────────────────────────────────────────
-// Subshells in order of increasing energy (Aufbau principle)
-// Each entry: { n, l, label, maxElectrons }
-// l values: 0=s, 1=p, 2=d, 3=f
-const SUBSHELL_LABELS = ['s', 'p', 'd', 'f'];
-const AUFBAU_ORDER = [
-    { n: 1, l: 0 },
-    { n: 2, l: 0 },
-    { n: 2, l: 1 },
-    { n: 3, l: 0 },
-    { n: 3, l: 1 },
-    { n: 4, l: 0 },
-    { n: 3, l: 2 },
-    { n: 4, l: 1 },
-    { n: 5, l: 0 },
-    { n: 4, l: 2 },
-    { n: 5, l: 1 },
-    { n: 6, l: 0 },
-    { n: 4, l: 3 },
-    { n: 5, l: 2 },
-    { n: 6, l: 1 },
-    { n: 7, l: 0 },
-    { n: 5, l: 3 },
-    { n: 6, l: 2 },
-    { n: 7, l: 1 },
-].map(s => ({
-    ...s,
-    label: `${s.n}${SUBSHELL_LABELS[s.l]}`,
-    maxElectrons: 2 * (2 * s.l + 1),  // 2(2l+1)
-}));
-
-// Ground-state departures from the simple filling order, for neutral atoms.
-const CONFIGURATION_EXCEPTIONS = {
-    24: { '4s': 1, '3d': 5 }, 29: { '4s': 1, '3d': 10 },
-    41: { '5s': 1, '4d': 4 }, 42: { '5s': 1, '4d': 5 },
-    44: { '5s': 1, '4d': 7 }, 45: { '5s': 1, '4d': 8 },
-    46: { '5s': 0, '4d': 10 }, 47: { '5s': 1, '4d': 10 },
-    57: { '4f': 0, '5d': 1 }, 58: { '4f': 1, '5d': 1 },
-    64: { '4f': 7, '5d': 1 }, 78: { '6s': 1, '5d': 9 },
-    79: { '6s': 1, '5d': 10 }, 89: { '5f': 0, '6d': 1 },
-    90: { '5f': 0, '6d': 2 }, 91: { '5f': 2, '6d': 1 },
-    92: { '5f': 3, '6d': 1 }, 93: { '5f': 4, '6d': 1 },
-    96: { '5f': 7, '6d': 1 }, 103: { '6d': 0, '7p': 1 },
-    110: { '7s': 1, '6d': 9 }, 111: { '7s': 1, '6d': 10 },
+// ─── State (URL-backed) ──────────────────────────────────────────
+const DEFAULTS = {
+    z: 6, mode: 'atom', mol: 'H2', hl: 'all', density: 1, stylized: false, complex: false,
+    scheme: 'quantum', labels: true, glow: true, nucleus: 1,
 };
-
-/**
- * Compute the electron configuration for a given atomic number Z.
- * Returns array of { n, l, label, maxElectrons, electrons }
- */
-function getElectronConfiguration(Z) {
-    let remaining = Z;
-    const config = [];
-    for (const sub of AUFBAU_ORDER) {
-        const e = CONFIGURATION_EXCEPTIONS[Z]?.[sub.label] ?? Math.min(remaining, sub.maxElectrons);
-        if (e > 0) config.push({ ...sub, electrons: e });
-        remaining -= e;
-    }
-    return config;
-}
-
-/**
- * Return the electron configuration string, e.g. "1s² 2s² 2p²"
- */
-function configToString(config) {
-    const superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-    return config.map(sub => {
-        const sup = String(sub.electrons).split('').map(d => superscripts[+d]).join('');
-        return `${sub.label}${sup}`;
-    }).join(' ');
-}
-
-// ─── Orbital Color Scheme ────────────────────────────────────────
-// Colors by orbital TYPE (s, p, d, f) — the quantum mechanical way
-const ORBITAL_COLORS = {
-    quantum: {
-        name: 'Quantum',
-        s: 0x2F5BEA,  // Blue
-        p: 0x1E9E5A,  // Green
-        d: 0xC98A00,  // Amber
-        f: 0xD92D3A,  // Red
-        proton: 0xD92D3A,
-        neutron: 0x8A8A90,
-        nucleus_glow: 0xD92D3A,
-        bg: 0xF6F6F9,
-    },
-    classic: {
-        name: 'Classic',
-        s: 0x1D4ED8,
-        p: 0x15803D,
-        d: 0xA16207,
-        f: 0xB91C1C,
-        proton: 0xC0392B,
-        neutron: 0x6B7280,
-        nucleus_glow: 0xC0392B,
-        bg: 0xF6F6F9,
-    },
-    neon: {
-        name: 'Neon',
-        s: 0x0099CC,
-        p: 0x00B35C,
-        d: 0xD9A300,
-        f: 0xCC00CC,
-        proton: 0xE0245E,
-        neutron: 0x2BB38F,
-        nucleus_glow: 0xE0245E,
-        bg: 0xF6F6F9,
-    },
-};
-
-// ─── State ───────────────────────────────────────────────────────
-// Read element from URL param (e.g. viewer.html?z=26)
-const urlParams = new URLSearchParams(window.location.search);
-const urlZ = parseInt(urlParams.get('z'));
-const initialZ = (urlZ >= 1 && urlZ <= 118) ? urlZ : 6;
-
+const url = CV.state.read(DEFAULTS);
 const state = {
-    mode: 'atom',            // 'atom' or 'molecule'
-    currentMolecule: 'H2',   // currently selected molecule preset
-    elementZ: initialZ,
-    cloudDensity: 1.0,
-    nucleusScale: 1.0,
-    showLabels: true,
-    glowEffects: true,
-    highlightSubshell: 'all',  // 'all' or e.g. '2p'
-    colorScheme: 'quantum',
-    stylizedOrbitals: false,
+    mode: url.mode === 'molecule' ? 'molecule' : 'atom',
+    currentMolecule: MOLECULES[url.mol] ? url.mol : 'H2',
+    elementZ: url.z >= 1 && url.z <= 118 && ELEMENTS[Math.round(url.z)] ? Math.round(url.z) : 6,
+    cloudDensity: Math.min(2.5, Math.max(0.3, url.density)),
+    nucleusScale: Math.min(2.5, Math.max(0.5, url.nucleus)),
+    showLabels: url.labels,
+    glowEffects: url.glow,
+    highlightSubshell: url.hl,
+    colorScheme: ORBITAL_COLORS[url.scheme] ? url.scheme : 'quantum',
+    stylizedOrbitals: url.stylized,
+    complex: url.complex,
+    autoRotate: false,
 };
 
-// ─── Three.js Setup ──────────────────────────────────────────────
-const container = document.getElementById('canvas-container');
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, (container.clientWidth || 1) / (container.clientHeight || 1), 0.1, 1000);
-camera.position.set(14, 10, 14);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setSize(container.clientWidth || 1, container.clientHeight || 1);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.NoToneMapping;
-container.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minDistance = 3;
-controls.maxDistance = 220;
-controls.enablePan = true;
-
-// ─── Lighting ────────────────────────────────────────────────────
-scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-const light1 = new THREE.PointLight(0xffffff, 1.4, 60);
-light1.position.set(10, 10, 10);
-scene.add(light1);
-const light2 = new THREE.PointLight(0xffe3d1, 0.6, 40);
-light2.position.set(-10, -5, -10);
-scene.add(light2);
-const light3 = new THREE.PointLight(0xdce6ff, 0.5, 30);
-light3.position.set(0, 15, 0);
-scene.add(light3);
-
-// ─── Starfield ───────────────────────────────────────────────────
-function createStarfield() {
-    const geo = new THREE.BufferGeometry();
-    const count = 2000;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * 200;
-        pos[i * 3 + 1] = (Math.random() - 0.5) * 200;
-        pos[i * 3 + 2] = (Math.random() - 0.5) * 200;
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return new THREE.Points(geo, new THREE.PointsMaterial({
-        color: 0xffffff, size: 0.15, transparent: true, opacity: 0.5, sizeAttenuation: true,
-    }));
-}
-const starfield = createStarfield(); // kept for the animation loop, intentionally not added to the light scene
-
-// ─── Atom Group ──────────────────────────────────────────────────
-const atomGroup = new THREE.Group();
-scene.add(atomGroup);
-
-let nucleusGroup = null;
-let labelSprites = [];
-
-// ─── Circular Dot Sprite Texture ─────────────────────────────────
-// Creates a soft circular dot texture to replace default square particles
-const dotCanvas = document.createElement('canvas');
-dotCanvas.width = 64;
-dotCanvas.height = 64;
-const dotCtx = dotCanvas.getContext('2d');
-const gradient = dotCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
-gradient.addColorStop(0, 'rgba(255,255,255,1)');
-gradient.addColorStop(0.55, 'rgba(255,255,255,0.95)');
-gradient.addColorStop(0.8, 'rgba(255,255,255,0.5)');
-gradient.addColorStop(1, 'rgba(255,255,255,0)');
-dotCtx.fillStyle = gradient;
-dotCtx.fillRect(0, 0, 64, 64);
-const dotTexture = new THREE.CanvasTexture(dotCanvas);
-
-/**
- * Heatmap color ramp: maps a normalized density (0–1) to a
- * periwinkle → violet → magenta → orange → deep red gradient (readable on a light ground), matching the
- * kavan010 reference visualization style.
- * @param {number} t - normalized density (0 = sparse, 1 = peak)
- * @returns {THREE.Color}
- */
-function densityToHeatmap(t) {
-    t = Math.max(0, Math.min(1, t));
-    const stops = [
-        [0.00, 0.58, 0.66, 1.00],   // periwinkle (sparse, outer cloud)
-        [0.25, 0.48, 0.31, 0.84],   // violet
-        [0.50, 0.84, 0.26, 0.56],   // magenta
-        [0.75, 0.91, 0.47, 0.06],   // orange
-        [1.00, 0.70, 0.12, 0.10],   // deep red (peak density)
-    ];
-    for (let i = 1; i < stops.length; i++) {
-        if (t <= stops[i][0]) {
-            const a = stops[i - 1], b = stops[i], k = (t - a[0]) / (b[0] - a[0]);
-            return new THREE.Color(a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k);
-        }
-    }
-    return new THREE.Color(0.70, 0.12, 0.10);
+function persist() {
+    CV.state.write({
+        z: state.elementZ, mode: state.mode, mol: state.currentMolecule, hl: state.highlightSubshell,
+        density: state.cloudDensity, stylized: state.stylizedOrbitals, complex: state.complex,
+        scheme: state.colorScheme, labels: state.showLabels, glow: state.glowEffects, nucleus: state.nucleusScale,
+    }, { defaults: DEFAULTS });
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PROBABILITY DENSITY SAMPLERS
-// Accurate hydrogen-like wavefunctions with:
-// - Radial nodes: (n - l - 1) nodes enforced via Laguerre polynomials
-// - Proper angular distributions: spherical harmonics shapes
-// - Nodal planes: zero probability at nodes for clear orbital shapes
-// - Returns density alongside position for heatmap coloring
-// ═══════════════════════════════════════════════════════════════
-
-/** Radial scale factor — target visual radius in scene units for the peak lobe */
-function radialScale(n) {
-    return 1.5 * n * n;
-}
-
-/**
- * Generalized Laguerre polynomial L_p^k(x) for radial nodes.
- * Returns the polynomial value which goes through zero at radial nodes.
- * Number of radial nodes = n - l - 1.
- */
-function laguerreL(p, k, x) {
-    if (p === 0) return 1;
-    if (p === 1) return 1 + k - x;
-    let lPrev2 = 1;
-    let lPrev1 = 1 + k - x;
-    for (let i = 2; i <= p; i++) {
-        const lCurr = ((2 * i - 1 + k - x) * lPrev1 - (i - 1 + k) * lPrev2) / i;
-        lPrev2 = lPrev1;
-        lPrev1 = lCurr;
-    }
-    return lPrev1;
-}
-
-/**
- * Hydrogen-like radial contribution to spatial probability: |R_nl(r)|²
- * Includes realistic nodes from the associated Laguerre polynomial.
- * @param {number} n - principal quantum number
- * @param {number} l - angular momentum quantum number
- * @param {number} rho - scaled radius (2r / na₀) 
- * @returns {number} unnormalized probability density
- */
-function radialDensity(n, l, rho) {
-    const lagP = n - l - 1;  // order of Laguerre polynomial = number of radial nodes
-    const lagK = 2 * l + 1;
-    const L = laguerreL(lagP, lagK, rho);
-    // R_nl ∝ rho^l * L * exp(-rho/2)
-    const Rnl = Math.pow(rho, l) * L * Math.exp(-rho / 2);
-    return Rnl * Rnl;
-}
-
-/**
- * Sample a radial distance from the hydrogen-like radial distribution.
- * Uses rejection sampling with radial nodes properly included.
- */
-const radialEnvelopes = new Map();
-
-function sampleRadius(n, l) {
-    const rhoMax = 4 * n + 40;
-    const key = `${n}:${l}`;
-    if (!radialEnvelopes.has(key)) {
-        let peak = 0, densityPeak = 0;
-        for (let i = 0; i <= 400; i++) {
-            const rho = i * rhoMax / 400;
-            const density = radialDensity(n, l, rho);
-            peak = Math.max(peak, rho * rho * density);
-            densityPeak = Math.max(densityPeak, density);
-        }
-        radialEnvelopes.set(key, { probability: peak * 1.05, density: densityPeak });
-    }
-    const envelope = radialEnvelopes.get(key);
-
-    while (true) {
-        const rho = Math.random() * rhoMax;
-        const density = radialDensity(n, l, rho);
-        if (Math.random() * envelope.probability < rho * rho * density) {
-            return { r: rho * n * 0.5, radialDensity: Math.min(1, density / envelope.density) };
-        }
-    }
-}
-
-/**
- * Sample a position from an s-orbital (l=0, spherical symmetry).
- * |ψ_ns|² ∝ R²_ns(r) — spherically symmetric with (n-1) radial nodes.
- */
-function sampleSOrbital(n) {
-    const { r, radialDensity } = sampleRadius(n, 0);
-    // Uniform direction on sphere
-    const theta = Math.random() * 2 * Math.PI;
-    const cosP = 2 * Math.random() - 1;
-    const sinP = Math.sqrt(1 - cosP * cosP);
-    // s-orbitals are spherically symmetric, so angular part is uniform
-    return {
-        pos: new THREE.Vector3(
-            r * sinP * Math.cos(theta),
-            r * cosP,
-            r * sinP * Math.sin(theta)
-        ),
-        density: radialDensity
-    };
-}
-
-/**
- * Sample a position from a p-orbital (l=1).
- * Angular part Y_1^m has strong dumbbell character:
- * - pz (ml=0): |Y|² ∝ cos²θ  → along Y axis
- * - px (ml=1): |Y|² ∝ sin²θ cos²φ → along X axis
- * - py (ml=-1): |Y|² ∝ sin²θ sin²φ → along Z axis
- * Angular rejection power raised to enforce clean nodal plane separation.
- */
-function samplePOrbital(n, ml) {
-    const { r, radialDensity } = sampleRadius(n, 1);
-
-    // Angular rejection sampling — very strong rejection for crisp dumbbell shape
-    let x, y, z;
-    let angularVal = 0;
-    while (true) {
-        const theta = Math.random() * 2 * Math.PI;
-        const cosP = 2 * Math.random() - 1;
-        const sinP = Math.sqrt(1 - cosP * cosP);
-        x = sinP * Math.cos(theta);
-        y = cosP;
-        z = sinP * Math.sin(theta);
-
-        if (ml === 0) {
-            angularVal = y * y;
-        } else if (ml === 1) {
-            angularVal = x * x;
-        } else {
-            angularVal = z * z;
-        }
-        // Power 3.5 for very wide, clean nodal gap
-        const angularProb = state.stylizedOrbitals ? angularVal ** 3.5 : angularVal;
-        if (Math.random() < angularProb) break;
-    }
-    return {
-        pos: new THREE.Vector3(x * r, y * r, z * r),
-        density: radialDensity * angularVal
-    };
-}
-
-/**
- * Sample a position from a d-orbital (l=2).
- * 5 orientations with four-lobed (cloverleaf) or toroidal shapes.
- * Each uses the proper spherical harmonic angular distribution.
- */
-function sampleDOrbital(n, ml) {
-    const { r, radialDensity } = sampleRadius(n, 2);
-
-    let x, y, z;
-    let angularVal = 0;
-    while (true) {
-        const phi = Math.random() * 2 * Math.PI;
-        const cosT = 2 * Math.random() - 1;
-        const sinT = Math.sqrt(1 - cosT * cosT);
-        x = sinT * Math.cos(phi);
-        y = cosT;
-        z = sinT * Math.sin(phi);
-
-        const sin2T = sinT * sinT;
-        const cos2T = cosT * cosT;
-
-        switch (ml) {
-            case 0: // dz²: (3cos²θ - 1)² — donut + lobes along Y
-                angularVal = Math.pow(3 * cos2T - 1, 2) / 4;
-                break;
-            case 1: { // dxz: lobes in XY plane
-                const cosPhi = Math.cos(phi);
-                angularVal = sin2T * cos2T * cosPhi * cosPhi * 4;
-                break;
-            }
-            case -1: { // dyz: lobes in ZY plane
-                const sinPhi = Math.sin(phi);
-                angularVal = sin2T * cos2T * sinPhi * sinPhi * 4;
-                break;
-            }
-            case 2: { // dxy: cloverleaf in XZ plane
-                const sin2Phi = Math.sin(2 * phi);
-                angularVal = sin2T * sin2T * sin2Phi * sin2Phi;
-                break;
-            }
-            case -2: { // dx²-y²: cloverleaf in XZ plane, rotated 45°
-                const cos2Phi = Math.cos(2 * phi);
-                angularVal = sin2T * sin2T * cos2Phi * cos2Phi;
-                break;
-            }
-            default:
-                angularVal = 1;
-        }
-        // Raise to power 2.5 for crisp cloverleaf/donut shapes
-        const angularProb = state.stylizedOrbitals ? angularVal ** 2.5 : angularVal;
-        if (Math.random() < angularProb) break;
-    }
-    return {
-        pos: new THREE.Vector3(x * r, y * r, z * r),
-        density: radialDensity * angularVal
-    };
-}
-
-/**
- * Sample a position from an f-orbital (l=3).
- * 7 orientations with multi-lobed character.
- * Uses simplified but faithful angular patterns.
- */
-function sampleFOrbital(n, ml) {
-    const { r, radialDensity } = sampleRadius(n, 3);
-
-    let x, y, z;
-    let angularVal = 0;
-    while (true) {
-        const phi = Math.random() * 2 * Math.PI;
-        const cosT = 2 * Math.random() - 1;
-        const sinT = Math.sqrt(1 - cosT * cosT);
-        x = sinT * Math.cos(phi);
-        y = cosT;
-        z = sinT * Math.sin(phi);
-
-        const sin2T = sinT * sinT;
-        const cos2T = cosT * cosT;
-
-        // 7 distinct f-orbital angular patterns
-        switch (ml) {
-            case 0: // fz³: cosθ(5cos²θ - 3)
-                angularVal = Math.pow(y * (5 * cos2T - 3), 2) * 0.1;
-                break;
-            case 1: { // fxz²: sinθ·(5cos²θ - 1)·cosφ
-                const cosPhi = Math.cos(phi);
-                angularVal = sin2T * Math.pow(5 * cos2T - 1, 2) * cosPhi * cosPhi * 0.08;
-                break;
-            }
-            case -1: { // fyz²: sinθ·(5cos²θ - 1)·sinφ
-                const sinPhi = Math.sin(phi);
-                angularVal = sin2T * Math.pow(5 * cos2T - 1, 2) * sinPhi * sinPhi * 0.08;
-                break;
-            }
-            case 2: { // fxyz: sin²θ·cosθ·sin2φ
-                const sin2Phi = Math.sin(2 * phi);
-                angularVal = sin2T * sin2T * cos2T * sin2Phi * sin2Phi * 2;
-                break;
-            }
-            case -2: { // fz(x²-y²): sin²θ·cosθ·cos2φ
-                const cos2Phi = Math.cos(2 * phi);
-                angularVal = sin2T * sin2T * cos2T * cos2Phi * cos2Phi * 2;
-                break;
-            }
-            case 3: { // fx(x²-3y²): sin³θ·cos3φ
-                const cos3Phi = Math.cos(3 * phi);
-                angularVal = sin2T * sin2T * sin2T * cos3Phi * cos3Phi;
-                break;
-            }
-            case -3: { // fy(3x²-y²): sin³θ·sin3φ
-                const sin3Phi = Math.sin(3 * phi);
-                angularVal = sin2T * sin2T * sin2T * sin3Phi * sin3Phi;
-                break;
-            }
-            default:
-                angularVal = 0.5;
-        }
-        // Raise to power 2.0 for crisp multi-lobed shapes
-        const angularProb = state.stylizedOrbitals ? angularVal ** 2.0 : angularVal;
-        if (Math.random() < angularProb) break;
-    }
-    return {
-        pos: new THREE.Vector3(x * r, y * r, z * r),
-        density: radialDensity * angularVal
-    };
-}
-
-/**
- * Master sampler: generate N points for a given subshell.
- * @param {number} n - principal quantum number
- * @param {number} l - angular momentum quantum number
- * @param {number} ml - magnetic quantum number (-l to +l)
- * @param {number} count - number of points to generate
- */
-function sampleOrbitalPositions(n, l, ml, count) {
-    const results = [];  // array of { pos: Vector3, density: number }
-    for (let i = 0; i < count; i++) {
-        let sample;
-        switch (l) {
-            case 0: sample = sampleSOrbital(n); break;
-            case 1: sample = samplePOrbital(n, ml); break;
-            case 2: sample = sampleDOrbital(n, ml); break;
-            case 3: sample = sampleFOrbital(n, ml); break;
-            default: sample = sampleSOrbital(n); break;
-        }
-        results.push(sample);
-    }
-    return results;
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// SCENE BUILDERS
-// ═══════════════════════════════════════════════════════════════
-
-/** Build the nucleus cluster */
-function buildNucleus(protons, neutrons, scheme) {
-    const group = new THREE.Group();
-    const total = protons + neutrons;
-    const baseRadius = 0.18 * Math.pow(total, 0.2);
-
-    const particles = [];
-    for (let i = 0; i < protons; i++) particles.push('proton');
-    for (let i = 0; i < neutrons; i++) particles.push('neutron');
-    // Shuffle
-    for (let i = particles.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [particles[i], particles[j]] = [particles[j], particles[i]];
-    }
-
-    particles.forEach((type, idx) => {
-        const phi = Math.acos(1 - 2 * (idx + 0.5) / total);
-        const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
-        const dist = idx === 0 ? 0 : baseRadius * 0.8 * Math.cbrt((idx + 1) / total) * 1.5;
-        const pos = idx === 0
-            ? new THREE.Vector3(0, 0, 0)
-            : new THREE.Vector3(
-                dist * Math.sin(phi) * Math.cos(theta),
-                dist * Math.sin(phi) * Math.sin(theta),
-                dist * Math.cos(phi)
-            );
-
-        const color = type === 'proton' ? scheme.proton : scheme.neutron;
-        const geo = new THREE.SphereGeometry(baseRadius * 0.45, 16, 16);
-        const mat = new THREE.MeshPhongMaterial({
-            color,
-            emissive: new THREE.Color(color).multiplyScalar(0.3),
-            shininess: 80, specular: 0x666666,
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(pos);
-        mesh.userData = { type, isNucleon: true };
-        group.add(mesh);
+// ─── Scene (null without WebGL) ──────────────────────────────────
+const container = $('canvas-container');
+const view = createScene(container, { elements: ELEMENTS, reducedMotion: CV.prefs.reducedMotion() });
+let sceneA11y = null;
+if (view) {
+    view.setBackground(ORBITAL_COLORS[state.colorScheme].bg);
+    sceneA11y = CV.canvas.a11y(view.domElement, {
+        role: 'application', label: '3D atomic orbital view. Arrow keys rotate, plus and minus zoom.',
     });
+} else {
+    $('webgl-fallback').hidden = false;
+    container.classList.add('no-webgl');
+    $('instructions')?.remove();
+}
 
-    // Glow
-    if (state.glowEffects) {
-        const glowGeo = new THREE.SphereGeometry(baseRadius * 2.5, 32, 32);
-        const glowMat = new THREE.MeshBasicMaterial({
-            color: scheme.nucleus_glow, transparent: true, opacity: 0.08, side: THREE.BackSide,
-        });
-        const glow = new THREE.Mesh(glowGeo, glowMat);
-        glow.userData.isGlow = true;
-        group.add(glow);
+// ─── 2D canvases ─────────────────────────────────────────────────
+let current = { config: [], analysis: [], selected: null };
+const energyCanvas = $('energy-diagram');
+const energyHandle = CV.canvas.setup(energyCanvas, { onResize: () => drawEnergy() });
+const energyA11y = CV.canvas.a11y(energyCanvas, { label: 'Energy-level diagram with orbital boxes', summaryEl: $('energy-summary') });
+const radialHandle = CV.canvas.setup($('radial-plot'), { aspect: 1.55, onResize: () => drawRadial() });
+const radialA11y = CV.canvas.a11y($('radial-plot'), { label: 'Radial distribution plot of r squared R squared against r', summaryEl: $('radial-summary') });
+
+function drawEnergy() {
+    if (!current.config.length) return;
+    drawEnergyDiagram(energyHandle, current.config, state.highlightSubshell, state.colorScheme);
+}
+function drawRadial() {
+    if (!current.selected) return;
+    const res = drawRadialPlot(radialHandle, current.analysis, current.selected.label, state.colorScheme);
+    if (res) {
+        const s = current.selected;
+        radialA11y.update(`Radial distribution r²R² for ${s.label} with Z_eff ${s.zeff.toFixed(2)}: most probable radius ${CV.fmt.num(res.peak, 3)} a₀, ` +
+            (res.nodes.length ? `${res.nodes.length} radial node${res.nodes.length > 1 ? 's' : ''} at ${res.nodes.map(r => CV.fmt.num(r, 3)).join(', ')} a₀.` : 'no radial nodes.'));
     }
-
-    return group;
 }
 
-/** Get color for subshell type */
-function getSubshellColor(l) {
-    const scheme = ORBITAL_COLORS[state.colorScheme];
-    return [scheme.s, scheme.p, scheme.d, scheme.f][l] || scheme.s;
+// ─── Rebuild ─────────────────────────────────────────────────────
+function selectedSubshell() {
+    return current.analysis.find(s => s.label === state.highlightSubshell) || outermostSubshell(current.analysis);
 }
 
-/**
- * Build particle cloud for an orbital.
- * Expands each subshell (n, l) into its magnetic quantum numbers (mₗ)
- * and distributes electrons accordingly.
- */
-function buildOrbitalCloud(n, l, ml, electronCount, densityMultiplier) {
-    const particleCount = Math.round(electronCount * 5000 * densityMultiplier);
-    const samples = sampleOrbitalPositions(n, l, ml, particleCount);
-
-    const posArray = new Float32Array(particleCount * 3);
-    const colArray = new Float32Array(particleCount * 3);
-
-    // Find max density for normalization
-    let maxDensity = 0;
-    for (let i = 0; i < samples.length; i++) {
-        if (samples[i].density > maxDensity) maxDensity = samples[i].density;
-    }
-    if (maxDensity === 0) maxDensity = 1;
-
-    samples.forEach((sample, i) => {
-        const p = sample.pos;
-        posArray[i * 3] = p.x;
-        posArray[i * 3 + 1] = p.y;
-        posArray[i * 3 + 2] = p.z;
-
-        // Heatmap coloring based on probability density
-        // Apply gamma for more contrast (boosts mid-range visibility)
-        const t = Math.pow(sample.density / maxDensity, 0.6);
-        const heatColor = densityToHeatmap(t);
-        colArray[i * 3] = heatColor.r;
-        colArray[i * 3 + 1] = heatColor.g;
-        colArray[i * 3 + 2] = heatColor.b;
+function updateAtomReadouts() {
+    const s = current.selected;
+    const el = ELEMENTS[state.elementZ];
+    const ieS = slaterIonisationEnergy(state.elementZ, current.config);
+    const ieM = measuredIE(state.elementZ);
+    const angular = s.l, radial = s.n - s.l - 1;
+    setReadouts({
+        'slater-subshell': s.label + (state.highlightSubshell === 'all' ? ' (outermost)' : ''),
+        'zeff-readout': `${s.zeff.toFixed(2)} (S = ${s.S.toFixed(2)})`,
+        'rmean-readout': `${CV.fmt.num(s.meanRadius, 3)} a₀ = ${CV.fmt.num(s.meanRadius * BOHR_PM, 3)} pm`,
+        'energy-readout': `${CV.fmt.num(s.energy, 3)} eV`,
+        'nodes-readout': `${radial} radial, ${angular} angular`,
+        'ie-slater': `${CV.fmt.num(ieS, 3)} eV`,
+        'ie-measured': ieM === null ? '—' : `${CV.fmt.num(ieM, 4)} eV`,
     });
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colArray, 3));
-
-    const mat = new THREE.PointsMaterial({
-        size: 0.12,
-        map: dotTexture,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.95,
-        sizeAttenuation: true,
-        blending: THREE.NormalBlending,
-        depthWrite: false,
-    });
-
-    const points = new THREE.Points(geo, mat);
-    points.userData = {
-        subshellLabel: `${n}${SUBSHELL_LABELS[l]}`,
-        n, l, ml, electronCount,
-        isOrbitalCloud: true,
-    };
-
-    return points;
-}
-
-/** Create a text sprite label */
-function createLabel(text, position, color) {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = 300;
-    canvas.height = 64;
-    ctx.font = 'bold 26px Inter, sans-serif';
-    ctx.fillStyle = color;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 150, 32);
-    const texture = new THREE.CanvasTexture(canvas);
-    const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.85 });
-    const sprite = new THREE.Sprite(mat);
-    sprite.position.copy(position);
-    sprite.scale.set(3, 0.64, 1);
-    return sprite;
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// MOLECULE PRESETS
-// ═══════════════════════════════════════════════════════════════
-
-const MOLECULES = {
-    H2: {
-        name: 'H₂ — Hydrogen',
-        atoms: [
-            { z: 1, pos: [-1.5, 0, 0] },
-            { z: 1, pos: [1.5, 0, 0] },
-        ],
-        bonds: [{ from: 0, to: 1, order: 1, type: 'covalent' }],
-        info: 'Single covalent bond. Bond length: 74 pm.',
-    },
-    O2: {
-        name: 'O₂ — Oxygen',
-        atoms: [
-            { z: 8, pos: [-2.0, 0, 0] },
-            { z: 8, pos: [2.0, 0, 0] },
-        ],
-        bonds: [{ from: 0, to: 1, order: 2, type: 'covalent' }],
-        info: 'Double covalent bond. Bond length: 121 pm.',
-    },
-    N2: {
-        name: 'N₂ — Nitrogen',
-        atoms: [
-            { z: 7, pos: [-1.8, 0, 0] },
-            { z: 7, pos: [1.8, 0, 0] },
-        ],
-        bonds: [{ from: 0, to: 1, order: 3, type: 'covalent' }],
-        info: 'Triple covalent bond. Bond length: 110 pm. Very strong.',
-    },
-    H2O: {
-        name: 'H₂O — Water',
-        atoms: [
-            { z: 8, pos: [0, 0.4, 0] },          // O center
-            { z: 1, pos: [-2.0, -1.2, 0] },       // H left (104.5° angle)
-            { z: 1, pos: [2.0, -1.2, 0] },        // H right
-        ],
-        bonds: [
-            { from: 0, to: 1, order: 1, type: 'polar' },
-            { from: 0, to: 2, order: 1, type: 'polar' },
-        ],
-        info: 'Bent geometry (104.5°). Polar covalent bonds.',
-    },
-    CO2: {
-        name: 'CO₂ — Carbon Dioxide',
-        atoms: [
-            { z: 6, pos: [0, 0, 0] },             // C center
-            { z: 8, pos: [-3.0, 0, 0] },           // O left
-            { z: 8, pos: [3.0, 0, 0] },            // O right
-        ],
-        bonds: [
-            { from: 0, to: 1, order: 2, type: 'polar' },
-            { from: 0, to: 2, order: 2, type: 'polar' },
-        ],
-        info: 'Linear geometry (180°). Double polar covalent bonds.',
-    },
-    NaCl: {
-        name: 'NaCl — Sodium Chloride',
-        atoms: [
-            { z: 11, pos: [-2.5, 0, 0] },         // Na
-            { z: 17, pos: [2.5, 0, 0] },           // Cl
-        ],
-        bonds: [{ from: 0, to: 1, order: 1, type: 'ionic' }],
-        info: 'Ionic bond. Electron transferred from Na to Cl.',
-    },
-    CH4: {
-        name: 'CH₄ — Methane',
-        atoms: [
-            { z: 6, pos: [0, 0, 0] },             // C center
-            { z: 1, pos: [2.2, 2.2, 2.2] },       // H — tetrahedral vertices
-            { z: 1, pos: [2.2, -2.2, -2.2] },
-            { z: 1, pos: [-2.2, 2.2, -2.2] },
-            { z: 1, pos: [-2.2, -2.2, 2.2] },
-        ],
-        bonds: [
-            { from: 0, to: 1, order: 1, type: 'covalent' },
-            { from: 0, to: 2, order: 1, type: 'covalent' },
-            { from: 0, to: 3, order: 1, type: 'covalent' },
-            { from: 0, to: 4, order: 1, type: 'covalent' },
-        ],
-        info: 'Tetrahedral geometry (109.5°). Four single covalent bonds.',
-    },
-    NH3: {
-        name: 'NH₃ — Ammonia',
-        atoms: [
-            { z: 7, pos: [0, 0.8, 0] },           // N center (slightly elevated)
-            { z: 1, pos: [-2.0, -1.0, 1.15] },    // H — trigonal pyramidal
-            { z: 1, pos: [2.0, -1.0, 1.15] },
-            { z: 1, pos: [0, -1.0, -2.3] },
-        ],
-        bonds: [
-            { from: 0, to: 1, order: 1, type: 'polar' },
-            { from: 0, to: 2, order: 1, type: 'polar' },
-            { from: 0, to: 3, order: 1, type: 'polar' },
-        ],
-        info: 'Trigonal pyramidal (107°). Polar covalent bonds. Has lone pair.',
-    },
-};
-
-
-// ═══════════════════════════════════════════════════════════════
-// BOND RENDERERS
-// ═══════════════════════════════════════════════════════════════
-
-/**
- * Build a glowing cylinder bond between two 3D positions.
- * Supports single, double, and triple bonds with color-coded types.
- */
-function buildBondCylinder(posA, posB, order, type) {
-    const group = new THREE.Group();
-
-    // Bond colors by type
-    const bondColors = {
-        covalent: 0x88ccff,
-        polar: 0xffaa44,
-        ionic: 0xffee44,
-    };
-    const color = bondColors[type] || bondColors.covalent;
-
-    const dir = new THREE.Vector3().subVectors(posB, posA);
-    const length = dir.length();
-    const mid = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
-
-    // Offsets for multi-bond rendering
-    const offsets = [];
-    if (order === 1) {
-        offsets.push(new THREE.Vector3(0, 0, 0));
-    } else if (order === 2) {
-        const perp = new THREE.Vector3(0, 1, 0);
-        if (Math.abs(dir.dot(perp)) / length > 0.9) perp.set(1, 0, 0);
-        const offset = new THREE.Vector3().crossVectors(dir, perp).normalize().multiplyScalar(0.15);
-        offsets.push(offset.clone(), offset.clone().negate());
-    } else if (order === 3) {
-        const perp = new THREE.Vector3(0, 1, 0);
-        if (Math.abs(dir.dot(perp)) / length > 0.9) perp.set(1, 0, 0);
-        const offset = new THREE.Vector3().crossVectors(dir, perp).normalize().multiplyScalar(0.2);
-        offsets.push(new THREE.Vector3(0, 0, 0), offset.clone(), offset.clone().negate());
-    }
-
-    const radius = order === 1 ? 0.06 : 0.04;
-
-    offsets.forEach(offset => {
-        const geo = new THREE.CylinderGeometry(radius, radius, length, 8, 1);
-        const mat = new THREE.MeshPhongMaterial({
-            color: color,
-            emissive: color,
-            emissiveIntensity: 0.6,
-            transparent: true,
-            opacity: 0.7,
-            shininess: 80,
-        });
-
-        const cyl = new THREE.Mesh(geo, mat);
-        cyl.position.copy(mid).add(offset);
-
-        // Orient cylinder along the bond direction
-        const axis = new THREE.Vector3(0, 1, 0);
-        const quat = new THREE.Quaternion().setFromUnitVectors(axis, dir.clone().normalize());
-        cyl.quaternion.copy(quat);
-
-        cyl.userData = { isBond: true, type, order };
-        group.add(cyl);
-
-        // Glow around bond
-        const glowGeo = new THREE.CylinderGeometry(radius * 3, radius * 3, length, 8, 1);
-        const glowMat = new THREE.MeshBasicMaterial({
-            color: color,
-            transparent: true,
-            opacity: 0.08,
-            side: THREE.DoubleSide,
-        });
-        const glow = new THREE.Mesh(glowGeo, glowMat);
-        glow.position.copy(mid).add(offset);
-        glow.quaternion.copy(quat);
-        group.add(glow);
-    });
-
-    return group;
-}
-
-/**
- * Build a shared electron cloud in the overlap region between two bonded atoms.
- * Particles are concentrated along the bond axis with Gaussian falloff.
- */
-function buildBondCloud(posA, posB, order) {
-    const dir = new THREE.Vector3().subVectors(posB, posA);
-    const length = dir.length();
-    if (length < 0.001) return null; // degenerate bond
-    const mid = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
-    const dirNorm = dir.clone().normalize();
-
-    // Create basis vectors perpendicular to bond (only compute once)
-    const up = new THREE.Vector3(0, 1, 0);
-    if (Math.abs(dirNorm.dot(up)) > 0.9) up.set(1, 0, 0);
-    const perp1 = new THREE.Vector3().crossVectors(dirNorm, up).normalize();
-    const perp2 = new THREE.Vector3().crossVectors(dirNorm, perp1).normalize();
-
-    const particleCount = Math.round(order * 2000 * state.cloudDensity);
-    const posArray = new Float32Array(particleCount * 3);
-    const colArray = new Float32Array(particleCount * 3);
-
-    for (let i = 0; i < particleCount; i++) {
-        // Along bond axis: concentrate in the middle 70%
-        const t = (Math.random() - 0.5) * length * 0.7;
-
-        // Perpendicular spread: narrow Gaussian (clamped to avoid NaN)
-        const spreadRadius = 0.25 + order * 0.08;
-        const angle = Math.random() * Math.PI * 2;
-        const safeRand = Math.max(1e-6, Math.random()); // prevent log(0)
-        const r = Math.min(spreadRadius * Math.sqrt(-2 * Math.log(safeRand)), spreadRadius * 3);
-
-        const px = mid.x + dirNorm.x * t + perp1.x * r * Math.cos(angle) + perp2.x * r * Math.sin(angle);
-        const py = mid.y + dirNorm.y * t + perp1.y * r * Math.cos(angle) + perp2.y * r * Math.sin(angle);
-        const pz = mid.z + dirNorm.z * t + perp1.z * r * Math.cos(angle) + perp2.z * r * Math.sin(angle);
-
-        // NaN safety check
-        if (!isFinite(px) || !isFinite(py) || !isFinite(pz)) {
-            posArray[i * 3] = mid.x;
-            posArray[i * 3 + 1] = mid.y;
-            posArray[i * 3 + 2] = mid.z;
-        } else {
-            posArray[i * 3] = px;
-            posArray[i * 3 + 1] = py;
-            posArray[i * 3 + 2] = pz;
-        }
-
-        // Heatmap color — density peaks at center of bond
-        const distFromCenter = Math.abs(t) / (length * 0.35);
-        const density = Math.pow(Math.max(0, 1 - distFromCenter), 0.8);
-        const heatColor = densityToHeatmap(density);
-        colArray[i * 3] = heatColor.r;
-        colArray[i * 3 + 1] = heatColor.g;
-        colArray[i * 3 + 2] = heatColor.b;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colArray, 3));
-
-    const mat = new THREE.PointsMaterial({
-        size: 0.11,
-        map: dotTexture,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.8,
-        sizeAttenuation: true,
-        blending: THREE.NormalBlending,
-        depthWrite: false,
-    });
-
-    const points = new THREE.Points(geo, mat);
-    points.userData = { isBondCloud: true };
-    return points;
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// MOLECULE REBUILD
-// ═══════════════════════════════════════════════════════════════
-
-function rebuildMolecule() {
-    // Clear everything
-    while (atomGroup.children.length > 0) {
-        const child = atomGroup.children[0];
-        atomGroup.remove(child);
-        disposeObject(child);
-    }
-    labelSprites = [];
-
-    const mol = MOLECULES[state.currentMolecule];
-    if (!mol) return;
-
-    const scheme = ORBITAL_COLORS[state.colorScheme];
-
-    // ─ Compute molecule center and extent from atom positions ─
-    let cx = 0, cy = 0, cz = 0, maxDist = 0;
-    mol.atoms.forEach(atom => {
-        cx += atom.pos[0];
-        cy += atom.pos[1];
-        cz += atom.pos[2];
-    });
-    cx /= mol.atoms.length;
-    cy /= mol.atoms.length;
-    cz /= mol.atoms.length;
-    const molCenter = new THREE.Vector3(cx, cy, cz);
-
-    mol.atoms.forEach(atom => {
-        const dx = atom.pos[0] - cx, dy = atom.pos[1] - cy, dz = atom.pos[2] - cz;
-        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist > maxDist) maxDist = dist;
-    });
-    // Add padding for orbital clouds
-    maxDist = Math.max(maxDist + 4, 6);
-
-    // ─ Place each atom ─
-    mol.atoms.forEach((atom, idx) => {
-        const element = ELEMENTS[atom.z];
-        if (!element) return;
-        const offset = new THREE.Vector3(atom.pos[0], atom.pos[1], atom.pos[2]);
-
-        // Nucleus
-        const nucleus = buildNucleus(element.z, element.neutrons, scheme);
-        nucleus.scale.setScalar(state.nucleusScale * 0.7);
-        nucleus.position.copy(offset);
-        atomGroup.add(nucleus);
-
-        // Orbital clouds for this atom
-        const config = getElectronConfiguration(atom.z);
-        config.forEach(sub => {
-            let electronsLeft = sub.electrons;
-            for (let ml = -sub.l; ml <= sub.l; ml++) {
-                const eInThis = Math.min(electronsLeft, 2);
-                if (eInThis <= 0) break;
-                electronsLeft -= eInThis;
-
-                const densityMult = state.cloudDensity * 0.4;
-                const points = buildOrbitalCloud(sub.n, sub.l, ml, eInThis, densityMult);
-                points.position.copy(offset);
-                points.material.opacity = 0.35;
-                atomGroup.add(points);
-            }
-        });
-
-        // Atom label
-        if (state.showLabels) {
-            const labelPos = offset.clone().add(new THREE.Vector3(0, -1.5, 0));
-            const label = createLabel(element.symbol, labelPos, '#1D1D1F');
-            atomGroup.add(label);
-            labelSprites.push(label);
-        }
-    });
-
-    // ─ Bonds ─
-    mol.bonds.forEach(bond => {
-        const posA = new THREE.Vector3(...mol.atoms[bond.from].pos);
-        const posB = new THREE.Vector3(...mol.atoms[bond.to].pos);
-
-        // Bond cylinder
-        const bondGroup = buildBondCylinder(posA, posB, bond.order, bond.type);
-        atomGroup.add(bondGroup);
-
-        // Shared electron cloud in overlap
-        const result = buildBondCloud(posA, posB, bond.order);
-        if (result) {
-            atomGroup.add(result);
-        }
-    });
-
-    // ─ Update UI ─
-    document.getElementById('element-symbol').textContent = state.currentMolecule;
-    document.getElementById('element-name').textContent = mol.name.split(' — ')[1] || mol.name;
-    document.getElementById('electron-config-text').textContent = mol.info;
-
-    const bondInfo = document.getElementById('bond-info');
-    if (bondInfo) {
-        bondInfo.innerHTML = `<strong>${mol.name}</strong><br>${mol.info}`;
-        bondInfo.style.display = 'block';
-    }
-
-    // ─ Camera: deterministic framing from atom positions ─
-    const camDist = maxDist * 2.2;
-    camera.position.set(
-        molCenter.x + camDist * 0.7,
-        molCenter.y + camDist * 0.5,
-        molCenter.z + camDist * 0.7
-    );
-    controls.target.copy(molCenter);
-    controls.update();
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// MAIN REBUILD
-// ═══════════════════════════════════════════════════════════════
-
-
-function frameAtom() {
-    const outerShell = Math.max(...getElectronConfiguration(state.elementZ).map(sub => sub.n));
-    const distance = Math.max(4, radialScale(outerShell) * 2.5);
-    controls.target.set(0, 0, 0);
-    camera.position.set(14, 10, 14).setLength(distance);
-    controls.update();
+    $('ie-measured-row').hidden = ieM === null;
+    renderSlaterTable($('slater-rows'), current.analysis, s.label, pickSubshell);
+    energyA11y.update(`${el.name}: ${configToString(current.config)}. ` +
+        current.analysis.map(a => `${a.label} ${a.electrons} electrons, ${CV.fmt.num(a.energy, 3)} eV`).join('; ') + '.');
+    sceneA11y?.update(`${el.name} (Z = ${el.z}), ${configToString(current.config)}. ` +
+        `Showing ${state.highlightSubshell === 'all' ? 'all subshells' : state.highlightSubshell} as ${state.complex ? 'complex' : 'real'} orbitals. ` +
+        `${s.label}: Z_eff ${s.zeff.toFixed(2)}, mean radius ${CV.fmt.num(s.meanRadius * BOHR_PM, 3)} pm.`);
 }
 
 function rebuildAtom() {
-    // Clear
-    while (atomGroup.children.length > 0) {
-        const child = atomGroup.children[0];
-        atomGroup.remove(child);
-        disposeObject(child);
-    }
-    labelSprites = [];
-
-    const element = ELEMENTS[state.elementZ];
-    const scheme = ORBITAL_COLORS[state.colorScheme];
-    const config = getElectronConfiguration(state.elementZ);
-
-    // ─ Nucleus ─
-    nucleusGroup = buildNucleus(element.z, element.neutrons, scheme);
-    nucleusGroup.scale.setScalar(state.nucleusScale);
-    atomGroup.add(nucleusGroup);
-
-    if (state.showLabels) {
-        const nLabel = createLabel(
-            `${element.z}p  ${element.neutrons}n`,
-            new THREE.Vector3(0, -1.6 * state.nucleusScale, 0),
-            '#6E6E73'
-        );
-        atomGroup.add(nLabel);
-        labelSprites.push(nLabel);
-    }
-
-    // ─ Orbital Clouds ─
-    config.forEach(sub => {
-        const numOrbitals = 2 * sub.l + 1; // number of mₗ values
-
-        // Dimmed if not highlighted
-        const isHighlighted = state.highlightSubshell === 'all' || state.highlightSubshell === sub.label;
-        const densityMult = state.cloudDensity * (isHighlighted ? 1 : 0.15);
-
-        // Fill each degenerate orbital once before adding a second electron.
-        for (let ml = -sub.l; ml <= sub.l; ml++) {
-            const index = ml + sub.l;
-            const electrons = Number(index < sub.electrons) + Number(index + numOrbitals < sub.electrons);
-            if (!electrons) break;
-            const points = buildOrbitalCloud(sub.n, sub.l, ml, electrons, densityMult);
-            if (!isHighlighted) points.material.opacity = 0.15;
-            atomGroup.add(points);
-        }
-
-        // Label for this subshell
-        if (state.showLabels && isHighlighted) {
-            const R = radialScale(sub.n);
-            const colorHex = '#' + new THREE.Color(getSubshellColor(sub.l)).getHexString();
-            const superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-            const supStr = String(sub.electrons).split('').map(d => superscripts[+d]).join('');
-            const labelText = `${sub.label}${supStr}`;
-            const offsetAngle = sub.l * 0.8;
-            const labelPos = new THREE.Vector3(
-                (R + 1.2) * Math.cos(offsetAngle),
-                1.0 + sub.l * 0.4,
-                (R + 1.2) * Math.sin(offsetAngle)
-            );
-            const label = createLabel(labelText, labelPos, colorHex);
-            atomGroup.add(label);
-            labelSprites.push(label);
-        }
-    });
-
-    // ─ Update UI ─
-    document.getElementById('element-symbol').textContent = element.symbol;
-    document.getElementById('element-name').textContent = element.name;
-    document.getElementById('electron-config-text').textContent = configToString(config);
-
-    updateLegend(config);
-    updateSubshellButtons(config);
-    updateEnergyDiagram(config);
+    const el = ELEMENTS[state.elementZ];
+    current.config = getElectronConfiguration(state.elementZ);
+    current.analysis = analyseAtom(state.elementZ, current.config);
+    if (state.highlightSubshell !== 'all' && !current.config.some(s => s.label === state.highlightSubshell)) state.highlightSubshell = 'all';
+    current.selected = selectedSubshell();
+    $('element-symbol').textContent = el.symbol;
+    $('element-name').textContent = el.name;
+    $('electron-config-text').textContent = configToString(current.config);
+    view?.buildAtom(el, state, current.analysis, textColorsCached());
+    renderLegend($('orbital-legend'), current.config, state.colorScheme);
+    renderSubshellButtons($('subshell-buttons'), current.config, state.highlightSubshell, pickSubshell);
+    updateAtomReadouts();
+    energyCanvas.style.height = Math.max(180, current.config.length * 28 + 40) + 'px';
+    energyHandle.resize();
+    drawEnergy();
+    drawRadial();
+    persist();
+    emit();
 }
 
-function disposeObject(obj) {
-    if (obj.geometry) obj.geometry.dispose();
-    if (obj.material) {
-        if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-        else obj.material.dispose();
-    }
-    if (obj.children) obj.children.forEach(child => disposeObject(child));
+function rebuildMolecule() {
+    const mol = MOLECULES[state.currentMolecule];
+    view?.buildMolecule(mol, state);
+    $('element-symbol').textContent = state.currentMolecule;
+    $('element-name').textContent = mol.name.split(' — ')[1] || mol.name;
+    $('electron-config-text').textContent = mol.info;
+    $('bond-info').replaceChildren(el('strong', { text: mol.name }), el('br'), mol.info);
+    sceneA11y?.update(`${mol.name}. ${mol.info}`);
+    persist();
+    emit();
 }
 
+function rebuild() { if (state.mode === 'molecule') rebuildMolecule(); else rebuildAtom(); }
 
-// ═══════════════════════════════════════════════════════════════
-// LEGEND
-// ═══════════════════════════════════════════════════════════════
-
-function updateLegend(config) {
-    const legend = document.getElementById('orbital-legend');
-    legend.innerHTML = '';
-
-    const scheme = ORBITAL_COLORS[state.colorScheme];
-
-    // Proton/Neutron
-    ['proton', 'neutron'].forEach(type => {
-        const item = document.createElement('div');
-        item.className = 'legend-item';
-        item.innerHTML = `
-            <span class="legend-dot" style="background:#${new THREE.Color(scheme[type]).getHexString()};"></span>
-            <span>${type.charAt(0).toUpperCase() + type.slice(1)}</span>
-        `;
-        legend.appendChild(item);
-    });
-
-    // Orbital types present
-    const types = new Set(config.map(s => s.l));
-    const typeNames = ['s orbital', 'p orbital', 'd orbital', 'f orbital'];
-    types.forEach(l => {
-        const color = '#' + new THREE.Color(getSubshellColor(l)).getHexString();
-        const item = document.createElement('div');
-        item.className = 'legend-item';
-        item.innerHTML = `
-            <span class="legend-dot" style="background:${color}; color:${color};"></span>
-            <span>${typeNames[l]} (l=${l})</span>
-        `;
-        legend.appendChild(item);
-    });
+let cachedTC = null;
+function textColorsCached() {
+    if (!cachedTC) { const p = CV.palette; cachedTC = ['text-blue', 'text-green', 'text-amber', 'text-red'].map(k => p.get(k)); }
+    return cachedTC;
 }
 
-
-// ═══════════════════════════════════════════════════════════════
-// SUBSHELL HIGHLIGHT BUTTONS
-// ═══════════════════════════════════════════════════════════════
-
-function updateSubshellButtons(config) {
-    const container = document.getElementById('subshell-buttons');
-    container.innerHTML = '';
-
-    // "All" button
-    const allBtn = document.createElement('button');
-    allBtn.className = 'subshell-btn' + (state.highlightSubshell === 'all' ? ' active' : '');
-    allBtn.textContent = 'All';
-    allBtn.addEventListener('click', () => {
-        state.highlightSubshell = 'all';
-        rebuildAtom();
-    });
-    container.appendChild(allBtn);
-
-    config.forEach(sub => {
-        const btn = document.createElement('button');
-        const color = '#' + new THREE.Color(getSubshellColor(sub.l)).getHexString();
-        btn.className = 'subshell-btn' + (state.highlightSubshell === sub.label ? ' active' : '');
-        btn.textContent = sub.label;
-        btn.style.borderColor = color;
-        if (state.highlightSubshell === sub.label) {
-            btn.style.backgroundColor = color + '33';
-            btn.style.color = color;
-        }
-        btn.addEventListener('click', () => {
-            state.highlightSubshell = sub.label;
-            rebuildAtom();
-        });
-        container.appendChild(btn);
-    });
+function frameAtom() {
+    const a = analyseAtom(state.elementZ);
+    const R = Math.max(...a.map(s => s.meanRadius)) * SCENE_PER_A0;
+    view?.frame(R);
 }
 
-
-// ═══════════════════════════════════════════════════════════════
-// ENERGY LEVEL DIAGRAM
-// ═══════════════════════════════════════════════════════════════
-
-function updateEnergyDiagram(config) {
-    const canvas = document.getElementById('energy-diagram');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width = canvas.parentElement.clientWidth - 4;
-    const H = canvas.height = Math.max(180, config.length * 28 + 40);
-
-    ctx.clearRect(0, 0, W, H);
-
-    const padding = { top: 20, bottom: 12, left: 40, right: 16 };
-    const usableH = H - padding.top - padding.bottom;
-    const levelHeight = Math.min(26, usableH / config.length);
-
-    // Energy arrow
-    ctx.strokeStyle = 'rgba(29,29,31,0.5)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(20, H - padding.bottom);
-    ctx.lineTo(20, padding.top - 5);
-    ctx.stroke();
-    // Arrow head
-    ctx.beginPath();
-    ctx.moveTo(16, padding.top + 2);
-    ctx.lineTo(20, padding.top - 8);
-    ctx.lineTo(24, padding.top + 2);
-    ctx.fill();
-    ctx.fillStyle = '#6E6E73';
-    ctx.font = '12px Inter, sans-serif';
-    ctx.save();
-    ctx.translate(10, H / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.fillText('Energy ↑', 0, 0);
-    ctx.restore();
-
-    // Draw levels (bottom = lowest energy)
-    config.forEach((sub, idx) => {
-        const y = H - padding.bottom - (idx + 1) * levelHeight;
-        const x = padding.left;
-        const lineW = W - padding.left - padding.right;
-        const color = '#' + new THREE.Color(getSubshellColor(sub.l)).getHexString();
-        const isActive = state.highlightSubshell === 'all' || state.highlightSubshell === sub.label;
-
-        // Level line
-        ctx.strokeStyle = isActive ? color : 'rgba(29,29,31,0.28)';
-        ctx.lineWidth = isActive ? 2.5 : 1;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + lineW, y);
-        ctx.stroke();
-
-        // Orbital boxes (each box = one mₗ orbital, holds 2 electrons)
-        const numOrbitals = 2 * sub.l + 1;
-        const boxW = Math.min(20, (lineW - 50) / numOrbitals - 4);
-        const boxStartX = x + 45;
-        let electronsLeft = sub.electrons;
-
-        for (let m = 0; m < numOrbitals; m++) {
-            const bx = boxStartX + m * (boxW + 4);
-            ctx.strokeStyle = isActive ? color : 'rgba(29,29,31,0.28)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(bx, y - 10, boxW, 12);
-
-            // Arrows for electrons (up/down = spin)
-            const eInBox = Math.min(electronsLeft, 2);
-            electronsLeft -= eInBox;
-
-            ctx.fillStyle = isActive ? color : '#6E6E73';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.textAlign = 'center';
-            if (eInBox >= 1) ctx.fillText('↑', bx + boxW / 2 - 4, y - 1);
-            if (eInBox >= 2) ctx.fillText('↓', bx + boxW / 2 + 4, y - 1);
-        }
-
-        // Label
-        ctx.fillStyle = isActive ? '#1D1D1F' : '#6E6E73';
-        ctx.font = `${isActive ? 'bold' : 'normal'} 11px Inter, sans-serif`;
-        ctx.textAlign = 'left';
-        ctx.fillText(sub.label, x + 2, y + 3);
-    });
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// ANIMATION LOOP
-// ═══════════════════════════════════════════════════════════════
-
-const clock = new THREE.Clock();
-
-function animate() {
-    requestAnimationFrame(animate);
-    const delta = clock.getDelta();
-    const elapsed = clock.getElapsedTime();
-
-    controls.update();
-    starfield.rotation.y += delta * 0.008;
-
-    // Nucleus wobble
-    if (nucleusGroup) {
-        nucleusGroup.rotation.y += delta * 0.15;
-        nucleusGroup.rotation.x = Math.sin(elapsed * 0.3) * 0.08;
-    }
-
-    // Labels face camera
-    labelSprites.forEach(s => s.lookAt(camera.position));
-
-    renderer.render(scene, camera);
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// RAYCASTER — Click to inspect
-// ═══════════════════════════════════════════════════════════════
-
-const raycaster = new THREE.Raycaster();
-raycaster.params.Points.threshold = 0.3;
-const mouse = new THREE.Vector2();
-const tooltip = document.getElementById('info-tooltip');
-const tooltipContent = document.getElementById('tooltip-content');
-
-renderer.domElement.addEventListener('click', (event) => {
-    const rectC = renderer.domElement.getBoundingClientRect();
-    mouse.x = ((event.clientX - rectC.left) / rectC.width) * 2 - 1;
-    mouse.y = -((event.clientY - rectC.top) / rectC.height) * 2 + 1;
-    raycaster.setFromCamera(mouse, camera);
-
-    const intersects = raycaster.intersectObjects(atomGroup.children, true);
-    if (intersects.length > 0) {
-        const hit = intersects[0].object;
-        let info = '';
-
-        if (hit.userData.isNucleon) {
-            const t = hit.userData.type;
-            info = `<strong>${t === 'proton' ? 'Proton' : 'Neutron'}</strong><br>
-                    Charge: ${t === 'proton' ? '+1e' : '0'}<br>
-                    Mass: ~${t === 'proton' ? '1.007' : '1.009'} amu<br>
-                    Location: Nucleus`;
-        } else if (hit.userData.isGlow) {
-            const el = ELEMENTS[state.elementZ];
-            info = `<strong>${el.name} Nucleus</strong><br>
-                    ${el.z} protons, ${el.neutrons} neutrons<br>
-                    Mass number: ${el.z + el.neutrons}`;
-        } else if (hit.userData.isOrbitalCloud) {
-            const d = hit.userData;
-            const typeNames = ['s', 'p', 'd', 'f'];
-            info = `<strong>${d.subshellLabel} Orbital</strong><br>
-                    n = ${d.n}, l = ${d.l} (${typeNames[d.l]})<br>
-                    mₗ = ${d.ml}<br>
-                    Electrons: ${d.electronCount}<br>
-                    Shape: ${['Spherical', 'Dumbbell', 'Cloverleaf', 'Multi-lobe'][d.l]}`;
-        } else if (hit.userData.isBond) {
-            const orderNames = { 1: 'Single', 2: 'Double', 3: 'Triple' };
-            const typeNames = { covalent: 'Covalent', polar: 'Polar Covalent', ionic: 'Ionic' };
-
-            const escapeHTML = (str) => {
-                return String(str).replace(/[&<>'"]/g,
-                    tag => ({
-                        '&': '&amp;',
-                        '<': '&lt;',
-                        '>': '&gt;',
-                        "'": '&#39;',
-                        '"': '&quot;'
-                    }[tag] || tag)
-                );
-            };
-
-            const safeOrder = escapeHTML(hit.userData.order);
-            const safeType = escapeHTML(hit.userData.type);
-            const displayType = typeNames[hit.userData.type] ? escapeHTML(typeNames[hit.userData.type]) : safeType;
-
-            info = `<strong>${orderNames[hit.userData.order] || ''} ${displayType || ''} Bond</strong><br>
-                    Bond Order: ${safeOrder}<br>
-                    Type: ${displayType}`;
-        }
-
-        if (info) {
-            tooltipContent.innerHTML = info;
-            tooltip.style.left = event.clientX + 15 + 'px';
-            tooltip.style.top = event.clientY - 10 + 'px';
-            tooltip.classList.remove('hidden');
-            setTimeout(() => tooltip.classList.add('hidden'), 4000);
-        }
-    } else {
-        tooltip.classList.add('hidden');
-    }
-});
-
-
-// ═══════════════════════════════════════════════════════════════
-// UI CONTROLS
-// ═══════════════════════════════════════════════════════════════
-
-// Helper: rebuild based on current mode
-function rebuild() {
-    if (state.mode === 'molecule') {
-        rebuildMolecule();
-    } else {
-        rebuildAtom();
-    }
-}
-
-// Mode toggle
-document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.mode = btn.dataset.mode;
-
-        // Toggle visibility of mode-specific controls
-        document.getElementById('atom-controls').style.display = state.mode === 'atom' ? 'block' : 'none';
-        document.getElementById('molecule-controls').style.display = state.mode === 'molecule' ? 'block' : 'none';
-
-        // Reset camera to default when switching to atom mode
-        if (state.mode === 'atom') {
-            frameAtom();
-            const bondInfo = document.getElementById('bond-info');
-            if (bondInfo) bondInfo.style.display = '';
-        }
-
-        rebuild();
-    });
-});
-
-// Molecule selector
-document.getElementById('molecule-select').addEventListener('change', e => {
-    state.currentMolecule = e.target.value;
-    rebuildMolecule();
-});
-
-// Element selector
-document.getElementById('element-select').addEventListener('change', e => {
-    state.elementZ = parseInt(e.target.value);
-    frameAtom();
-    state.highlightSubshell = 'all';
+function pickSubshell(label) {
+    state.highlightSubshell = label;
     rebuildAtom();
-});
+}
 
-// Cloud density
-document.getElementById('cloud-density').addEventListener('input', e => {
-    state.cloudDensity = parseFloat(e.target.value);
-    document.getElementById('density-display').textContent = state.cloudDensity.toFixed(1) + 'x';
-    rebuild();
-});
-
-// Stylized angular contrast
-document.getElementById('stylized-orbitals').addEventListener('change', event => {
-    state.stylizedOrbitals = event.target.checked;
-    rebuild();
-});
-
-// Nucleus size
-document.getElementById('nucleus-size').addEventListener('input', e => {
-    state.nucleusScale = parseFloat(e.target.value);
-    document.getElementById('nucleus-size-display').textContent = state.nucleusScale.toFixed(1) + 'x';
-    if (nucleusGroup) nucleusGroup.scale.setScalar(state.nucleusScale);
-});
-
-// Toggles
-document.getElementById('show-labels').addEventListener('change', e => {
-    state.showLabels = e.target.checked;
-    rebuild();
-});
-document.getElementById('glow-effects').addEventListener('change', e => {
-    state.glowEffects = e.target.checked;
-    rebuild();
-});
-// Color scheme
-document.querySelectorAll('.color-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.colorScheme = btn.dataset.scheme;
-        scene.background = new THREE.Color(ORBITAL_COLORS[state.colorScheme].bg);
-        rebuild();
-    });
-});
-
-// Reset view
-document.getElementById('reset-view').addEventListener('click', () => {
-    if (state.mode === 'atom') frameAtom();
+function setElement(z) {
+    if (!ELEMENTS[z]) return;
+    state.elementZ = z;
     state.highlightSubshell = 'all';
+    $('element-select').value = String(z);
+    frameAtom();
+    rebuildAtom();
+}
+
+function setMode(mode) {
+    state.mode = mode;
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+        b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
+    $('atom-controls').style.display = mode === 'atom' ? 'block' : 'none';
+    $('molecule-controls').style.display = mode === 'molecule' ? 'block' : 'none';
+    if (mode === 'atom') frameAtom();
+    rebuild();
+}
+
+function setComplex(on) {
+    state.complex = !!on;
+    document.querySelectorAll('#orbital-type .mode-btn').forEach(b => {
+        const active = (b.dataset.type === 'complex') === state.complex;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+    });
+    rebuild();
+}
+
+// ─── Controls ────────────────────────────────────────────────────
+document.querySelectorAll('.mode-btn[data-mode]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+document.querySelectorAll('#orbital-type .mode-btn').forEach(btn => btn.addEventListener('click', () => setComplex(btn.dataset.type === 'complex')));
+$('molecule-select').addEventListener('change', e => { state.currentMolecule = e.target.value; rebuildMolecule(); });
+$('element-select').addEventListener('change', e => setElement(parseInt(e.target.value, 10)));
+$('cloud-density').addEventListener('input', e => {
+    state.cloudDensity = parseFloat(e.target.value);
+    $('density-display').textContent = state.cloudDensity.toFixed(1) + 'x';
     rebuild();
 });
-
-// Panel toggle
-document.getElementById('panel-toggle').addEventListener('click', () => {
-    const panel = document.getElementById('control-panel');
-    const icon = document.querySelector('.toggle-icon');
+$('stylized-orbitals').addEventListener('change', e => { state.stylizedOrbitals = e.target.checked; rebuild(); });
+$('nucleus-size').addEventListener('input', e => {
+    state.nucleusScale = parseFloat(e.target.value);
+    $('nucleus-size-display').textContent = state.nucleusScale.toFixed(1) + 'x';
+    view?.setNucleusScale(state.nucleusScale);
+    persist();
+});
+$('show-labels').addEventListener('change', e => { state.showLabels = e.target.checked; rebuild(); });
+$('glow-effects').addEventListener('change', e => { state.glowEffects = e.target.checked; rebuild(); });
+$('auto-rotate').addEventListener('change', e => { state.autoRotate = e.target.checked; view?.setAutoRotate(state.autoRotate); });
+document.querySelectorAll('.color-btn').forEach(btn => btn.addEventListener('click', () => {
+    state.colorScheme = btn.dataset.scheme;
+    syncSchemeButtons();
+    view?.setBackground(ORBITAL_COLORS[state.colorScheme].bg);
+    rebuild();
+}));
+function syncSchemeButtons() {
+    document.querySelectorAll('.color-btn').forEach(b => {
+        const on = b.dataset.scheme === state.colorScheme;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+    });
+}
+$('reset-view').addEventListener('click', resetView);
+function resetView() {
+    state.highlightSubshell = 'all';
+    if (state.mode === 'atom') frameAtom();
+    rebuild();
+}
+$('panel-toggle').addEventListener('click', () => {
+    const panel = $('control-panel');
     panel.classList.toggle('collapsed');
-    icon.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+    const collapsed = panel.classList.contains('collapsed');
+    document.querySelector('.toggle-icon').textContent = collapsed ? '▶' : '◀';
+    $('panel-toggle').setAttribute('aria-expanded', String(!collapsed));
 });
 
-
-// ═══════════════════════════════════════════════════════════════
-// RESIZE & INIT
-// ═══════════════════════════════════════════════════════════════
-
-function fitToContainer() {
-    const w = container.clientWidth || 1, h = container.clientHeight || 1;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-}
-window.addEventListener('resize', fitToContainer);
-if (window.ResizeObserver) new ResizeObserver(fitToContainer).observe(container);
-
-scene.background = new THREE.Color(ORBITAL_COLORS[state.colorScheme].bg);
-
-// Dynamically populate element dropdown from shared.js data
-const elementSelect = document.getElementById('element-select');
-if (elementSelect && typeof ALL_ELEMENTS !== 'undefined') {
-    // Sort by Z
-    const sorted = [...ALL_ELEMENTS].sort((a, b) => a.z - b.z);
-    sorted.forEach(el => {
-        const opt = document.createElement('option');
-        opt.value = el.z;
-        opt.textContent = `${el.z} — ${el.symbol} (${el.name})`;
-        if (el.z === state.elementZ) opt.selected = true;
-        elementSelect.appendChild(opt);
+// ─── Click to inspect ────────────────────────────────────────────
+if (view) {
+    const tooltip = $('info-tooltip'), content = $('tooltip-content');
+    view.domElement.addEventListener('click', ev => {
+        const d = view.pick(ev.clientX, ev.clientY);
+        if (!d) { tooltip.classList.add('hidden'); return; }
+        let title = '', lines = [];
+        if (d.isNucleon) {
+            const p = d.type === 'proton';
+            title = p ? 'Proton' : 'Neutron';
+            lines = [`Charge: ${p ? '+1e' : '0'}`, `Mass: ~${p ? '1.007' : '1.009'} u`, 'Location: nucleus'];
+        } else if (d.isGlow) {
+            const e = ELEMENTS[state.elementZ];
+            title = `${e.name} nucleus`;
+            lines = [`${e.z} protons, ${e.neutrons} neutrons`, `Mass number: ${e.z + e.neutrons}`];
+        } else if (d.isOrbitalCloud) {
+            title = `${d.orbital} orbital`;
+            lines = [`n = ${d.n}, l = ${d.l}, mₗ = ${d.ml}`, `Electrons: ${d.electronCount}`, `Z_eff = ${d.zeff.toFixed(2)}`,
+                `${d.n - d.l - 1} radial, ${d.l} angular nodes`];
+        } else if (d.isBond) {
+            const order = { 1: 'Single', 2: 'Double', 3: 'Triple' }[d.order] || '';
+            const type = { covalent: 'covalent', polar: 'polar covalent', ionic: 'ionic' }[d.type] || String(d.type);
+            title = `${order} ${type} bond`;
+            lines = [`Bond order: ${d.order}`];
+        }
+        if (title) showTooltip(tooltip, content, title, lines, ev.clientX, ev.clientY);
     });
 }
 
-frameAtom();
-rebuildAtom();
-animate();
+// ─── Keyboard ────────────────────────────────────────────────────
+const STEP = Math.PI / 24;
+const reg = (k, d, f) => CV.shortcuts.register(k, d, f);
+reg('ArrowLeft', 'Rotate left', () => view?.rotate(STEP, 0));
+reg('ArrowRight', 'Rotate right', () => view?.rotate(-STEP, 0));
+reg('ArrowUp', 'Rotate up', () => view?.rotate(0, STEP));
+reg('ArrowDown', 'Rotate down', () => view?.rotate(0, -STEP));
+reg('+', 'Zoom in', () => view?.zoom(1.15));
+reg('=', 'Zoom in', () => view?.zoom(1.15));
+reg('-', 'Zoom out', () => view?.zoom(1 / 1.15));
+reg(']', 'Next element', () => state.mode === 'atom' && setElement(Math.min(118, state.elementZ + 1)));
+reg('[', 'Previous element', () => state.mode === 'atom' && setElement(Math.max(1, state.elementZ - 1)));
+reg('c', 'Toggle real / complex orbitals', () => setComplex(!state.complex));
+reg('a', 'Toggle auto-rotate', () => { $('auto-rotate').click(); });
+reg('0', 'Reset view', resetView);
 
-// Fade instructions
+// ─── Explain ─────────────────────────────────────────────────────
+if (typeof ChemExplain !== 'undefined') {
+    ChemExplain.register('#slater-panel', 'Slater\'s rules', '<p>Inner electrons screen the nucleus. Each electron sees Z<sub>eff</sub> = Z − S. Same group: 0.35 each (0.30 in 1s). For s and p, the n−1 shell gives 0.85 each and deeper shells 1.00. For d and f, every inner electron gives 1.00.</p>');
+    ChemExplain.register('#radial-plot', 'Radial distribution', '<p>r²R(r)² is the chance of finding the electron in a thin shell at radius r. It is zero at the n − l − 1 radial nodes (circles). The dashed line marks ⟨r⟩ = a₀[3n² − l(l+1)]/(2Z<sub>eff</sub>).</p>');
+    ChemExplain.register('#orbital-type', 'Real or complex orbitals', '<p>Complex orbitals have a definite mₗ. Their density |Y<sub>l</sub><sup>m</sup>|² does not depend on φ, so they form rings around the z axis. Real orbitals (px, dxy…) are sums and differences of +m and −m. They have lobes and nodal planes. Both sets describe the same subshell.</p>');
+    ChemExplain.register('#energy-diagram', 'Energy levels', '<p>Subshells fill in Aufbau order. Hund\'s rule puts one electron in each box before any pairs. The table above gives Slater orbital energies, ε = −13.6 eV × (Z<sub>eff</sub>/n*)².</p>');
+    ChemExplain.register('#config-banner', 'Electron configuration', '<p>The ground-state configuration, including known exceptions such as Cr 4s¹3d⁵ and Cu 4s¹3d¹⁰.</p>');
+}
+
+// ─── Host adapter (guided investigations) ────────────────────────
+const listeners = new Set();
+function emit() { listeners.forEach(cb => { try { cb(); } catch (e) { console.warn(e); } }); }
+window.ChemVerseHost = {
+    get(name) {
+        const s = current.selected;
+        switch (name) {
+            case 'z': return state.elementZ;
+            case 'symbol': return ELEMENTS[state.elementZ]?.symbol;
+            case 'config': return configToString(current.config);
+            case 'subshell': return s?.label;
+            case 'Zeff': return s?.zeff;
+            case 'shielding': return s?.S;
+            case 'meanRadius': return s ? s.meanRadius * BOHR_PM : undefined;   // pm
+            case 'energy': return s?.energy;                                      // eV
+            case 'radialNodes': return s ? s.n - s.l - 1 : undefined;
+            case 'angularNodes': return s?.l;
+            case 'nodePositions': return s ? radialNodes(s.n, s.l, s.zeff) : [];  // a₀
+            case 'ieSlater': return slaterIonisationEnergy(state.elementZ, current.config);
+            case 'ieMeasured': return measuredIE(state.elementZ);
+            case 'complex': return state.complex;
+            case 'orbitals': return s ? Array.from({ length: 2 * s.l + 1 }, (_, i) => orbitalName(s.n, s.l, i - s.l, state.complex)) : [];
+            case 'mode': return state.mode;
+            case 'molecule': return state.currentMolecule;
+            default: return undefined;
+        }
+    },
+    set(name, v) {
+        if (name === 'z') setElement(Math.round(Number(v)));
+        else if (name === 'subshell') pickSubshell(String(v));
+        else if (name === 'complex') setComplex(!!v);
+        else if (name === 'mode') setMode(v === 'molecule' ? 'molecule' : 'atom');
+    },
+    on(evt, cb) {
+        if (evt !== 'change' || typeof cb !== 'function') return null;
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+    },
+};
+
+// ─── Init ────────────────────────────────────────────────────────
+populateElementSelect($('element-select'), ELEMENT_LIST, state.elementZ);
+$('cloud-density').value = state.cloudDensity;
+$('density-display').textContent = state.cloudDensity.toFixed(1) + 'x';
+$('nucleus-size').value = state.nucleusScale;
+$('nucleus-size-display').textContent = state.nucleusScale.toFixed(1) + 'x';
+$('stylized-orbitals').checked = state.stylizedOrbitals;
+$('show-labels').checked = state.showLabels;
+$('glow-effects').checked = state.glowEffects;
+$('panel-toggle').setAttribute('aria-expanded', 'true');
+syncSchemeButtons();
+document.querySelectorAll('#orbital-type .mode-btn').forEach(b => {
+    const active = (b.dataset.type === 'complex') === state.complex;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+});
+if (state.mode === 'molecule') {
+    $('molecule-select').value = state.currentMolecule;
+    // Atom data still drives the readouts if the user switches back.
+    rebuildAtomData();
+    setMode('molecule');
+} else {
+    frameAtom();
+    rebuildAtom();
+}
+function rebuildAtomData() {
+    current.config = getElectronConfiguration(state.elementZ);
+    current.analysis = analyseAtom(state.elementZ, current.config);
+    current.selected = selectedSubshell();
+}
+
+/* global ChemInvestigate */
+if (typeof ChemInvestigate !== 'undefined' && new URLSearchParams(location.search).has('investigation')) {
+    ChemInvestigate.fromURL({ host: window.ChemVerseHost }).catch(err => console.warn('[viewer] investigation', err));
+}
+
+// Fade the navigation hint (instantly under reduced motion).
 setTimeout(() => {
-    const instr = document.getElementById('instructions');
-    if (instr) {
-        instr.style.transition = 'opacity 1s ease';
-        instr.style.opacity = '0';
-        setTimeout(() => instr.style.display = 'none', 1000);
-    }
+    const instr = $('instructions');
+    if (!instr) return;
+    if (CV.prefs.reducedMotion()) { instr.style.display = 'none'; return; }
+    instr.style.transition = 'opacity 1s ease';
+    instr.style.opacity = '0';
+    setTimeout(() => { instr.style.display = 'none'; }, 1000);
 }, 8000);

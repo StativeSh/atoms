@@ -10,9 +10,9 @@
             'OpenStax · Acid–base titrations', openStax + '14-7-acid-base-titrations'
         ],
         electrochem: [
-            'E = E° − (RT/nF) ln Q. The balanced half-reactions determine the exponents in Q and the electron count n.',
-            'Pure solids and hydrogen gas at its reference pressure have unit activity. Aqueous activities are approximated by concentrations relative to 1 M.',
-            'Zn(s) + 2Ag⁺ → Zn²⁺ + 2Ag(s) gives Q = a(Zn²⁺)/a(Ag⁺)². At 298 K, 1.00 M Zn²⁺ and 0.010 M Ag⁺ give E ≈ 1.442 V using the displayed standard potentials.',
+            'Each electrode potential is E = E°(T) − (RT/nF) ln Q_half; E_cell = E_cathode − E_anode. E°(T) = E°(298.15 K) + (dE°/dT)(T − 298.15), with dE°/dT = ΔrS°/(nF) from standard entropies (CODATA Key Values 1989; NBS Tables, Wagman et al. 1982), so ΔS° = nF dE°/dT and ΔH° = ΔG° + TΔS°. K = exp(nFE°/RT). Electrolysis uses Faraday\'s law, m = ItM/(nF); each electrode runs the reaction needing the least voltage, with water reduction (E = −0.0592 pH) and oxidation (E = 1.229 − 0.0592 pH) as competitors.',
+            'Activities ≈ concentration/1 M and gas pressure/1 bar; solids and water have unit activity; [Mn²⁺] = 1 M. dE°/dT is held constant (linear over 0–100 °C) and is not tabulated for Pt²⁺ or Au³⁺, whose E° stays fixed. One overpotential η is applied to H₂ and O₂ evolution only; metal deposition has none. Current efficiency is 100% and anions (sulfate/nitrate) are not oxidized.',
+            'Zn + 2Ag⁺ at 1.00 M Zn²⁺, 0.010 M Ag⁺ gives E ≈ 1.442 V. Daniell cell: K = exp(2F·1.10/RT) ≈ 1.5 × 10³⁷ and ΔS° ≈ −19 J K⁻¹ mol⁻¹. Cu²⁺ 1 M | 0.001 M concentration cell: E = (RT/2F) ln 1000 = 0.0887 V. 2.0 A for 30 min deposits 3600 C × 63.55/(2F) = 1.19 g Cu.',
             'OpenStax · Potential, free energy, and equilibrium', openStax + '17-4-potential-free-energy-and-equilibrium'
         ],
         'reaction-lab': [
@@ -46,16 +46,16 @@
             'OpenStax · Development of quantum theory', openStax + '6-3-development-of-quantum-theory'
         ],
         crystal: [
-            'Packing fraction is the effective number of spheres per unit cell multiplied by sphere volume, divided by unit-cell volume.',
-            'Coordinates describe ideal structures. Atom sizes and cell outlines are visual guides.',
-            'BCC has 2 effective atoms and nearest-neighbor contact along the body diagonal, so 4r = √3a and the packing fraction is about 68%.',
-            'OpenStax · Lattice structures in crystalline solids', openStax + '10-6-lattice-structures-in-crystalline-solids'
+            'Sites in the conventional cell are generated from the lattice and basis. Z adds each site\'s share of the cell (corner ⅛, edge ¼, face ½). The coordination number counts neighbours at the nearest-neighbour distance. Spheres touch at that distance, which fixes a(r) and APF = Z·(4/3)πr³/V. Density is ρ = ZM/(N_A·V) from the measured lattice constant. XRD uses d = a/√(h²+k²+l²) (hexagonal: 1/d² = 4(h²+hk+k²)/3a² + l²/c²) and nλ = 2d sin θ with Cu Kα1 λ = 154.06 pm. A peak appears when the structure factor F(hkl) ≠ 0.',
+            'Atoms and ions are hard spheres. Ideal geometry sets the coordination number and APF (hcp uses c/a = √(8/3)). Real c/a is used only for hcp density and APF. Peak heights use |F|² × multiplicity × the Lorentz-polarisation factor, with scattering factors equal to the electron count and no angle or thermal fall-off, so they are only approximate. The radius-ratio rule uses six-coordinate Shannon radii. Sources: room-temperature lattice constants and densities from the CRC Handbook of Chemistry and Physics (lattice parameters of the elements, physical constants of inorganic compounds) and Kittel, Introduction to Solid State Physics, 8th ed., ch. 1; ionic radii from R. D. Shannon, Acta Cryst. A32, 751 (1976).',
+            'α-Fe is BCC (Z = 2) with a = 286.65 pm, so ρ = 2 × 55.845 / (6.022 × 10²³ × (2.8665 × 10⁻⁸ cm)³) = 7.874 g/cm³ (measured 7.874) and r = √3a/4 = 124.1 pm. Its (110) planes have d = 202.7 pm, which puts the first Cu Kα peak at 2θ = 44.67°. For NaCl, r₊/r₋ = 102/181 = 0.564, in the 0.414–0.732 range for octahedral CN 6.',
+            'R. D. Shannon (1976) · Revised effective ionic radii', 'https://doi.org/10.1107/S0567739476001551'
         ],
         mechanisms: [
-            'Curved arrows show electron-pair movement. A wedge indicates a bond toward the viewer, and a hashed wedge indicates a bond away.',
-            'The steps illustrate selected pathways. Solvent, substrate, and reagent choices can change the dominant pathway.',
-            'In the SN2 example, attack opposite bromine replaces the C–Br bond with a C–O bond and inverts the reacting stereocenter.',
-            'OpenStax · The SN2 reaction', 'https://openstax.org/books/organic-chemistry/pages/11-2-the-sn2-reaction'
+            'Curved arrows show electron-pair movement. Energy profiles join the stationary points (reactants, transition states, intermediates, products) with a smooth curve. The rate-determining step is the highest transition state, and its barrier ΔG‡ is measured from the lowest point before it. Rates use the Eyring equation k = (k_B T/h)·exp(−ΔG‡/RT) with κ = 1 at 298.15 K, and K = exp(−ΔG°/RT). The predictor applies the standard decision tree: substrate class (methyl, 1°, 2°, 3°, allylic, benzylic), nucleophile strength, base strength and bulk, protic vs aprotic solvent, and heat favouring elimination (ΔS > 0).',
+            'Free energies are representative magnitudes for aqueous or alcoholic solution, not measurements for each drawn reaction. The SN1/E1 ionisation barrier of 82 kJ/mol matches t-BuCl hydrolysis in water (k ≈ 3 × 10⁻² s⁻¹ at 25 °C, Grunwald–Winstein Y = 3.49). The ester ΔG° of −4 kJ/mol corresponds to K ≈ 5 for Fischer esterification. Predictor ranks are qualitative (major, minor, not observed). E2 ratios for 2-bromo-2-methylbutane are from Solomons & Fryhle, Organic Chemistry (E2 regioselectivity): EtO⁻/EtOH gives 69% 2-methylbut-2-ene and 31% 2-methylbut-1-ene; t-BuO⁻/t-BuOH gives 27.5% and 72.5%. Stereochemical outcomes follow Clayden, Greeves & Warren, Organic Chemistry, chapters 15 and 17.',
+            'SN1 of t-BuBr: ΔG‡ = 82 kJ/mol, so k = 6.21 × 10¹² s⁻¹ × exp(−82000/(8.314 × 298.15)) ≈ 0.027 s⁻¹ (half-life about 26 s). SN2 on (R)-2-bromobutane gives (S)-butan-2-ol by Walden inversion, while SN1 at a chiral 3° centre gives a nearly racemic product.',
+            'OpenStax Organic Chemistry · Reactions of alkyl halides (SN1, SN2, E1, E2)', 'https://openstax.org/books/organic-chemistry/pages/11-introduction'
         ],
         'periodic-table': [
             'Element placement follows atomic number and IUPAC group numbers. Displayed masses are rounded values.',

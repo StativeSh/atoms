@@ -154,6 +154,14 @@
     aspect-ratio: 900 / 450;
 }
 
+#profile-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 900 / 300;
+    cursor: pointer;
+}
+
 .playback-controls {
     display: flex;
     flex-wrap: wrap;
@@ -200,6 +208,26 @@
 .step-indicator {
     font: 500 15px var(--font-mono);
     font-variant-numeric: tabular-nums;
+    color: var(--muted-strong);
+}
+
+.ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.speed-wrap {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
+    justify-content: flex-end;
+}
+
+.speed-name {
+    font-size: 13px;
     color: var(--muted-strong);
 }
 
@@ -260,6 +288,317 @@
     border-top: 1px solid var(--hairline);
 }
 
+/* Energy profile */
+.profile-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profile-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.profile-head h2,
+.mech-predictor h2 {
+    font: 600 20px var(--font-display);
+    letter-spacing: -0.01em;
+}
+
+.profile-conditions {
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.profile-frame {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--card-edge);
+    background: var(--card);
+}
+
+.profile-readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.profile-readout div {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--chip);
+}
+
+.profile-readout dt {
+    font-size: 12px;
+    color: var(--muted-strong);
+}
+
+.profile-readout dd {
+    margin: 2px 0 0;
+    font: 500 14px var(--font-mono);
+    color: var(--ink);
+}
+
+.profile-readout div:first-child dd {
+    font-family: var(--font-body);
+    color: var(--text-red);
+}
+
+.profile-point {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+/* Stereochemical outcome */
+.stereo-card {
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--card-edge);
+}
+
+.stereo-card h3 {
+    margin-bottom: 6px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.stereo-title {
+    font: 600 17px var(--font-display);
+}
+
+.stereo-text {
+    margin: 6px 0 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: var(--chip);
+}
+
+.seg[hidden] {
+    display: none;
+}
+
+.seg button {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted-strong);
+    font: 500 13px var(--font-body);
+}
+
+.seg button[aria-pressed="true"] {
+    background: var(--card);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(17, 24, 39, 0.1);
+}
+
+.stereo-track {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 980px;
+    background: var(--chip);
+}
+
+.stereo-seg {
+    height: 100%;
+    transition: width 0.4s ease;
+}
+
+.stereo-seg.tone-blue { background: var(--data-blue); }
+.stereo-seg.tone-amber { background: var(--data-amber); }
+
+.stereo-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.stereo-legend strong {
+    font-family: var(--font-mono);
+}
+
+.stereo-legend .tone-blue strong { color: var(--text-blue); }
+.stereo-legend .tone-amber strong { color: var(--text-amber); }
+
+.stereo-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--muted-strong);
+}
+
+/* Predictor */
+.mech-predictor {
+    grid-column: 1 / -1;
+    padding: 24px;
+    background: var(--card);
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-card);
+}
+
+.pred-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 8px;
+}
+
+.pred-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pred-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pred-field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-strong);
+}
+
+.pred-field output {
+    font: 500 13px var(--font-mono);
+    color: var(--ink);
+}
+
+.pred-field select {
+    width: 100%;
+    min-height: 44px;
+}
+
+.pred-result {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pred-major {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+}
+
+.pred-major-label {
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+#pred-major {
+    font: 700 32px var(--font-display);
+    color: var(--accent);
+}
+
+.pred-rate {
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.pred-ranks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pred-ranks li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--chip);
+}
+
+.rank-name {
+    font: 600 16px var(--font-display);
+}
+
+.rank-tag {
+    font-size: 12px;
+    color: var(--muted-strong);
+}
+
+.pred-ranks .rank-major {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(47, 91, 234, 0.35);
+}
+
+.pred-ranks .rank-major .rank-tag,
+.pred-ranks .rank-major .rank-name {
+    color: var(--accent);
+}
+
+.pred-ranks .rank-minor .rank-tag {
+    color: var(--text-amber);
+}
+
+.pred-ranks .rank-none {
+    opacity: 0.7;
+}
+
+.pred-reasons {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.pred-stereo {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.pred-show {
+    align-self: flex-start;
+}
+
+.mech-investigation {
+    width: min(var(--tool-width), 100% - 48px);
+    margin: 16px auto 0;
+}
+
 @media (max-width: 1080px) {
     .mech-layout {
         grid-template-columns: minmax(0, 1fr);
@@ -281,5 +620,64 @@
 
     .speed-slider {
         margin-left: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .pred-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .mech-layout {
+        width: calc(100% - 24px);
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .mech-viewport,
+    .mech-sidebar,
+    .mech-info,
+    .mech-predictor {
+        padding: 14px;
+    }
+
+    .mech-btn {
+        flex: 1 1 140px;
+        min-height: 48px;
+    }
+
+    .mech-btn-badge {
+        display: none;
+    }
+
+    .playback-controls {
+        border-radius: 22px;
+    }
+
+    .speed-wrap {
+        flex-basis: 100%;
+        margin-left: 0;
+    }
+
+    .speed-slider {
+        max-width: none;
+    }
+
+    .pred-ranks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #pred-major {
+        font-size: 26px;
+    }
+
+    .mech-investigation {
+        width: calc(100% - 24px);
+    }
+
+    #profile-canvas {
+        aspect-ratio: 900 / 520;
     }
 }

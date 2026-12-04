@@ -140,9 +140,9 @@ export function analyseAtom(Z, config = getElectronConfiguration(Z)) {
     });
 }
 
-/** The highest-energy occupied subshell (the one an ionising electron leaves). */
+/** The highest-energy occupied subshell (the one an ionising electron leaves); ties (ns/np) go to the later one. */
 export function outermostSubshell(analysis) {
-    return analysis.reduce((best, s) => (!best || s.energy > best.energy ? s : best), null);
+    return analysis.reduce((best, s) => (!best || s.energy >= best.energy - 1e-9 ? s : best), null);
 }
 
 /**

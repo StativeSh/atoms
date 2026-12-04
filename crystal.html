@@ -65,9 +65,9 @@
             <div class="crys-controls" id="miller-controls">
                 <h3>MILLER PLANE (hkl)</h3>
                 <div class="hkl-row">
-                    <label>h <input type="number" id="miller-h" min="0" max="4" step="1" value="1" inputmode="numeric"></label>
-                    <label>k <input type="number" id="miller-k" min="0" max="4" step="1" value="1" inputmode="numeric"></label>
-                    <label>l <input type="number" id="miller-l" min="0" max="4" step="1" value="0" inputmode="numeric"></label>
+                    <label>h <input type="number" id="miller-h" min="0" max="6" step="1" value="1" inputmode="numeric"></label>
+                    <label>k <input type="number" id="miller-k" min="0" max="6" step="1" value="1" inputmode="numeric"></label>
+                    <label>l <input type="number" id="miller-l" min="0" max="6" step="1" value="0" inputmode="numeric"></label>
                 </div>
                 <label><input type="checkbox" id="show-plane" checked> Show plane in cell</label>
                 <p class="crys-small" id="miller-readout" aria-live="polite"></p>
@@ -75,7 +75,7 @@
         </aside>
         <main class="crys-main" id="main">
             <section class="crys-viewport" aria-label="Unit cell">
-                <p class="how-to">Drag or use <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> on the cell to rotate; scroll, pinch or <kbd>+</kbd>/<kbd>−</kbd> to zoom. Pick an XRD peak to see its plane.</p>
+                <p class="how-to"><span>Drag or use <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> on the cell to rotate; scroll, pinch or <kbd>+</kbd>/<kbd>−</kbd> to zoom. Pick an XRD peak to see its plane.</span></p>
                 <canvas id="crys-canvas" width="700" height="550"></canvas>
                 <p class="sr-only" id="crys-summary"></p>
                 <ul class="crys-legend" id="crys-legend" aria-label="Legend"></ul>
@@ -125,7 +125,7 @@
                 <div class="info-sub" id="crys-packing-sub">—</div>
             </div>
             <div class="info-card" id="card-density">
-                <div class="info-label">Density ρ = ZM / (N<sub>A</sub>a³)</div>
+                <div class="info-label">Density <span class="formula">ρ = ZM / (N<sub>A</sub>a³)</span></div>
                 <div class="info-value" id="crys-density" aria-live="polite">—</div>
                 <div class="info-sub" id="crys-density-sub">—</div>
             </div>

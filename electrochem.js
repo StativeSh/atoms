@@ -259,6 +259,10 @@
                 const mol = molE / 2;
                 return { text: `H₂(g): ${CV.fmt.num(gasL(mol), 3)} L`, mol, sp: 'H₂', value: gasL(mol), unit: 'L' };
             }
+            if (hc.kind === 'o2' && side === 'cathode') {
+                const mol = molE / 4;
+                return { text: `O₂(g) consumed: ${CV.fmt.num(gasL(mol), 3)} L`, mol, sp: 'H₂O', value: gasL(mol), unit: 'L' };
+            }
             if (hc.kind === 'o2') {
                 const mol = molE / 4;
                 return { text: `O₂(g): ${CV.fmt.num(gasL(mol), 3)} L`, mol, sp: 'O₂', value: gasL(mol), unit: 'L' };
@@ -364,7 +368,15 @@
         $('prop-dedt').textContent = c.dEdT === null ? 'not tabulated' : `${(c.dEdT * 1000).toFixed(3)} mV/K`;
         $('prop-ds').textContent = c.dS === null ? '—' : `${c.dS.toFixed(1)} J/(K·mol)`;
         $('prop-dh').textContent = c.dH === null ? '—' : `${c.dH.toFixed(1)} kJ/mol`;
-        $('overall-eq').textContent = overallEquation(anode, cathode, n);
+        c.el = electrolysis(c);
+        if (cellType === 'electrolytic') {
+            const ea = c.el.anodeWinner.hc, ec = c.el.cathodeWinner.hc;
+            $('overall-eq').textContent = ea === ec
+                ? `${fmtSpecies(ea.red)} (anode) → ${fmtSpecies(ea.red)} (cathode)`
+                : overallEquation(ea, ec, lcm(ea.n, ec.n));
+        } else {
+            $('overall-eq').textContent = overallEquation(anode, cathode, n);
+        }
 
         const nernstVal = $('nernst-ecell');
         nernstVal.textContent = `${c.E.toFixed(4)} V`;
@@ -379,7 +391,6 @@
         // Electrolysis panel
         const section = $('electrolysis-section');
         section.hidden = cellType !== 'electrolytic';
-        c.el = electrolysis(c);
         const el = c.el;
         $('el-current-val').textContent = `${el.I.toFixed(1)} A`;
         $('el-time-val').textContent = `${el.tMin} min`;
@@ -414,7 +425,8 @@
     function summaryText(c) {
         const base = `${cellType === 'galvanic' ? 'Galvanic' : 'Electrolytic'} cell. Anode ${c.anode.electrode} in ${activityText(c.anode, c.aA)} ${c.anode.primary.sp}; cathode ${c.cathode.electrode} in ${activityText(c.cathode, c.aC)} ${c.cathode.primary.sp}.`;
         if (cellType === 'galvanic') {
-            return `${base} E = ${c.E.toFixed(3)} V; ${c.E > 0 ? `electrons flow from ${c.anode.short} to ${c.cathode.short}` : 'no spontaneous current in this direction'}.`;
+            const flow = c.sameCouple ? `electrons flow from the ${c.aA < c.aC ? 'dilute anode to the concentrated cathode' : 'anode to the cathode'}` : `electrons flow from ${c.anode.short} to ${c.cathode.short}`;
+            return `${base} E = ${c.E.toFixed(3)} V; ${c.E > 0 ? flow : 'no spontaneous current in this direction'}.`;
         }
         return `${base} Cathode product ${c.el.cathodeProduct.text}; anode product ${c.el.anodeProduct.text}; at least ${Math.max(0, c.el.vmin).toFixed(2)} V needed.`;
     }
@@ -422,6 +434,18 @@
     // ═══════════════════════════════════════════════
     // Cell canvas (on-demand rendering)
     // ═══════════════════════════════════════════════
+
+    const render = CV.canvas.loop(dt => {
+        const animating = render.animating;
+        if (animating) {
+            time += dt;
+            step(dt);
+        }
+        drawCell();
+        syncPlayButton();
+        if (animating && performance.now() >= runUntil) return false;
+        return undefined;
+    });
 
     const canvasEl = $('cell-canvas');
     const view = CV.canvas.setup(canvasEl, { onResize: () => render.invalidate(), touchAction: false });
@@ -434,7 +458,7 @@
     let electrons = [];
     let ions = [];
     let time = 0;
-    let runLeft = 0;            // seconds of animation left before going idle
+    let runUntil = 0;           // performance.now() at which the animation goes idle
     const RUN_SECONDS = 8;
     let userPaused = false;
 
@@ -459,19 +483,6 @@
         return { W, H, LW, LH, s, narrow, ox: (W - LW * s) / 2, oy: (H - LH * s) / 2, fs: narrow ? 1.3 : 1 };
     }
 
-    const render = CV.canvas.loop(dt => {
-        const animating = render.animating;
-        if (animating) {
-            time += dt;
-            runLeft -= dt;
-            step(dt);
-        }
-        drawCell();
-        syncPlayButton();
-        if (animating && runLeft <= 0) return false;
-        return undefined;
-    });
-
     function step(dt) {
         const c = calc;
         const flow = c && (cellType === 'electrolytic' || c.E > 1e-8);
@@ -487,7 +498,7 @@
 
     function kick() {
         if (userPaused || CV.prefs.reducedMotion()) { render.invalidate(); return; }
-        runLeft = RUN_SECONDS;
+        runUntil = performance.now() + RUN_SECONDS * 1000;
         render.start();
     }
 
@@ -501,7 +512,7 @@
     }
     function togglePlay() {
         if (render.animating) { render.stop(); userPaused = true; render.invalidate(); }
-        else { userPaused = false; runLeft = 60; render.start(); }
+        else { userPaused = false; runUntil = performance.now() + 60000; render.start(); }
         syncPlayButton();
     }
     playBtn.addEventListener('click', togglePlay);
@@ -707,7 +718,7 @@
             const c = calc;
             if (!c) return undefined;
             switch (name) {
-                case 'E': case 'Ecell': return c.E;
+                case 'E': case 'Ecell': case 'ecell': return c.E;
                 case 'E0': case 'E0cell': return c.E0T;
                 case 'E0std': return c.E0std;
                 case 'T': return c.T;
@@ -739,10 +750,10 @@
         set(name, v) {
             const setLog = (slider, x) => { if (x > 0) slider.value = Math.log10(x); };
             switch (name) {
-                case 'anode': { const i = findIdx(v); if (i !== null) { anodeIdx = i; anodeSel.value = i; } break; }
-                case 'cathode': { const i = findIdx(v); if (i !== null) { cathodeIdx = i; cathodeSel.value = i; } break; }
-                case 'cAnode': setLog(anodeConcSlider, +v); break;
-                case 'cCathode': setLog(cathodeConcSlider, +v); break;
+                case 'anode': case 'anodeMetal': { const i = findIdx(v); if (i !== null) { anodeIdx = i; anodeSel.value = i; } break; }
+                case 'cathode': case 'cathodeMetal': { const i = findIdx(v); if (i !== null) { cathodeIdx = i; cathodeSel.value = i; } break; }
+                case 'cAnode': case 'anodeConcentration': setLog(anodeConcSlider, +v); break;
+                case 'cCathode': case 'cathodeConcentration': setLog(cathodeConcSlider, +v); break;
                 case 'T': tempSlider.value = v; break;
                 case 'pH': phSlider.value = v; break;
                 case 'mode': setCellType(v); return;

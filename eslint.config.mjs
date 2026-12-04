@@ -40,7 +40,7 @@ export default [
         },
     },
     {
-        files: ['main.js', 'mol3d.js'],
+        files: ['main.js', 'mol3d.js', 'orbitals/*.js'],
         languageOptions: { sourceType: 'module' },
     },
     {
