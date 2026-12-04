@@ -645,6 +645,7 @@
 
     const $ = id => document.getElementById(id);
     const canvas = $('spectrum-canvas');
+    const render = CV.canvas.loop(() => draw());
     const view = CV.canvas.setup(canvas, { onResize: () => render.invalidate() });
     const ctx = view.ctx;
     const access = CV.canvas.a11y(canvas, {
@@ -652,7 +653,6 @@
         label: 'Spectrum chart. Use the left and right arrow keys to move between peaks.',
         summaryEl: $('spectrum-summary'),
     });
-    const render = CV.canvas.loop(() => draw());
 
     function el(tag, cls, text) {
         const e = document.createElement(tag);

@@ -144,7 +144,7 @@ class TitrationTest(ChemTestCase):
         expect(self.page.locator('#vol-added')).to_have_text('5.05 mL')
         self.page.locator('body').press('g')
         expect(self.page.locator('#btn-derivative')).to_have_attribute('aria-pressed', 'true')
-        self.page.wait_for_function('location.search.includes("v=5.05")')
+        self.page.wait_for_url('**v=5.05**')
         self.assertIn('d=1', self.page.url)
         self.page.reload()
         expect(self.page.locator('#vol-added')).to_have_text('5.05 mL')
