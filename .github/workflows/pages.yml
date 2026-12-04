@@ -14,12 +14,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (chemistry maths, no browser)
+        run: npm run test:unit
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/pages.yml
       - run: python -m pip install playwright==1.62.0
-      - run: python -m playwright install --with-deps chromium
-      - run: python tests/chemistry_smoke.py -v
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.62.0-chromium
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: python -m playwright install-deps chromium
+      - name: Browser tests
+        run: python tests/run_all.py -v
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -42,7 +63,14 @@ jobs:
         run: |
           mkdir -p _site
           cp -- *.html *.css *.js _site/
-          cp -R -- media vendor _site/
+          # Optional site files and directories (PWA manifest, service worker, icons, data).
+          for f in *.webmanifest *.json; do
+            case "$f" in package.json|package-lock.json) continue ;; esac
+            if [ -f "$f" ]; then cp -- "$f" _site/; fi
+          done
+          for d in media vendor icons; do
+            if [ -d "$d" ]; then cp -R -- "$d" _site/; fi
+          done
           printf '{"commit":"%s"}\n' "$GITHUB_SHA" > _site/version.json
       - uses: actions/upload-pages-artifact@v3
         with:

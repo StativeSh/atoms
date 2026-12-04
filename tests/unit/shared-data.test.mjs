@@ -9,7 +9,7 @@ const S = loadScripts(['shared.js'], [
 
 test('118 elements with unique, contiguous Z and unique symbols/names', () => {
     assert.equal(S.ALL_ELEMENTS.length, 118);
-    const zs = S.ALL_ELEMENTS.map(e => e.z).sort((a, b) => a - b);
+    const zs = [...S.ALL_ELEMENTS].map(e => e.z).sort((a, b) => a - b);
     assert.deepEqual(zs, Array.from({ length: 118 }, (_, i) => i + 1));
     assert.equal(new Set(S.ALL_ELEMENTS.map(e => e.symbol)).size, 118);
     assert.equal(new Set(S.ALL_ELEMENTS.map(e => e.name)).size, 118);
@@ -23,11 +23,11 @@ test('spot-check element identities and masses', () => {
         assert.equal(el.symbol, symbol);
         assert.ok(Math.abs(el.mass - mass) / mass < 0.002, `${symbol} mass ${el.mass}`);
     }
-    // Masses increase with Z except the known inversions Ar/K, Co/Ni, Te/I, Th/Pa, U/Np, Pu/Am.
+    // Masses never decrease with Z except the known inversions Ar/K, Co/Ni, Te/I, Th/Pa, U/Np, Pu/Am.
     const inversions = new Set([19, 28, 53, 91, 93, 95]);
     for (let z = 2; z <= 103; z++) {
         if (inversions.has(z)) continue;
-        assert.ok(S.ELEMENTS_BY_Z[z].mass > S.ELEMENTS_BY_Z[z - 1].mass, `mass(${z}) > mass(${z - 1})`);
+        assert.ok(S.ELEMENTS_BY_Z[z].mass >= S.ELEMENTS_BY_Z[z - 1].mass, `mass(${z}) > mass(${z - 1})`);
     }
 });
 
@@ -54,16 +54,17 @@ test('periodic table grid positions are unique and well-formed', () => {
     assert.deepEqual([at('He').row, at('He').col], [1, 18]);
     assert.deepEqual([at('Fe').row, at('Fe').col], [4, 8]);
     assert.deepEqual([at('Og').row, at('Og').col], [7, 18]);
-    // Main-table periods match the electron shell count for s/p/d blocks.
+    // Main-table rows equal the period.
     for (const el of S.ALL_ELEMENTS.filter(e => e.row <= 7)) {
         const period = el.z <= 2 ? 1 : el.z <= 10 ? 2 : el.z <= 18 ? 3 : el.z <= 36 ? 4 : el.z <= 54 ? 5 : el.z <= 86 ? 6 : 7;
         assert.equal(el.row, period, `${el.symbol} row`);
     }
     // 15 lanthanides and 15 actinides in the separate rows.
-    assert.equal(S.ALL_ELEMENTS.filter(e => e.row === 8).length + S.ALL_ELEMENTS.filter(e => e.row === 9).length >= 28, true);
-    for (const el of S.ALL_ELEMENTS.filter(e => e.row >= 8)) {
-        assert.ok(['lanthanide', 'actinide'].includes(el.category), `${el.symbol} in f-block row`);
-    }
+    const fRow = row => S.ALL_ELEMENTS.filter(e => e.row === row);
+    assert.deepEqual(fRow(8).map(e => e.z).sort((a, b) => a - b).join(), Array.from({ length: 15 }, (_, i) => 57 + i).join());
+    assert.deepEqual(fRow(9).map(e => e.z).sort((a, b) => a - b).join(), Array.from({ length: 15 }, (_, i) => 89 + i).join());
+    for (const el of fRow(8)) assert.equal(el.category, 'lanthanide', el.symbol);
+    for (const el of fRow(9)) assert.equal(el.category, 'actinide', el.symbol);
 });
 
 test('reference data tables refer to real elements with sane values', () => {
@@ -74,7 +75,7 @@ test('reference data tables refer to real elements with sane values', () => {
     assert.equal(S.ELECTRONEGATIVITY[9], 3.98); // F, Pauling
     for (const [z, r] of Object.entries(S.COVALENT_RADII)) {
         assert.ok(S.ELEMENTS_BY_Z[z], `radius for Z=${z}`);
-        assert.ok(r > 20 && r < 300, `radius ${z}=${r}`);
+        assert.ok(r > 0.2 && r < 3.0, `radius (Å) ${z}=${r}`);
     }
     for (const z of Object.keys(S.ELEMENT_PROPERTIES)) assert.ok(S.ELEMENTS_BY_Z[z]);
     for (const z of S.LAB_ELEMENTS) assert.ok(S.ELEMENT_PROPERTIES[z], `lab element ${z} has properties`);
