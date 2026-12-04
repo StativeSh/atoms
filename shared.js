@@ -248,15 +248,6 @@ const ELEMENT_PROPERTIES = {
     53: { valence: 7, maxBonds: 1, electronsNeeded: 1, isMetal: false, lonePairs: 3 },
 };
 
-// VSEPR geometry rules (steric number → geometry)
-const VSEPR_GEOMETRY = {
-    2: { name: 'Linear', angle: 180, hybrid: 'sp' },
-    3: { name: 'Trigonal Planar', angle: 120, hybrid: 'sp²' },
-    4: { name: 'Tetrahedral', angle: 109.5, hybrid: 'sp³' },
-    5: { name: 'Trigonal Bipyramidal', angle: 90, hybrid: 'sp³d' },
-    6: { name: 'Octahedral', angle: 90, hybrid: 'sp³d²' },
-};
-
 // Molecular shape from steric number + lone pairs (Pauling Ch. 4)
 const MOLECULAR_SHAPES = {
     '2-0': { shape: 'Linear', angle: 180 },
@@ -270,12 +261,6 @@ const MOLECULAR_SHAPES = {
     '5-2': { shape: 'T-shaped', angle: 87.5 },
     '6-0': { shape: 'Octahedral', angle: 90 },
 };
-
-// Backward-compatible valence lookup
-const VALENCE_ELECTRONS = {};
-Object.keys(ELEMENT_PROPERTIES).forEach(z => {
-    VALENCE_ELECTRONS[z] = ELEMENT_PROPERTIES[z].maxBonds;
-});
 
 // Common elements for the Reaction Lab palette
 const LAB_ELEMENTS = [1, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 19, 20, 26, 35];
@@ -516,3 +501,11 @@ const STANDARD_REDUCTION_POTENTIALS = [
     { ion: 'Pt²⁺', metal: 'Pt', equation: 'Pt²⁺ + 2e⁻ → Pt', E0: +1.20, n: 2, color: '#fbbf24', metalColor: '#e5e4e2' },
     { ion: 'Au³⁺', metal: 'Au', equation: 'Au³⁺ + 3e⁻ → Au', E0: +1.50, n: 3, color: '#fbbf24', metalColor: '#ffd700' },
 ];
+
+// ═════════════════════════════════════════════
+// HTML escaping — use for any data interpolated into innerHTML
+// ═════════════════════════════════════════════
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+}

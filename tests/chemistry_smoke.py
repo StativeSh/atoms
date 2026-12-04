@@ -1,55 +1,16 @@
 """Run with python3 tests/chemistry_smoke.py (Playwright and Chromium required)."""
 
-import os
-import shutil
-import threading
+import sys
 import unittest
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from harness import ChemTestCase  # noqa: E402
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *_args):
-        pass
-
-
-class ChemistrySmoke(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        handler = partial(QuietHandler, directory=str(Path(__file__).resolve().parents[1]))
-        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
-        cls.addClassCleanup(cls.server.server_close)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.addClassCleanup(cls.server.shutdown)
-        playwright = sync_playwright().start()
-        cls.addClassCleanup(playwright.stop)
-        executable = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium')
-        cls.browser = playwright.chromium.launch(
-            executable_path=executable, args=['--enable-unsafe-swiftshader']
-        )
-        cls.addClassCleanup(cls.browser.close)
-
-    def setUp(self):
-        self.page = self.browser.new_page()
-        self.addCleanup(self.page.close)
-        self.page.route('https://**/*', lambda route: route.abort())
-        self.errors = []
-        self.page.on('pageerror', lambda error: self.errors.append(str(error)))
-
-    def tearDown(self):
-        self.assertEqual(self.errors, [])
-
-    def open(self, path):
-        self.page.goto(f'http://127.0.0.1:{self.server.server_port}/{path}')
-
-    def slider(self, selector, value):
-        self.page.locator(selector).evaluate(
-            '(el, value) => { el.value = value; el.dispatchEvent(new Event("input")); }', value
-        )
-
+class ChemistrySmoke(ChemTestCase):
     def test_titration(self):
         self.open('titration.html')
         ph = self.page.locator('#ph-val')
