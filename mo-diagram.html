@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — MO Diagram Builder</title>
+    <meta name="description" content="Build molecular orbital diagrams for H₂ to Ne₂, their ions, CO, NO and HF. Fill electrons by Aufbau, Hund and Pauli, and compare bond order and magnetism with experiment.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/mo-diagram.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — MO Diagram Builder">
+    <meta property="og:description" content="Build molecular orbital diagrams for H₂ to Ne₂, their ions, CO, NO and HF. Fill electrons by Aufbau, Hund and Pauli, and compare bond order and magnetism with experiment.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/mo-diagram.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — MO Diagram Builder">
+    <meta name="twitter:description" content="Build molecular orbital diagrams for H₂ to Ne₂, their ions, CO, NO and HF. Fill electrons by Aufbau, Hund and Pauli, and compare bond order and magnetism with experiment.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="mo-diagram.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main mo-main" id="main">
+        <header class="mo-intro">
+            <p class="kicker">Bonding</p>
+            <h1>Molecular orbital diagram builder</h1>
+            <p class="how-to">Click an orbital box (or focus the diagram, move with the arrow keys and press <kbd>Enter</kbd>) to add ↑, then ↓, then clear. <kbd>+</kbd> adds the next electron by the Aufbau principle and Hund’s rule; <kbd>−</kbd> removes one.</p>
+        </header>
+
+        <div class="mo-grid">
+            <div class="panel mo-controls">
+                <div class="mo-field">
+                    <label for="mo-species">Molecule or ion</label>
+                    <select id="mo-species">
+                        <optgroup label="Period 1">
+                            <option value="h2p">H₂⁺</option>
+                            <option value="h2">H₂</option>
+                            <option value="he2p">He₂⁺</option>
+                            <option value="he2">He₂</option>
+                        </optgroup>
+                        <optgroup label="Period 2 homonuclear">
+                            <option value="li2">Li₂</option>
+                            <option value="be2">Be₂</option>
+                            <option value="b2">B₂</option>
+                            <option value="c2">C₂</option>
+                            <option value="n2">N₂</option>
+                            <option value="o2">O₂</option>
+                            <option value="f2">F₂</option>
+                            <option value="ne2">Ne₂</option>
+                        </optgroup>
+                        <optgroup label="Ions">
+                            <option value="n2p">N₂⁺</option>
+                            <option value="o2p">O₂⁺</option>
+                            <option value="o2m">O₂⁻ (superoxide)</option>
+                            <option value="o2m2">O₂²⁻ (peroxide)</option>
+                        </optgroup>
+                        <optgroup label="Heteronuclear">
+                            <option value="co">CO</option>
+                            <option value="no">NO</option>
+                            <option value="nop">NO⁺</option>
+                            <option value="hf">HF</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="mo-field">
+                    <label for="mo-order">Orbital order (2p)</label>
+                    <select id="mo-order">
+                        <option value="auto">Automatic (by atom)</option>
+                        <option value="mixed">s–p mixing: π2p below σ2p (B₂, C₂, N₂)</option>
+                        <option value="unmixed">No mixing: σ2p below π2p (O₂, F₂)</option>
+                    </select>
+                </div>
+                <div class="mo-actions" role="group" aria-label="Fill electrons">
+                    <button type="button" class="btn btn-quiet" id="mo-add">Add next electron</button>
+                    <button type="button" class="btn btn-quiet" id="mo-remove">Remove one</button>
+                    <button type="button" class="btn btn-primary" id="mo-auto">Auto-fill</button>
+                    <button type="button" class="btn btn-quiet" id="mo-clear">Clear</button>
+                </div>
+                <dl class="mo-facts">
+                    <div class="stat-tile"><dt>Electrons placed</dt><dd id="mo-count">—</dd></div>
+                    <div class="stat-tile"><dt>Bond order</dt><dd id="mo-bo">—</dd></div>
+                    <div class="stat-tile mo-wide"><dt>Magnetism</dt><dd id="mo-mag">—</dd></div>
+                    <div class="stat-tile mo-wide"><dt>Configuration</dt><dd id="mo-config">—</dd></div>
+                </dl>
+                <p class="mo-status" id="mo-status" role="status"></p>
+            </div>
+
+            <div class="stage mo-stage">
+                <canvas id="mo-canvas" width="720" height="560"></canvas>
+                <p class="sr-only" id="mo-summary"></p>
+            </div>
+
+            <div class="panel mo-exp">
+                <h2>Compare with experiment</h2>
+                <dl class="mo-facts">
+                    <div class="stat-tile"><dt>Bond length</dt><dd id="mo-length">—</dd></div>
+                    <div class="stat-tile"><dt>Bond energy</dt><dd id="mo-energy">—</dd></div>
+                    <div class="stat-tile mo-wide"><dt>Measured magnetism</dt><dd id="mo-expmag">—</dd></div>
+                </dl>
+                <div class="mo-field">
+                    <label for="mo-compare">Plot bond order against</label>
+                    <select id="mo-compare">
+                        <option value="D">Bond dissociation energy</option>
+                        <option value="r">Bond length</option>
+                    </select>
+                </div>
+                <canvas id="mo-chart" class="cv-fluid" width="420" height="320"></canvas>
+                <p class="sr-only" id="mo-chart-summary"></p>
+                <p class="mo-links" id="mo-links"></p>
+            </div>
+        </div>
+
+        <details class="model-panel" id="model">
+            <summary>Model &amp; assumptions</summary>
+            <p><strong>Bond order.</strong> <span class="mo-eq">bond order = ½ (n<sub>bonding</sub> − n<sub>antibonding</sub>)</span> Nonbonding electrons (the F 2s and 2p lone pairs in HF) do not count. A bond order of zero predicts no stable molecule.</p>
+            <p><strong>Filling rules.</strong> Aufbau: fill the lowest-energy orbital first. Pauli: each orbital holds at most two electrons, with opposite spins. Hund: in degenerate orbitals (the two π or π* orbitals) place one electron in each, with parallel spins, before pairing. Any unpaired electron makes the species paramagnetic (attracted into a magnetic field); all paired makes it diamagnetic.</p>
+            <p><strong>s–p mixing.</strong> In Li₂ to N₂ the 2s and 2p<sub>z</sub> orbitals are close in energy and mix, which pushes σ2p above π2p. From O₂ onwards the 2s–2p gap is large and σ2p lies below π2p. The order changes the predicted magnetism of B₂ (paramagnetic only with mixing, as observed) and C₂.</p>
+            <p><strong>Assumptions.</strong> Valence electrons only: the core 1s electrons of period-2 atoms fill σ1s and σ*1s and cancel in the bond order. Energy levels are schematic, not to scale. For CO and NO the more electronegative atom (O) has lower atomic-orbital energies, so bonding orbitals have more O character. Bond energies are gas-phase dissociation energies D₀ and are approximate; O₂²⁻ is known only in salts (peroxides), so only its O–O bond length (≈149 pm) is given.</p>
+            <p><strong>Worked example.</strong> O₂ has 12 valence electrons: (σ2s)²(σ*2s)²(σ2p)²(π2p)⁴(π*2p)². Bonding 8, antibonding 4, so bond order = ½(8 − 4) = 2. The two π* electrons occupy separate orbitals with parallel spins, so O₂ is paramagnetic: liquid oxygen sticks to the poles of a magnet.</p>
+            <p><strong>Sources.</strong> <a href="https://openstax.org/books/chemistry-2e/pages/8-4-molecular-orbital-theory">OpenStax Chemistry 2e, 8.4 Molecular orbital theory</a>. Bond lengths and dissociation energies: K. P. Huber &amp; G. Herzberg, <em>Constants of Diatomic Molecules</em> (1979), via the <a href="https://webbook.nist.gov/chemistry/">NIST Chemistry WebBook</a>; CRC Handbook of Chemistry and Physics.</p>
+        </details>
+    </main>
+    <script src="explain.js"></script>
+    <script src="shared.js"></script>
+    <script src="mo-diagram.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

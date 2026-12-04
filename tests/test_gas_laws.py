@@ -73,7 +73,7 @@ class GasLawsTest(ChemTestCase):
         expect(self.page.locator('#p-ideal')).to_have_text('2.000 atm')
 
         self.page.locator('#mode-select').select_option('charles')
-        self.fill('#v-num', 22.414)  # disabled: ignored
+        expect(self.page.locator('#v-num')).to_be_disabled()
         self.fill('#t-num', 546.3)
         self.assertAlmostEqual(float(self.page.locator('#v-num').input_value()), 22.414, places=2)
         expect(self.page.locator('#p-ideal')).to_have_text('2.000 atm')
@@ -83,7 +83,7 @@ class GasLawsTest(ChemTestCase):
         self.page.locator('#mode-select').select_option('avogadro')
         self.fill('#n-num', 2)
         self.assertAlmostEqual(float(self.page.locator('#v-num').input_value()), 44.828, places=2)
-        self.page.wait_for_function('location.search.includes("mode=avogadro")')
+        self.page.wait_for_url('**mode=avogadro**')
         self.page.reload()
         expect(self.page.locator('#mode-select')).to_have_value('avogadro')
 

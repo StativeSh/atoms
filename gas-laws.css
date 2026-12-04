@@ -44,7 +44,7 @@
 .gl-label-row {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
 }
 
@@ -211,6 +211,14 @@
 }
 
 @media (max-width: 700px) {
+    .gl-speeds dd {
+        font-size: 12px;
+    }
+
+    .gl-speeds div {
+        padding: 6px 8px;
+    }
+
     .gl-charts {
         grid-template-columns: minmax(0, 1fr);
     }

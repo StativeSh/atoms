@@ -40,7 +40,7 @@
     // ── Simulation constants (world units; drawn scaled to the canvas) ──
     const WORLD_W = 600;          // box width at V = 50 L
     const WORLD_H = 260;
-    const DISK_R = 4;
+    const DISK_R = 3;
     const PER_MOL = 16;           // disks per mole
     const SPEED_SCALE = 0.2;      // world units per (m/s)
     const WINDOW_S = 3;           // pressure averaging window (simulated seconds)
@@ -210,8 +210,10 @@
         samples.forEach(s => { t += s.dt; imp += s.imp; });
         if (t < 0.5 || !particles.length) return NaN;
         const w = boxWidth();
-        const p2d = imp / (2 * (w + WORLD_H) * t);
-        const p2dIdeal = particles.length * sigma2() / (w * WORLD_H);
+        // Disk centres stay one radius from each wall, so use the area they can reach.
+        const we = w - 2 * DISK_R, he = WORLD_H - 2 * DISK_R;
+        const p2d = imp / (2 * (we + he) * t);
+        const p2dIdeal = particles.length * sigma2() / (we * he);
         return pIdeal(state.n, state.V, state.T) * p2d / p2dIdeal;
     }
 
@@ -325,15 +327,15 @@
         CV.chart.line(ctx, map, pts, { color: P.accent, width: 2.5 });
         const marks = [['v_mp', sp.mp, P.dataGreen, P.textGreen], ['v_avg', sp.avg, P.dataOrange, P.textOrange], ['v_rms', sp.rms, P.dataViolet, P.textViolet]];
         ctx.font = CV.palette.font(11, 600, 'body');
-        ctx.textBaseline = 'bottom';
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'right';
         marks.forEach(([label, v, c, tc], i) => {
             const x = map.x(v);
             ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
-            ctx.beginPath(); ctx.moveTo(x, plot.y + 4); ctx.lineTo(x, plot.y + plot.h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x, plot.y); ctx.lineTo(x, plot.y + plot.h); ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = tc;
-            ctx.textAlign = i === 0 ? 'right' : i === 2 ? 'left' : 'center';
-            ctx.fillText(label, x + (i === 0 ? -3 : i === 2 ? 3 : 0), plot.y + 2 + (i === 1 ? -10 : 0) + 10);
+            ctx.fillText(label + ' ' + CV.fmt.num(v, 3) + ' m/s', plot.x + plot.w - 2, plot.y + 2 + i * 15);
         });
     }
 

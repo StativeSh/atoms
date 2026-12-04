@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Calorimetry &amp; Hess&#39;s Law</title>
+    <meta name="description" content="Coffee-cup and bomb calorimetry with an animated thermometer, temperature-time curves with heat-loss extrapolation, q = mcΔT and ΔH per mole, plus a Hess&#39;s law equation builder.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/calorimetry.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Calorimetry &amp; Hess&#39;s Law">
+    <meta property="og:description" content="Coffee-cup and bomb calorimetry with an animated thermometer, temperature-time curves with heat-loss extrapolation, q = mcΔT and ΔH per mole, plus a Hess&#39;s law equation builder.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/calorimetry.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Calorimetry &amp; Hess&#39;s Law">
+    <meta name="twitter:description" content="Coffee-cup and bomb calorimetry with an animated thermometer, temperature-time curves with heat-loss extrapolation, q = mcΔT and ΔH per mole, plus a Hess&#39;s law equation builder.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="calorimetry.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main cal-main" id="main">
+        <header class="cal-intro">
+            <p class="kicker">Thermochemistry</p>
+            <h1>Calorimetry &amp; Hess’s law</h1>
+            <p>Measure a temperature change, turn it into heat with q = mcΔT, and find ΔH per mole. Then combine known reactions to get ΔH for one you cannot measure directly.</p>
+        </header>
+
+        <section class="cal-section" aria-labelledby="exp-title">
+            <h2 id="exp-title" class="cal-h2">Calorimeter experiment</h2>
+            <div class="cal-grid">
+                <div class="panel">
+                    <fieldset class="mode-set">
+                        <legend class="panel-title">Experiment</legend>
+                        <label><input type="radio" name="mode" value="metal" checked> Hot metal into water</label>
+                        <label><input type="radio" name="mode" value="dissolve"> Dissolving a solid</label>
+                        <label><input type="radio" name="mode" value="neutral"> Neutralisation (HCl + NaOH)</label>
+                        <label><input type="radio" name="mode" value="bomb"> Bomb calorimeter (combustion)</label>
+                    </fieldset>
+
+                    <div class="mode-fields" id="f-metal">
+                        <div class="field">
+                            <label for="metal-mat">Material</label>
+                            <select id="metal-mat"></select>
+                        </div>
+                        <div class="pair">
+                            <div class="field">
+                                <label for="metal-m">Metal mass (g)</label>
+                                <input type="number" id="metal-m" min="1" max="1000" step="0.1" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="metal-t">Metal temperature (°C)</label>
+                                <input type="number" id="metal-t" min="-50" max="300" step="0.1" inputmode="decimal">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="metal-w">Water mass (g)</label>
+                            <input type="number" id="metal-w" min="10" max="1000" step="0.1" inputmode="decimal">
+                        </div>
+                    </div>
+
+                    <div class="mode-fields" id="f-dissolve" hidden>
+                        <div class="field">
+                            <label for="sol-solute">Solid</label>
+                            <select id="sol-solute"></select>
+                        </div>
+                        <div class="pair">
+                            <div class="field">
+                                <label for="sol-m">Solid mass (g)</label>
+                                <input type="number" id="sol-m" min="0.1" max="100" step="0.01" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="sol-w">Water mass (g)</label>
+                                <input type="number" id="sol-w" min="10" max="1000" step="0.1" inputmode="decimal">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mode-fields" id="f-neutral" hidden>
+                        <div class="pair">
+                            <div class="field">
+                                <label for="neu-ca">HCl (mol/L)</label>
+                                <input type="number" id="neu-ca" min="0.01" max="6" step="0.01" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="neu-va">HCl volume (mL)</label>
+                                <input type="number" id="neu-va" min="1" max="500" step="0.1" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="neu-cb">NaOH (mol/L)</label>
+                                <input type="number" id="neu-cb" min="0.01" max="6" step="0.01" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="neu-vb">NaOH volume (mL)</label>
+                                <input type="number" id="neu-vb" min="1" max="500" step="0.1" inputmode="decimal">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mode-fields" id="f-bomb" hidden>
+                        <div class="field">
+                            <label for="bomb-fuel">Sample</label>
+                            <select id="bomb-fuel"></select>
+                        </div>
+                        <div class="pair">
+                            <div class="field">
+                                <label for="bomb-m">Sample mass (g)</label>
+                                <input type="number" id="bomb-m" min="0.01" max="10" step="0.001" inputmode="decimal">
+                            </div>
+                            <div class="field">
+                                <label for="bomb-c">Calorimeter constant (kJ/°C)</label>
+                                <input type="number" id="bomb-c" min="1" max="50" step="0.01" inputmode="decimal">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pair">
+                        <div class="field">
+                            <label for="t0">Starting temperature (°C)</label>
+                            <input type="number" id="t0" min="0" max="80" step="0.1" inputmode="decimal">
+                        </div>
+                        <div class="field" id="cup-field">
+                            <label for="cup">Cup heat capacity (J/°C)</label>
+                            <input type="number" id="cup" min="0" max="500" step="1" inputmode="decimal">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="kloss">Heat loss to the room: <span class="mono" id="kloss-val"></span></label>
+                        <input type="range" id="kloss" min="0" max="10" step="1">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="run-btn">Run experiment</button>
+                </div>
+
+                <div class="stage cal-stage">
+                    <div class="cal-canvases">
+                        <canvas id="app-canvas" width="240" height="320"></canvas>
+                        <canvas id="chart-canvas" width="560" height="320"></canvas>
+                    </div>
+                    <p class="sr-only" id="app-summary"></p>
+                    <p class="sr-only" id="chart-summary"></p>
+                    <div class="tiles">
+                        <div class="stat-tile"><div class="label">ΔT (extrapolated)</div><div class="value" id="r-dt">—</div></div>
+                        <div class="stat-tile"><div class="label">Heat q</div><div class="value" id="r-q">—</div></div>
+                        <div class="stat-tile"><div class="label" id="r-res-label">Result</div><div class="value" id="r-res">—</div></div>
+                        <div class="stat-tile"><div class="label">Reference value</div><div class="value" id="r-ref">—</div></div>
+                    </div>
+                    <p class="working" id="cal-working" aria-live="polite"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cal-section" aria-labelledby="hess-title">
+            <h2 id="hess-title" class="cal-h2">Hess’s law builder</h2>
+            <div class="cal-grid hess-grid">
+                <div class="panel">
+                    <div class="field">
+                        <label for="hess-puzzle">Target reaction</label>
+                        <select id="hess-puzzle"></select>
+                    </div>
+                    <p class="target-eq" id="hess-target"></p>
+                    <p class="how-to">Add each known equation to the sum, then reverse it or scale it until the unwanted species cancel. You can also drag a card into the sum.</p>
+                    <ol class="known-list" id="known-list" aria-label="Known equations"></ol>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-quiet" id="hess-reset">Clear the sum</button>
+                        <button type="button" class="btn btn-quiet" id="hess-reveal">Show a solution</button>
+                    </div>
+                </div>
+                <div class="panel sum-panel" id="sum-zone" aria-labelledby="sum-title">
+                    <h3 class="panel-title" id="sum-title">Sum of the chosen equations</h3>
+                    <ol class="sum-list" id="sum-list"></ol>
+                    <p class="sum-empty" id="sum-empty">Nothing added yet.</p>
+                    <div class="net">
+                        <div class="label">Net equation</div>
+                        <p class="net-eq" id="net-eq">—</p>
+                    </div>
+                    <div class="net">
+                        <div class="label">ΔH bookkeeping</div>
+                        <p class="working" id="dh-book">—</p>
+                    </div>
+                    <p class="verdict" id="hess-status" role="status"></p>
+                </div>
+            </div>
+        </section>
+
+        <details class="model-panel" id="model-details">
+            <summary>Model &amp; assumptions</summary>
+            <p><b>Heat and temperature.</b> q = mcΔT for each part, or q = CΔT with a heat capacity C. For the coffee cup the solution is taken as water: c = 4.184 J g<sup>−1</sup> °C<sup>−1</sup> and 1.00 g/mL, plus an optional cup heat capacity. For the bomb, the calorimeter constant C<sub>cal</sub> includes the water bath.</p>
+            <p><b>Hot metal.</b> Heat lost by the metal equals heat gained by the water (and cup): m<sub>metal</sub>c<sub>metal</sub>(T<sub>metal</sub> − T<sub>f</sub>) = (m<sub>water</sub>c<sub>water</sub> + C<sub>cup</sub>)(T<sub>f</sub> − T<sub>0</sub>), so T<sub>f</sub> = Σ(C<sub>i</sub>T<sub>i</sub>) / ΣC<sub>i</sub>. The measured specific heat is c<sub>metal</sub> = q<sub>water</sub> / [m<sub>metal</sub>(T<sub>metal</sub> − T<sub>f</sub>)].</p>
+            <p><b>Reactions.</b> q<sub>rxn</sub> = −q<sub>calorimeter</sub> = −C ΔT, and ΔH = q<sub>rxn</sub> / n, with n the moles of the limiting reactant (or of solid dissolved, or of sample burned).</p>
+            <p><b>Temperature–time curve.</b> Heat is released with a mixing time constant τ after the start at 60 s, while the calorimeter loses heat to the room by Newton’s law of cooling: dT/dt = (ΔT<sub>ideal</sub>/τ)e<sup>−(t−60)/τ</sup> − k(T − T<sub>room</sub>), with T<sub>room</sub> = T<sub>0</sub>. A straight line fitted to the late cooling part is extrapolated back to the mixing time to correct for the heat lost while the temperature was rising. This is a teaching model, not data from a real instrument.</p>
+            <p><b>Assumptions.</b> Constant pressure in the coffee cup, so q<sub>p</sub> = ΔH. In the bomb, q<sub>v</sub> = ΔU; the page reports ΔH ≈ ΔU, which ignores Δn<sub>gas</sub>RT (a few kJ/mol at most). Reference ΔH values: ΔH<sub>soln</sub> at infinite dilution and ΔcH° at 25 °C (CRC Handbook); specific heats from OpenStax Table 5.1.</p>
+            <p><b>Hess’s law.</b> Enthalpy is a state function, so if equations add up to the target, ΔH<sub>target</sub> = Σ n<sub>i</sub>ΔH<sub>i</sub>. Reversing an equation changes the sign of ΔH; multiplying it by n multiplies ΔH by n.</p>
+            <p>Reference: P. Flowers, K. Theopold, R. Langley, W. R. Robinson et al., <cite>Chemistry 2e</cite>, OpenStax (2019), Chapter 5 “Thermochemistry” (5.2 Calorimetry, 5.3 Enthalpy). <a href="https://openstax.org/books/chemistry-2e/pages/5-2-calorimetry">openstax.org</a></p>
+        </details>
+    </main>
+    <script src="shared.js"></script>
+    <script src="explain.js"></script>
+    <script src="calorimetry.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

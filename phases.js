@@ -22,6 +22,19 @@
         if (pa < 1e6) return CV.fmt.num(pa / 1e3, 3, { trim: true }) + ' kPa';
         return CV.fmt.num(pa / 1e6, 3, { trim: true }) + ' MPa';
     }
+    function yLabel(ctx, text, box) {
+        if (!text) return;
+        ctx.save();
+        ctx.translate(14, box.y + box.h / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = P.ink;
+        ctx.font = P.font(12, 500);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+    }
+    function aspectFor(wide, narrow) { return window.innerWidth < 600 ? narrow : wide; }
     function el(tag, cls, text) {
         const n = document.createElement(tag);
         if (cls) n.className = cls;
@@ -124,7 +137,7 @@
     });
     let pdBox = null, pdMap = null, regionCache = null;
     const pdLoop = CV.canvas.loop(drawPhaseDiagram);
-    const pdHandle = CV.canvas.setup(pdCanvas, { onResize: () => { regionCache = null; pdLoop.invalidate(); } });
+    const pdHandle = CV.canvas.setup(pdCanvas, { aspect: aspectFor(720 / 520, 0.9), onResize: () => { regionCache = null; pdLoop.invalidate(); } });
 
     function sub() { return SUBSTANCES[st.sub]; }
 
@@ -188,7 +201,7 @@
         const s = sub();
         ctx.clearRect(0, 0, w, h);
         const narrow = w < 480;
-        pdBox = { x: narrow ? 52 : 70, y: 14, w: w - (narrow ? 62 : 86), h: h - 62 };
+        pdBox = { x: narrow ? 52 : 86, y: 14, w: w - (narrow ? 62 : 102), h: h - 62 };
         const box = pdBox;
         if (!regionCache) regionCache = buildRegions(w, h, box);
         ctx.drawImage(regionCache.canvas, 0, 0, w, h);
@@ -203,8 +216,9 @@
             ticks: { x: tC.map(c => c + 273.15), y: yt },
             xFormat: v => signed(Math.round(v - 273.15)),
             yFormat: v => fmtPShort(yToP(v)),
-            xLabel: 'Temperature (°C)', yLabel: narrow ? '' : 'Pressure',
+            xLabel: 'Temperature (°C)',
         });
+        yLabel(ctx, narrow ? '' : 'Pressure', box);
         const map = pdMap;
 
         // Phase boundaries
@@ -383,7 +397,7 @@
     const vlogBox = document.getElementById('vp-log');
     const vpA11y = CV.canvas.a11y(vpCanvas, { label: 'Vapour pressure against temperature for eight liquids, with a horizontal line at the chosen air pressure.', summaryEl: '#vp-summary' });
     const vpLoop = CV.canvas.loop(drawVapour);
-    const vpHandle = CV.canvas.setup(vpCanvas, { onResize: () => vpLoop.invalidate() });
+    const vpHandle = CV.canvas.setup(vpCanvas, { aspect: aspectFor(720 / 460, 0.95), onResize: () => vpLoop.invalidate() });
 
     LIQUIDS.forEach(l => liqSel.append(new Option(l.name, l.id)));
 
@@ -401,7 +415,7 @@
         sw.setAttribute('aria-hidden', 'true');
         name.append(sw, l.name);
         const bpCell = el('td');
-        tr.append(name, el('td', '', l.dH.toFixed(1)), el('td', '', fmtC(l.Tb)), bpCell);
+        tr.append(name, el('td', '', String(l.dH)), el('td', '', fmtC(l.Tb)), bpCell);
         vpTbody.append(tr);
         return { tr, bpCell, l };
     });
@@ -410,7 +424,7 @@
         const { ctx, width: w, height: h } = vpHandle;
         ctx.clearRect(0, 0, w, h);
         const narrow = w < 480;
-        const box = { x: narrow ? 52 : 70, y: 14, w: w - (narrow ? 62 : 86), h: h - 62 };
+        const box = { x: narrow ? 52 : 86, y: 14, w: w - (narrow ? 62 : 102), h: h - 62 };
         const log = vlogBox.checked;
         const yr = log ? [2, 6] : [0, 220];
         const toY = pa => log ? Math.log10(pa) : pa / 1000;
@@ -421,8 +435,9 @@
             ticks: { x: xt, y: log ? [2, 3, 4, 5, 6] : CV.chart.ticks(0, 220, 5) },
             xFormat: v => signed(Math.round(v - 273.15)),
             yFormat: v => log ? fmtPShort(Math.pow(10, v)) : String(Math.round(v)),
-            xLabel: 'Temperature (°C)', yLabel: narrow ? '' : (log ? 'Vapour pressure' : 'Vapour pressure (kPa)'),
+            xLabel: 'Temperature (°C)',
         });
+        yLabel(ctx, narrow ? '' : (log ? 'Vapour pressure' : 'Vapour pressure (kPa)'), box);
         const pExt = airPressure(st.alt);
         const cur = currentLiquid();
         LIQUIDS.forEach(l => {
@@ -537,21 +552,21 @@
     const seriesSel = document.getElementById('imf-series');
     const imfA11y = CV.canvas.a11y(imfCanvas, { label: 'Bar chart of normal boiling points for the selected series of molecules.', summaryEl: '#imf-summary' });
     const imfLoop = CV.canvas.loop(drawIMF);
-    const imfHandle = CV.canvas.setup(imfCanvas, { onResize: () => imfLoop.invalidate() });
+    const imfHandle = CV.canvas.setup(imfCanvas, { aspect: aspectFor(720 / 440, 0.95), onResize: () => imfLoop.invalidate() });
     if (!SERIES[st.series]) st.series = 'hydrides2';
 
     function drawIMF() {
         const { ctx, width: w, height: h } = imfHandle;
         ctx.clearRect(0, 0, w, h);
         const narrow = w < 480;
-        const box = { x: narrow ? 48 : 70, y: 34, w: w - (narrow ? 58 : 86), h: h - 82 };
+        const box = { x: narrow ? 48 : 80, y: 34, w: w - (narrow ? 58 : 96), h: h - 82 };
         const items = SERIES[st.series].items;
         const map = CV.chart.axes(ctx, box, {
             xRange: [0, items.length], yRange: [-200, 200],
             ticks: { x: [], y: [-200, -100, 0, 100, 200] },
             yFormat: v => signed(v),
-            yLabel: narrow ? '' : 'Normal boiling point (°C)',
-        });
+            });
+        yLabel(ctx, narrow ? '' : 'Normal boiling point (°C)', box);
         CV.chart.line(ctx, map, [[0, 0], [items.length, 0]], { color: P.muted, width: 1 });
         const slot = box.w / items.length;
         const bw = Math.min(70, slot * 0.55);

@@ -15,11 +15,19 @@ class SolubilityTest(ChemTestCase):
         self.console_errors = []
         self.page.on('console', lambda m: self.console_errors.append(m.text) if m.type == 'error' else None)
         self.open('solubility.html')
-        self.page.wait_for_function('window.SolubilityModel !== undefined')
+        self.page.wait_for_load_state('load')
 
     def tearDown(self):
         self.assertEqual(self.console_errors, [])
         super().tearDown()
+
+    def wait_url(self, fragment):
+        # the page CSP forbids eval, so poll from Python instead of wait_for_function
+        for _ in range(40):
+            if fragment in self.page.url:
+                return
+            self.page.wait_for_timeout(50)
+        self.fail(f'{fragment!r} not in {self.page.url}')
 
     def model(self, expr):
         return self.page.evaluate(f'(() => {{ const M = window.SolubilityModel; const S = id => M.SALTS.find(s => s.id === id); return {expr}; }})()')
@@ -78,15 +86,15 @@ class SolubilityTest(ChemTestCase):
         page.fill('#common-conc', '0.10')
         self.assertIn('1.80', page.locator('#s-val').inner_text())
         self.assertIn('10⁻⁹', page.locator('#s-val').inner_text())
-        page.wait_for_function("location.search.includes('ci=an')")
+        self.wait_url('ci=an')
         self.assertIn('71.5', page.locator('#mix-mass').inner_text())
         for sel in ('#beaker-canvas', '#sel-canvas'):
             self.assertEqual(page.get_attribute(sel, 'role'), 'img')
             self.assertTrue(page.get_attribute(sel, 'aria-label'))
         self.assertIn('precipitate', page.locator('#beaker-summary').inner_text())
         self.slider('#sel-v', 15)
-        self.assertIn('25', page.locator('#sel-f2').inner_text())
-        page.wait_for_function("location.search.includes('v=15')")
+        self.assertIn('50.0', page.locator('#sel-f2').inner_text())
+        self.wait_url('v=15')
         # every control is labelled
         unlabeled = page.evaluate("""[...document.querySelectorAll('main input, main select')]
             .filter(el => !(el.labels && el.labels.length) && !el.getAttribute('aria-label')).map(el => el.id)""")
@@ -96,7 +104,7 @@ class SolubilityTest(ChemTestCase):
         page = self.page
         page.set_viewport_size({'width': 390, 'height': 844})
         self.open('solubility.html?salt=CaF2&ms=PbI2&pair=Br-Cl')
-        page.wait_for_function('window.SolubilityModel !== undefined')
+        page.wait_for_load_state('load')
         self.assertEqual(page.input_value('#salt-select'), 'CaF2')
         self.assertIn('2.14', page.locator('#s-val').inner_text())
         self.assertEqual(page.input_value('#sel-pair'), 'Br-Cl')

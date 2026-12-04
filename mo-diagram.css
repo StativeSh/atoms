@@ -1,0 +1,158 @@
+/* ChemVerse — MO diagram builder (layout only; tokens from ui.css) */
+.mo-main {
+    display: grid;
+    gap: 20px;
+}
+
+.mo-intro h1 {
+    margin: 4px 0 6px;
+    font-size: clamp(26px, 4vw, 38px);
+    line-height: 1.1;
+}
+
+.mo-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(250px, 320px);
+    gap: 20px;
+    align-items: start;
+}
+
+.mo-controls,
+.mo-exp {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.mo-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mo-field label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.mo-field select {
+    width: 100%;
+}
+
+.mo-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mo-actions .btn {
+    min-height: 44px;
+    padding: 0 10px;
+}
+
+.mo-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mo-facts .mo-wide {
+    grid-column: 1 / -1;
+}
+
+.mo-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.mo-facts dd {
+    margin-top: 2px;
+    font: 600 16px/1.35 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.mo-status {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted-strong);
+}
+
+.mo-status.is-ok {
+    color: var(--text-green);
+}
+
+.mo-status.is-warn {
+    color: var(--text-orange);
+}
+
+.mo-stage {
+    min-width: 0;
+    padding: 16px;
+}
+
+.mo-stage canvas,
+#mo-chart {
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+#mo-canvas {
+    cursor: pointer;
+}
+
+.mo-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 14px;
+}
+
+.mo-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.mo-eq {
+    display: block;
+    margin: 6px 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: var(--chip);
+    font: 400 14px var(--font-mono);
+}
+
+@media (max-width: 1180px) {
+    .mo-grid {
+        grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    }
+
+    .mo-exp {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 860px) {
+    .mo-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mo-stage {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .mo-stage {
+        padding: 8px;
+    }
+}
