@@ -34,9 +34,9 @@
             'NIST CCCBDB · Experimental geometries', 'https://cccbdb.nist.gov/expgeom1x.asp'
         ],
         spectroscopy: [
-            'Schematic IR bands use Gaussian absorbance profiles. Contributions add in absorbance, and fractional transmittance is T = 10⁻ᴬ. UV–Vis profiles are normalized illustrations.',
-            'Peak widths and intensities are illustrative. A reference spectrum depends on phase, preparation and instrument.',
-            'Acetone has a strong carbonyl band near 1715 cm⁻¹. Compare its location and shape with the measured NIST spectrum.',
+            'IR: per-molecule band lists (functional-group and fingerprint regions) drawn as Lorentzian (sharp) or Gaussian (broad O–H/N–H) absorbance bands; absorbances add and %T = 100 × 10⁻ᴬ. ¹H NMR: first-order n + 1 multiplets with binomial intensities, J in Hz converted to ppm at the chosen spectrometer frequency, integrals ∝ number of H. ¹³C: proton-decoupled lines. UV-Vis: log ε from Gaussian bands with literature λmax and ε; Beer–Lambert A = εℓc, five standards with ±1% noise, least-squares line, c = (A − b)/slope, 0.05% stray light. EI-MS: rounded main fragment intensities; isotope clusters (¹³C, ¹⁵N, ¹⁸O, ³⁷Cl, ⁸¹Br) computed by convolving natural abundances. Data: NIST Chemistry WebBook (IR, EI-MS, UV-Vis), SDBS/AIST (NMR in CDCl₃, IR), Pavia et al. Introduction to Spectroscopy (correlation ranges, ε).',
+            'All positions are approximate literature values, rounded (IR ±10 cm⁻¹, ¹H ±0.05 ppm, ¹³C ±1 ppm); IR and MS intensities are qualitative. NMR uses first-order splitting with equal J for each neighbour set (no second-order roofing); exchangeable O–H/N–H are broad singlets. Phase, solvent and instrument change real spectra.',
+            'Ethyl acetate ¹H: δ 4.12 (q, J = 7.1 Hz, 2H), 2.05 (s, 3H), 1.26 (t, 3H): integrals 2:3:3, CH₂ split 1:3:3:1 by CH₃. Chloroform M⁺· cluster 118:120:122:124 ≈ 100:96:31:3 from (0.758 + 0.242)³. Benzene at 254 nm (ε = 204), ℓ = 1 cm: A = 0.50 ⇒ c = 2.45 × 10⁻³ M.',
             'NIST Chemistry WebBook · Acetone', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&Mask=80#IR-Spec'
         ],
         viewer: [

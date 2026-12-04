@@ -716,7 +716,7 @@
     function plotBox() {
         const w = view.width, h = view.height;
         const small = w < 520;
-        const left = small ? 46 : 62, right = small ? 12 : 22, top = small ? 30 : 36, bottom = 46;
+        const left = small ? 54 : 62, right = small ? 12 : 22, top = small ? 30 : 36, bottom = 46;
         return { x: left, y: top, w: Math.max(40, w - left - right), h: Math.max(40, h - top - bottom) };
     }
 
@@ -935,13 +935,9 @@
         ctx.fillText(`δ ${m.d.toFixed(2)} · ${multiplicity(m)} · ${m.n}H`, ix + 8, iy + 15);
         ctx.fillStyle = P['muted-strong'];
         ctx.font = P.font(10, 500, 'mono');
-        const jt = jText(m);
+        let jt = jText(m);
+        if (!m.br && m.J && m.J.length === 1) jt += ' · ' + binomialRow(m.J[0][0]).join(':');
         if (jt) ctx.fillText(jt, ix + 8, iy + 28);
-        if (!m.br && m.J && m.J.length === 1) {
-            const row = binomialRow(m.J[0][0]);
-            ctx.textAlign = 'right';
-            ctx.fillText(row.join(':'), ix + iw - 8, iy + 15);
-        }
         ctx.textAlign = 'center';
         ctx.fillText('±' + Math.round(half) + ' Hz at ' + mhz + ' MHz', ix + iw / 2, iy + ih - 6);
         ctx.restore();
@@ -979,7 +975,7 @@
     // ─── UV-Vis ───
     function drawUV(mol, box) {
         const map = CV.chart.axes(ctx, box, {
-            xRange: [190, 400], yRange: [0, 5], xLabel: 'Wavelength (nm)', yLabel: 'log₁₀ ε (L mol⁻¹ cm⁻¹)',
+            xRange: [190, 400], yRange: [0, 5], xLabel: 'Wavelength (nm)', yLabel: view.width < 520 ? 'log₁₀ ε' : 'log₁₀ ε (L mol⁻¹ cm⁻¹)',
             ticks: { x: [200, 250, 300, 350, 400], y: [0, 1, 2, 3, 4, 5] },
             xFormat: v => String(v), yFormat: v => String(v),
         });
@@ -1005,6 +1001,7 @@
             ctx.strokeStyle = i === f ? P.ink : '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
             haloText(`λmax ${p.pos} nm · ε ${CV.fmt.num(p.eps, 3, { trim: true })}`, x, y - 12, P['text-blue'], P.font(12, i === f ? 700 : 600, 'body'));
         });
+        if (view.width < 520) return;
         ctx.save();
         ctx.fillStyle = P.muted;
         ctx.font = P.font(11, 500, 'body');

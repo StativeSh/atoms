@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="vendor/fonts/fonts.css">
     <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="investigate.css">
     <link rel="stylesheet" href="titration.css">
     <!-- cv:scripts -->
     <script src="chemverse.js"></script>
@@ -36,52 +37,6 @@
     <div class="page-aura" aria-hidden="true"></div>
     <nav class="top-nav"></nav>
     <h1 class="sr-only">Titration Simulator</h1>
-    <section class="investigation" id="unknown-acid" hidden aria-labelledby="investigation-title">
-        <div class="investigation-heading">
-            <div>
-                <h2 id="investigation-title">Find the concentration of an unknown acid</h2>
-                <p>You have 25.00 mL of HCl and 0.100 M NaOH. Your sample is somewhere between 0.040 and 0.120 M.</p>
-            </div>
-            <a href="titration.html">Free exploration</a>
-        </div>
-        <ol class="investigation-steps">
-            <li>
-                <form id="prediction-form">
-                    <label for="predicted-volume">Predict the equivalence volume (mL)</label>
-                    <p>Use the concentration range to make an estimate.</p>
-                    <input required type="number" id="predicted-volume" min="0.05" max="100" step="0.05" inputmode="decimal">
-                    <button class="action-btn">Record prediction</button>
-                </form>
-            </li>
-            <li>
-                <form id="measurement-form">
-                    <label for="measured-volume">Measure the equivalence volume (mL)</label>
-                    <p>Use the titrant controls below. Look for the steepest part of the curve or the volume where pH is 7.00.</p>
-                    <input required type="number" id="measured-volume" min="0.05" max="100" step="0.05" inputmode="decimal" disabled>
-                    <button class="action-btn" disabled>Record measurement</button>
-                </form>
-            </li>
-            <li>
-                <form id="calculation-form">
-                    <label for="calculated-concentration">Calculate the acid concentration (M)</label>
-                    <p>HCl + NaOH → NaCl + H₂O. Choose the mole relationship at equivalence.</p>
-                    <select id="mole-relationship" aria-label="Mole relationship at equivalence" required disabled>
-                        <option value="">Choose a relationship</option>
-                        <option value="equal">Moles HCl = moles NaOH</option>
-                        <option value="double">Moles HCl = twice the moles NaOH</option>
-                        <option value="half">Moles HCl = half the moles NaOH</option>
-                    </select>
-                    <input required type="number" id="calculated-concentration" min="0.001" max="1" step="0.001" inputmode="decimal" disabled>
-                    <button class="action-btn" disabled>Check my calculation</button>
-                </form>
-            </li>
-        </ol>
-        <p class="investigation-feedback" id="investigation-feedback" role="status">Record your prediction to unlock the burette.</p>
-        <details class="model-panel">
-            <summary>Worked example with a different sample</summary>
-            <p>If 18.00 mL of 0.100 M NaOH neutralizes 30.00 mL of HCl, the base delivered 0.00180 mol. The 1:1 reaction means the acid also contained 0.00180 mol. Divide by 0.03000 L to get 0.0600 M.</p>
-        </details>
-    </section>
     <div class="tit-layout">
         <aside class="tit-sidebar">
             <h2>Setup</h2>
@@ -240,6 +195,7 @@
         </aside>
     </div>
     <script src="explain.js"></script>
+    <script src="investigate.js"></script>
     <script src="titration.js"></script>
     <script src="model-sources.js"></script>
     <script src="nav.js"></script>

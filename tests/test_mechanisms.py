@@ -146,6 +146,12 @@ class MechanismsTest(ChemTestCase):
         self.assertIn('mechanism', seen)
         expect(self.page.locator('#pred-substrate')).to_have_value('tertiary')
 
+    def test_investigation_mounts(self):
+        self.open('mechanisms.html?investigation=sn1-vs-sn2&seed=1')
+        expect(self.page.locator('#mech-investigation')).to_contain_text('SN1 and SN2')
+        self.page.evaluate("ChemVerseHost.set('mechanism', 'sn1')")
+        expect(self.page.locator('#mech-title')).to_have_text('SN1')
+
     def test_phone_layout(self):
         self.page.set_viewport_size({'width': 390, 'height': 844})
         self.open('mechanisms.html?m=E2')
