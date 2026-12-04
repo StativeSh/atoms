@@ -33,7 +33,8 @@ export const CONFIGURATION_EXCEPTIONS = {
     90: { '5f': 0, '6d': 2 }, 91: { '5f': 2, '6d': 1 },
     92: { '5f': 3, '6d': 1 }, 93: { '5f': 4, '6d': 1 },
     96: { '5f': 7, '6d': 1 }, 103: { '6d': 0, '7p': 1 },
-    110: { '7s': 1, '6d': 9 }, 111: { '7s': 1, '6d': 10 },
+    // Ds and Rg follow Madelung order in the commonly cited relativistic predictions
+    // (Ds 6d⁸ 7s², Rg 6d⁹ 7s²), so they are not listed; periodic-table.js agrees.
 };
 
 /** Ground-state configuration: [{ n, l, label, maxElectrons, electrons }] in Aufbau order. */

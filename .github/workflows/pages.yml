@@ -21,8 +21,10 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Unit tests (chemistry maths, no browser)
+      - name: Unit tests (chemistry maths, investigations, service-worker manifest)
         run: npm run test:unit
+      - name: Service-worker precache list is up to date
+        run: node scripts/build-sw-manifest.mjs --check
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -39,7 +41,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: python -m playwright install-deps chromium
-      - name: Browser tests
+      - name: Browser tests (every tool, accessibility gate, 390 px layout)
         run: python tests/run_all.py -v
 
   deploy:
@@ -59,18 +61,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Stage the static site and its revision marker
         run: |
-          mkdir -p _site
-          cp -- *.html *.css *.js _site/
-          # Optional site files and directories (PWA manifest, service worker, icons, data).
-          for f in *.webmanifest *.json; do
-            case "$f" in package.json|package-lock.json) continue ;; esac
-            if [ -f "$f" ]; then cp -- "$f" _site/; fi
-          done
-          for d in media vendor icons; do
-            if [ -d "$d" ]; then cp -R -- "$d" _site/; fi
-          done
+          # One list of shipped files (root html/js/css/json/webmanifest plus orbitals/,
+          # investigations/, icons/, vendor/ and media/) shared with the service worker.
+          # tests/, docs/, scripts/ and node_modules/ are never staged.
+          node scripts/build-sw-manifest.mjs --check
+          node scripts/build-sw-manifest.mjs --stage _site
+          for d in tests docs scripts node_modules; do test ! -e "_site/$d"; done
           printf '{"commit":"%s"}\n' "$GITHUB_SHA" > _site/version.json
       - uses: actions/upload-pages-artifact@v3
         with:

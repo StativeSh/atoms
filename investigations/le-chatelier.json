@@ -3,7 +3,7 @@
   "title": "Predict shifts with Le Chatelier's principle",
   "tool": "equilibrium",
   "toolLabel": "Equilibrium",
-  "toolPage": null,
+  "toolPage": "equilibrium.html",
   "summary": "Predict how an equilibrium responds to changes in concentration, pressure and temperature, then confirm with Q versus K.",
   "level": "Intermediate",
   "minutes": 20,
@@ -42,7 +42,8 @@
             "compress",
             "addReactant",
             "removeProduct"
-          ]
+          ],
+          "id": "haber"
         },
         {
           "eq": "N₂O₄(g) ⇌ 2 NO₂(g)",
@@ -58,7 +59,8 @@
             "expand",
             "addReactant",
             "removeProduct"
-          ]
+          ],
+          "id": "n2o4"
         },
         {
           "eq": "2 SO₂(g) + O₂(g) ⇌ 2 SO₃(g)",
@@ -74,7 +76,8 @@
             "compress",
             "addReactant",
             "removeProduct"
-          ]
+          ],
+          "id": "contact"
         },
         {
           "eq": "H₂(g) + I₂(g) ⇌ 2 HI(g)",
@@ -89,7 +92,8 @@
             "coolT",
             "addReactant",
             "removeProduct"
-          ]
+          ],
+          "id": "hi"
         }
       ]
     },
@@ -138,7 +142,7 @@
     "reaction": {
       "direction": "set",
       "type": "string",
-      "description": "Equilibrium preset (planned equilibrium tool)."
+      "description": "Equilibrium preset id in the Equilibrium tool: 'haber', 'n2o4' or 'hi' ('contact' has no preset and is ignored)."
     }
   },
   "stages": [
@@ -328,5 +332,8 @@
       "answer": "none",
       "explanation": "Partial pressures of the reacting gases are unchanged."
     }
-  ]
+  ],
+  "setup": {
+    "reaction": "rx.id"
+  }
 }

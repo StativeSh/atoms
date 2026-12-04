@@ -7,7 +7,9 @@
             name: 'Fundamentals', links: [
                 ['periodic-table', 'Periodic Table'],
                 ['viewer', 'Atomic Orbitals'],
+                ['mo-diagram', 'MO Diagrams'],
                 ['spectroscopy', 'Spectroscopy'],
+                ['nuclear', 'Nuclear Decay'],
             ]
         },
         {
@@ -15,19 +17,34 @@
                 ['organic', 'Organic Builder'],
                 ['mol3d', '3D Molecular Viewer'],
                 ['reaction-lab', 'Reaction Lab'],
+                ['stoichiometry', 'Stoichiometry'],
+                ['mechanisms', 'Reaction Mechanisms'],
             ]
         },
         {
             name: 'Simulations', links: [
                 ['titration', 'Titration Simulator'],
                 ['electrochem', 'Electrochemistry'],
-                ['mechanisms', 'Reaction Mechanisms'],
                 ['crystal', 'Crystal Structures'],
+                ['gas-laws', 'Gas Laws'],
             ]
         },
-        // New tools: add [file-id, label] pairs to a group above, or fill in a new
-        // group like this one. Groups with no links are not rendered.
-        { name: 'Investigations', links: [] },
+        {
+            name: 'Physical Chemistry', links: [
+                ['equilibrium', 'Equilibrium'],
+                ['kinetics', 'Kinetics'],
+                ['calorimetry', 'Calorimetry'],
+                ['solubility', 'Solubility & Ksp'],
+                ['phases', 'Phase Diagrams'],
+            ]
+        },
+        {
+            name: 'Learn', links: [
+                ['learn', 'Learn hub'],
+                ['glossary', 'Glossary'],
+                ['notebook', 'Lab notebook'],
+            ]
+        },
     ];
 
     const LOGO = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
@@ -49,15 +66,15 @@
             const links = g.links.map(([id, label]) => {
                 const active = id === page;
                 if (active) pageName = label;
-                return '<a href="' + id + '.html"' + (active ? ' class="active" aria-current="page"' : '') + '>' + label + '</a>';
+                return '<a href="' + id + '.html"' + (active ? ' class="active" aria-current="page"' : '') + '>' + label.replace(/&/g, '&amp;') + '</a>';
             }).join('');
-            return '<div class="nav-col" role="group" aria-label="' + g.name + '"><span class="kicker" aria-hidden="true">' + g.name + '</span>' + links + '</div>';
+            return '<div class="nav-col" role="group" aria-label="' + g.name.replace(/&/g, '&amp;') + '"><span class="kicker" aria-hidden="true">' + g.name.replace(/&/g, '&amp;') + '</span>' + links + '</div>';
         }).join('');
 
         topNav.setAttribute('aria-label', 'Primary');
         topNav.innerHTML =
             '<a class="brand" href="index.html">' + LOGO + 'ChemVerse</a>' +
-            (pageName ? '<span class="page-name">' + pageName + '</span>' : '') +
+            (pageName ? '<span class="page-name">' + pageName.replace(/&/g, '&amp;') + '</span>' : '') +
             '<div class="nav-actions">' +
             '<div class="nav-menu">' +
             '<button class="nav-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="nav-tools-panel">Tools' + CHEVRON + '</button>' +

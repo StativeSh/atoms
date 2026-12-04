@@ -9,7 +9,9 @@
 //  ChemVerse.state      URL state (read / debounced replaceState write)
 //  ChemVerse.prefs      localStorage preferences, reduced motion
 //  ChemVerse.links      cross-tool URL builder
-//  ChemVerse.progress   completed investigations
+//  ChemVerse.progress   investigation progress (shared with investigate.js)
+//  ChemVerse.investigate  mount ?investigation= on a tool page (lazy-loads the engine)
+//  ChemVerse.notebook   lab notebook entries (notebook.html)
 //  ChemVerse.fmt        number and concentration formatting
 //  ChemVerse.esc        HTML escaping
 //  ChemVerse.shortcuts  keyboard shortcuts + "?" help dialog
@@ -604,40 +606,316 @@
     };
 
     // ─────────────────────────── progress ───────────────────────────
+    // One store for every tool and the investigation engine (investigate.js reads and
+    // writes it through this object): localStorage['chemverse.progress'] =
+    //   { [id]: { id, completed, score (best, 0–1 or null), attempts, ts } }
+
+    const PROGRESS_KEY = 'chemverse.progress';
+    const LEGACY_PROGRESS = PREF_PREFIX + 'progress';     // old ChemVerse.progress store
+
+    function progressStore() { try { return window.localStorage; } catch (_) { return null; } }
+    function readProgress() {
+        const ls = progressStore();
+        if (!ls) return {};
+        let all;
+        try { all = JSON.parse(ls.getItem(PROGRESS_KEY) || '{}') || {}; } catch (_) { all = {}; }
+        // Fold in the old { id, score, best, ts } records once.
+        let legacy = null;
+        try { legacy = JSON.parse(ls.getItem(LEGACY_PROGRESS) || 'null'); } catch (_) { legacy = null; }
+        if (legacy && typeof legacy === 'object') {
+            Object.values(legacy).forEach(e => {
+                if (!e || !e.id || all[e.id]) return;
+                const best = typeof e.best === 'number' ? e.best : (typeof e.score === 'number' ? e.score : null);
+                all[e.id] = { id: e.id, completed: true, score: best, attempts: 1, ts: e.ts || Date.now() };
+            });
+            try { ls.setItem(PROGRESS_KEY, JSON.stringify(all)); ls.removeItem(LEGACY_PROGRESS); } catch (_) { /* full or blocked */ }
+        }
+        Object.keys(all).forEach(id => { if (all[id] && typeof all[id] === 'object') all[id].id = id; });
+        return all;
+    }
+    function writeProgress(all) {
+        const ls = progressStore();
+        if (ls) { try { ls.setItem(PROGRESS_KEY, JSON.stringify(all)); } catch (_) { /* full or blocked */ } }
+    }
 
     const progress = {
+        key: PROGRESS_KEY,
         /**
-         * Record a completed investigation. Keeps the best score and latest time.
-         * @param {string} id     e.g. 'titration/buffer-1'
-         * @param {number} [score] 0–1 (or any number)
-         * @returns {{id:string, score:(number|null), best:(number|null), ts:number}}
+         * Merge a patch into a record. score keeps the best value; completed never reverts.
+         * @param {string} id
+         * @param {{completed?:boolean, score?:number, attempts?:number}} patch
+         */
+        update(id, patch) {
+            patch = patch || {};
+            const all = readProgress();
+            const prev = all[id] || { id, completed: false, score: null, attempts: 0, ts: 0 };
+            const next = Object.assign({}, prev, patch, { id, ts: Date.now() });
+            const s = typeof patch.score === 'number' && isFinite(patch.score) ? patch.score : null;
+            next.score = typeof prev.score === 'number' ? (s === null ? prev.score : Math.max(prev.score, s)) : s;
+            next.completed = Boolean(prev.completed || patch.completed);
+            next.attempts = Math.max(0, Number(next.attempts) || 0);
+            all[id] = next;
+            writeProgress(all);
+            return next;
+        },
+        /**
+         * Record a completion (e.g. a tool challenge). Keeps the best score.
+         * @param {string} id     e.g. 'kinetics/mystery-order' or an investigation id
+         * @param {number} [score] 0–1
          */
         record(id, score) {
-            const all = prefs.get('progress', {}) || {};
-            const prev = all[id];
-            const s = typeof score === 'number' && isFinite(score) ? score : null;
-            const best = prev && typeof prev.best === 'number' ? (s === null ? prev.best : Math.max(prev.best, s)) : s;
-            const entry = { id, score: s, best, ts: Date.now() };
-            all[id] = entry;
-            prefs.set('progress', all);
-            return entry;
+            const prev = readProgress()[id];
+            return progress.update(id, { completed: true, score, attempts: Math.max(1, prev ? prev.attempts || 0 : 0) });
         },
-        /** @param {string} id */
-        get(id) { return (prefs.get('progress', {}) || {})[id] || null; },
-        /** @param {string} [prefix] only ids starting with this, e.g. 'titration/' */
+        /** @param {string} id @returns {{id, completed, score, attempts, ts}|null} */
+        get(id) { return readProgress()[id] || null; },
+        /** All records, newest first. @param {string} [prefix] only ids starting with this */
         all(prefix) {
-            return Object.values(prefs.get('progress', {}) || {})
-                .filter(e => !prefix || e.id.startsWith(prefix))
+            return Object.values(readProgress())
+                .filter(e => e && (!prefix || e.id.startsWith(prefix)))
                 .sort((a, b) => b.ts - a.ts);
         },
+        /** The raw { id: record } map. */
+        map() { return readProgress(); },
         /** @param {string} [id] clear one record, or everything */
         clear(id) {
-            if (!id) return prefs.remove('progress');
-            const all = prefs.get('progress', {}) || {};
+            if (!id) { const ls = progressStore(); if (ls) { ls.removeItem(PROGRESS_KEY); ls.removeItem(LEGACY_PROGRESS); } return; }
+            const all = readProgress();
             delete all[id];
-            return prefs.set('progress', all);
+            writeProgress(all);
         },
     };
+
+    // ─────────────────────────── notebook ───────────────────────────
+    // Lab notebook entries in localStorage['chemverse.notebook'] (newest first):
+    //   { id, tool, title, url, data: {key: number|string|boolean|null}, image: dataURL|null, notes, ts }
+    // Capped by count and by stored size; images go first when space runs out.
+
+    const NOTEBOOK_KEY = 'chemverse.notebook';
+    const NOTEBOOK_MAX_ENTRIES = 200;
+    const NOTEBOOK_MAX_BYTES = 2 * 1024 * 1024;     // of the 5 MB most browsers allow per origin
+    const NOTEBOOK_MAX_IMAGE = 120 * 1024;           // characters of data URL per thumbnail
+
+    function readNotebook() {
+        const ls = progressStore();
+        if (!ls) return [];
+        try {
+            const list = JSON.parse(ls.getItem(NOTEBOOK_KEY) || '[]');
+            return Array.isArray(list) ? list.filter(e => e && typeof e === 'object' && e.id) : [];
+        } catch (_) { return []; }
+    }
+
+    /** Keep only small, plain values (the snapshot of a tool's readouts). */
+    function cleanData(data, depth) {
+        depth = depth || 0;
+        if (data === null || data === undefined) return null;
+        if (typeof data === 'number') return isFinite(data) ? +data.toPrecision(8) : null;
+        if (typeof data === 'string') return data.slice(0, 500);
+        if (typeof data === 'boolean') return data;
+        if (depth > 2 || typeof data !== 'object') return null;
+        if (Array.isArray(data)) return data.slice(0, 50).map(v => cleanData(v, depth + 1));
+        const out = {};
+        Object.keys(data).slice(0, 60).forEach(k => {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+            const v = cleanData(data[k], depth + 1);
+            if (v !== null && v !== undefined && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) out[k] = v;
+        });
+        return out;
+    }
+
+    function cleanEntry(e) {
+        const image = typeof e.image === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(e.image) && e.image.length <= NOTEBOOK_MAX_IMAGE ? e.image : null;
+        const url = typeof e.url === 'string' && !/^\s*(javascript|data|vbscript):/i.test(e.url) ? e.url.slice(0, 2000) : '';
+        return {
+            id: String(e.id || ('n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7))).slice(0, 40),
+            tool: String(e.tool || 'unknown').slice(0, 40),
+            title: String(e.title || e.tool || 'Untitled').slice(0, 200),
+            url,
+            data: cleanData(e.data) || {},
+            image,
+            notes: String(e.notes || '').slice(0, 5000),
+            ts: typeof e.ts === 'number' && isFinite(e.ts) ? e.ts : Date.now(),
+        };
+    }
+
+    /** Write the list, trimming to the caps. Returns the list actually stored. */
+    function writeNotebook(list) {
+        list = list.slice(0, NOTEBOOK_MAX_ENTRIES);
+        const size = () => JSON.stringify(list).length;
+        // Over budget: drop thumbnails from the oldest entries, then the oldest entries.
+        for (let i = list.length - 1; i >= 0 && size() > NOTEBOOK_MAX_BYTES; i--) if (list[i].image) list[i] = Object.assign({}, list[i], { image: null });
+        while (list.length > 1 && size() > NOTEBOOK_MAX_BYTES) list.pop();
+        const ls = progressStore();
+        if (!ls) return list;
+        for (;;) {
+            try { ls.setItem(NOTEBOOK_KEY, JSON.stringify(list)); return list; } catch (_) {
+                const withImage = list.map((e, i) => (e.image ? i : -1)).filter(i => i >= 0).pop();
+                if (withImage !== undefined) list[withImage] = Object.assign({}, list[withImage], { image: null });
+                else if (list.length > 1) list.pop();
+                else return list;
+            }
+        }
+    }
+
+    function currentTool() {
+        const p = location.pathname.split('/').pop().replace(/\.html$/, '');
+        return p || 'index';
+    }
+
+    /** Small JPEG thumbnail of the page's main canvas, or null. */
+    function canvasThumbnail(maxW) {
+        maxW = maxW || 320;
+        const canvases = Array.from(document.querySelectorAll('main canvas, .stage canvas, canvas'))
+            .filter(c => c.width > 40 && c.height > 40 && c.offsetParent !== null);
+        canvases.sort((a, b) => (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight));
+        for (const src of canvases) {
+            try {
+                const scale = Math.min(1, maxW / src.width);
+                const t = document.createElement('canvas');
+                t.width = Math.max(1, Math.round(src.width * scale));
+                t.height = Math.max(1, Math.round(src.height * scale));
+                const ctx = t.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, t.width, t.height);
+                ctx.drawImage(src, 0, 0, t.width, t.height);
+                const px = ctx.getImageData(0, 0, t.width, t.height).data;
+                let ink = 0;
+                for (let i = 0; i < px.length; i += 16) if (px[i] < 245 || px[i + 1] < 245 || px[i + 2] < 245) ink++;
+                if (ink < 4) continue;                        // blank (e.g. a WebGL buffer already cleared)
+                const url = t.toDataURL('image/jpeg', 0.72);
+                if (url.length <= NOTEBOOK_MAX_IMAGE) return url;
+                return t.toDataURL('image/jpeg', 0.45).length <= NOTEBOOK_MAX_IMAGE ? t.toDataURL('image/jpeg', 0.45) : null;
+            } catch (_) { /* tainted or unsupported */ }
+        }
+        return null;
+    }
+
+    const notebook = {
+        key: NOTEBOOK_KEY,
+        maxEntries: NOTEBOOK_MAX_ENTRIES,
+        maxBytes: NOTEBOOK_MAX_BYTES,
+        /**
+         * Save an entry. Any tool may call this.
+         * @param {{tool:string, title:string, data?:object, url?:string, image?:string, notes?:string}} entry
+         * @returns {object} the stored entry (image may be dropped to fit)
+         */
+        add(entry) {
+            const e = cleanEntry(Object.assign({}, entry, { id: null, ts: Date.now() }));
+            const stored = writeNotebook([e, ...readNotebook()]);
+            return stored.find(x => x.id === e.id) || null;
+        },
+        /** Entries, newest first. */
+        list() { return readNotebook(); },
+        get(id) { return readNotebook().find(e => e.id === id) || null; },
+        /** Change notes or title. */
+        update(id, patch) {
+            const list = readNotebook();
+            const i = list.findIndex(e => e.id === id);
+            if (i < 0) return null;
+            const p = {};
+            if (patch && typeof patch.notes === 'string') p.notes = patch.notes;
+            if (patch && typeof patch.title === 'string') p.title = patch.title;
+            list[i] = cleanEntry(Object.assign({}, list[i], p));
+            writeNotebook(list);
+            return list[i];
+        },
+        remove(id) { writeNotebook(readNotebook().filter(e => e.id !== id)); },
+        clear() { const ls = progressStore(); if (ls) ls.removeItem(NOTEBOOK_KEY); },
+        /** Everything as a JSON string ({ format, exported, entries }). */
+        exportJSON() {
+            return JSON.stringify({ format: 'chemverse-notebook', version: 1, exported: new Date().toISOString(), entries: readNotebook() }, null, 2);
+        },
+        /**
+         * Merge entries from exportJSON() output (string or object, or a bare array).
+         * Entries with an id that already exists are skipped. Returns the number added.
+         */
+        importJSON(input) {
+            const obj = typeof input === 'string' ? JSON.parse(input) : input;
+            const incoming = Array.isArray(obj) ? obj : obj && Array.isArray(obj.entries) ? obj.entries : null;
+            if (!incoming) throw new Error('Not a ChemVerse notebook file');
+            const list = readNotebook();
+            const ids = new Set(list.map(e => e.id));
+            let added = 0;
+            incoming.forEach(raw => {
+                if (!raw || typeof raw !== 'object') return;
+                const e = cleanEntry(raw);
+                if (ids.has(e.id)) return;
+                ids.add(e.id); list.push(e); added++;
+            });
+            list.sort((a, b) => b.ts - a.ts);
+            writeNotebook(list);
+            return added;
+        },
+        /** Plain Markdown of every entry (no images). */
+        toMarkdown(entries) {
+            const md = s => String(s).replace(/([\\`*_[\]<>#|])/g, '\\$1');
+            const out = ['# ChemVerse lab notebook', '', `Exported ${new Date().toISOString().slice(0, 10)}`, ''];
+            (entries || readNotebook()).forEach(e => {
+                out.push(`## ${md(e.title)}`, '', `- Tool: ${md(e.tool)}`, `- Saved: ${new Date(e.ts).toISOString().replace('T', ' ').slice(0, 16)} UTC`);
+                if (e.url) out.push(`- Link: <${e.url.replace(/[<>\s]/g, encodeURIComponent)}>`);
+                const keys = Object.keys(e.data || {});
+                if (keys.length) {
+                    out.push('', '| Quantity | Value |', '|---|---|');
+                    keys.forEach(k => out.push(`| ${md(k)} | ${md(typeof e.data[k] === 'object' ? JSON.stringify(e.data[k]) : e.data[k])} |`));
+                }
+                if (e.notes) out.push('', ...e.notes.split('\n').map(l => '> ' + md(l)));
+                out.push('');
+            });
+            return out.join('\n');
+        },
+        /**
+         * Snapshot of the current page: URL state, a canvas thumbnail and, when the tool
+         * exposes window.ChemVerseHost, its readouts (host.get() with no name).
+         */
+        snapshot(extra) {
+            let data = {};
+            const host = window.ChemVerseHost;
+            if (host && typeof host.get === 'function') {
+                try { const d = host.get(); if (d && typeof d === 'object') data = d; } catch (_) { /* tool adapter */ }
+            }
+            const title = (document.title || '').replace(/^ChemVerse\s*[—-]\s*/, '') || currentTool();
+            return Object.assign({
+                tool: (host && host.tool) || currentTool(),
+                title,
+                url: location.pathname.split('/').pop() + location.search + location.hash,
+                data,
+                image: canvasThumbnail(),
+            }, extra || {});
+        },
+        /** snapshot() then add(). */
+        saveCurrent(extra) { return notebook.add(notebook.snapshot(extra)); },
+    };
+
+    // ─────────────────────────── investigations ───────────────────────────
+
+    /**
+     * Mount the guided investigation named by ?investigation= (no-op without it).
+     * Loads investigate.css/js on demand, then calls ChemInvestigate.fromURL(opts).
+     * @param {{host?:object, container?:(string|Element), exitHref?:string}} [opts]
+     * @returns {Promise<object|null>} the controller, or null
+     */
+    function investigate(opts) {
+        if (!new URLSearchParams(location.search).get('investigation')) return Promise.resolve(null);
+        opts = Object.assign({}, opts);
+        if (!opts.host && window.ChemVerseHost) opts.host = window.ChemVerseHost;
+        if (!document.querySelector('link[href="investigate.css"]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'investigate.css';
+            document.head.appendChild(link);
+        }
+        const ready = window.ChemInvestigate ? Promise.resolve() : new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'investigate.js';
+            s.onload = resolve;
+            s.onerror = () => reject(new Error('investigate.js not available'));
+            document.head.appendChild(s);
+        });
+        return ready.then(() => window.ChemInvestigate.fromURL(opts)).then(ctrl => {
+            if (ctrl) document.body.classList.add('in-investigation');
+            return ctrl;
+        }).catch(err => { console.warn('[ChemVerse] investigation', err); return null; });
+    }
 
     // ─────────────────────────── fmt ───────────────────────────
 
@@ -775,6 +1053,8 @@
         prefs,
         links,
         progress,
+        investigate,
+        notebook,
         fmt,
         esc,
         shortcuts,

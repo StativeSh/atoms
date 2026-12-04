@@ -563,9 +563,36 @@
         startMystery,
     };
 
+    // ── Investigation host (rate-law-order and friends) ──
+    const hostListeners = new Set();
+    window.ChemVerseHost = {
+        tool: 'kinetics',
+        get(name) {
+            const snap = { order: state.order, k: kNow(), A0: state.A0, T: state.T, Ea: eaEff(), halfLife: halfLife(state.order, kNow(), state.A0) };
+            return name ? snap[name] : snap;
+        },
+        set(name, value) {
+            const v = Number(value);
+            if (name === 'concentrationA' || name === 'A0') { if (!isFinite(v)) return false; state.A0 = clamp(v, ...LIMITS.A0); }
+            else if (name === 'order') { if (![0, 1, 2].includes(v)) return false; state.order = v; }
+            else if (name === 'k') { if (!isFinite(v)) return false; state.kmode = 'k'; state.k = clamp(v, ...LIMITS.k); }
+            else if (name === 'T') { if (!isFinite(v)) return false; state.T = clamp(v, ...LIMITS.T); }
+            else return false;           // concentrationB, '$stage', unknown names
+            changed();
+            hostListeners.forEach(cb => { try { cb(); } catch (_) { /* host callback */ } });
+            return true;
+        },
+        on(evt, cb) {
+            if (evt !== 'change' || typeof cb !== 'function') return () => { };
+            hostListeners.add(cb);
+            return () => hostListeners.delete(cb);
+        },
+    };
+
     // ── Init ──
     if (state.mystery) mystery = makeMystery(state.mystery);
     syncControls();
     updateReadouts();
     loop.invalidate();
+    CV.investigate({ exitHref: 'kinetics.html' });
 })();

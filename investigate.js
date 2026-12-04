@@ -637,27 +637,33 @@ const ChemInvestigate = (function () {
 
     function storage() { try { return window.localStorage; } catch (_) { return null; } }
 
+    // Same store and record shape as ChemVerse.progress (chemverse.js), which is used
+    // when the page loads it; this fallback keeps the engine usable on its own.
+    function sharedProgress() {
+        const cv = typeof window !== 'undefined' && window.ChemVerse && window.ChemVerse.progress;
+        return cv && cv.key === PROGRESS_KEY && typeof cv.update === 'function' ? cv : null;
+    }
     const progress = {
         all() {
+            const cv = sharedProgress();
+            if (cv) return cv.map();
             const ls = storage();
             if (!ls) return {};
             try { return JSON.parse(ls.getItem(PROGRESS_KEY) || '{}') || {}; } catch (_) { return {}; }
         },
         get(id) {
-            const mine = progress.all()[id];
-            if (mine) return mine;
-            const cv = typeof window !== 'undefined' && window.ChemVerse && window.ChemVerse.progress;
-            if (cv && typeof cv.get === 'function') {
-                const e = cv.get(id);
-                if (e) return { completed: true, score: typeof e.best === 'number' ? e.best : e.score, attempts: 1, ts: e.ts };
-            }
-            return null;
+            const cv = sharedProgress();
+            if (cv) return cv.get(id);
+            return progress.all()[id] || null;
         },
         update(id, patch) {
+            const cv = sharedProgress();
+            if (cv) return cv.update(id, patch);
             const all = progress.all();
-            const prev = all[id] || { completed: false, score: null, attempts: 0, ts: 0 };
-            const next = Object.assign({}, prev, patch, { ts: Date.now() });
+            const prev = all[id] || { id, completed: false, score: null, attempts: 0, ts: 0 };
+            const next = Object.assign({}, prev, patch, { id, ts: Date.now() });
             if (typeof prev.score === 'number' && typeof patch.score === 'number') next.score = Math.max(prev.score, patch.score);
+            else if (typeof prev.score === 'number') next.score = prev.score;
             next.completed = Boolean(prev.completed || patch.completed);
             all[id] = next;
             const ls = storage();
@@ -665,6 +671,8 @@ const ChemInvestigate = (function () {
             return next;
         },
         clear(id) {
+            const cv = sharedProgress();
+            if (cv) return cv.clear(id);
             const ls = storage();
             if (!ls) return;
             if (!id) { ls.removeItem(PROGRESS_KEY); return; }
@@ -674,12 +682,7 @@ const ChemInvestigate = (function () {
     };
 
     function recordProgress(id, patch) {
-        const entry = progress.update(id, patch);
-        const cv = typeof window !== 'undefined' && window.ChemVerse && window.ChemVerse.progress;
-        if (patch.completed && cv && typeof cv.record === 'function') {
-            try { cv.record(id, patch.score); } catch (_) { /* optional */ }
-        }
-        return entry;
+        return progress.update(id, patch);
     }
 
     // ─────────────────────────── loading ───────────────────────────

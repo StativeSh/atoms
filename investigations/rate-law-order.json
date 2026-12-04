@@ -3,7 +3,7 @@
   "title": "Find the rate law from initial-rate data",
   "tool": "kinetics",
   "toolLabel": "Kinetics",
-  "toolPage": null,
+  "toolPage": "kinetics.html",
   "summary": "Use the method of initial rates to find the order in each reactant and the rate constant.",
   "level": "Intermediate",
   "minutes": 20,
@@ -109,13 +109,13 @@
       "direction": "set",
       "type": "number",
       "unit": "M",
-      "description": "Initial [A] for a planned kinetics tool."
+      "description": "Initial [A] (M) in the Kinetics tool."
     },
     "concentrationB": {
       "direction": "set",
       "type": "number",
       "unit": "M",
-      "description": "Initial [B] for a planned kinetics tool."
+      "description": "Initial [B] (M); the Kinetics tool models one reactant and ignores it."
     }
   },
   "stages": [
@@ -330,5 +330,9 @@
       ],
       "answer": "const"
     }
-  ]
+  ],
+  "setup": {
+    "concentrationA": "a0",
+    "concentrationB": "b0"
+  }
 }

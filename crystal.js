@@ -399,6 +399,10 @@
 
     const DEFAULTS = { s: 'bcc', m: '', h: 1, k: 1, l: 0, plane: true, size: 0.4 };
     const init = CV.state.read(DEFAULTS);
+    // Hand-off links (periodic table: crystal.html?structure=bcc) use the long name.
+    const linkParams = new URLSearchParams(location.search);
+    const linked = (linkParams.get('structure') || '').trim().toLowerCase();
+    if (linked && BY_ID[linked] && !linkParams.has('s')) { init.s = linked; init.m = linkParams.get('material') || ''; }
     let active = BY_ID[init.s] || BY_ID.bcc;
     let material = MATERIALS[active.id].find(x => x.id === init.m) || MATERIALS[active.id][0];
     let hkl = [init.h, init.k, init.l].map(v => Math.max(0, Math.min(6, Math.round(v) || 0)));
@@ -968,7 +972,7 @@
         tool: 'crystal',
         get(name) { const s = snapshot(); return name ? s[name] : s; },
         set(name, v) {
-            if (name === 'structure') selectStructure(String(v));
+            if (name === 'structure' || name === 'lattice') { if (!BY_ID[String(v)]) return false; selectStructure(String(v)); }
             else if (name === 'material') {
                 const sid = Object.keys(MATERIALS).find(k => MATERIALS[k].some(x => x.id === v));
                 if (sid) selectStructure(sid, v);
@@ -988,5 +992,6 @@
     // Init
     fillMaterials();
     update();
+    CV.investigate({ exitHref: 'crystal.html' });
     syncRotation();
 })();

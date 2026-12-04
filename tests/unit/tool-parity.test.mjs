@@ -3,7 +3,7 @@
 // and check them against ChemCore, so the two cannot drift apart silently.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadScripts, extractFunction, compileFunctions, close } from './load.mjs';
+import { loadScripts, extractFunction, compileFunctions, close, source } from './load.mjs';
 
 const { ChemCore: C } = loadScripts(['chem-core.js'], ['ChemCore']);
 
@@ -55,4 +55,23 @@ test('crystal.js quoted packing percentages match ChemCore', async () => {
         assert.ok(m, `${id} packing in crystal.js`);
         close(assert, Number(m[1]) / 100, frac, 0.006, `${id} packing`);
     }
+});
+
+test('periodic-table.js and orbitals/sampling.js agree on configuration exceptions', () => {
+    const grab = (file, name) => {
+        const text = source(file);
+        const start = text.indexOf('{', text.indexOf(name + ' = {'));
+        let depth = 0;
+        for (let i = start; i < text.length; i++) {
+            if (text[i] === '{') depth++;
+            else if (text[i] === '}' && --depth === 0) return Function(`return (${text.slice(start, i + 1)});`)();
+        }
+        throw new Error(name + ' not found in ' + file);
+    };
+    const pt = grab('periodic-table.js', 'const EXCEPTIONS');
+    const orb = grab('orbitals/sampling.js', 'export const CONFIGURATION_EXCEPTIONS');
+    assert.deepEqual(pt, orb);
+    // Predicted superheavy configurations (Madelung order): Ds 6d8 7s2, Rg 6d9 7s2.
+    assert.equal(pt[110], undefined);
+    assert.equal(pt[111], undefined);
 });

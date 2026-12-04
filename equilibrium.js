@@ -534,6 +534,35 @@
             '<p>Initial, Change, Equilibrium. Each change is the stoichiometric coefficient times x, and x is chosen so Q at E equals K.</p>');
     }
 
+    // ─── Investigation host (le-chatelier) ───
+    const hostListeners = new Set();
+    window.ChemVerseHost = {
+        tool: 'equilibrium',
+        get(name) {
+            const st = window.EquilibriumLab.state;
+            const snap = { reaction: rxn.id, K: st ? st.K : null, Q: st ? st.Q0 : null, T: st ? st.T : null, direction: st ? st.direction : null };
+            return name ? snap[name] : snap;
+        },
+        set(name, value) {
+            if (name === 'reaction') {
+                if (!REACTIONS.some(r => r.id === value)) return false;
+                selectReaction(value);
+                startRun();
+            } else if (name === 'perturb') {
+                if (!['add', 'remove', 'compress', 'expand'].includes(value)) return false;
+                perturb(value);
+            } else return false;
+            hostListeners.forEach(cb => { try { cb(); } catch (_) { /* host callback */ } });
+            return true;
+        },
+        on(evt, cb) {
+            if (evt !== 'change' || typeof cb !== 'function') return () => { };
+            hostListeners.add(cb);
+            return () => hostListeners.delete(cb);
+        },
+    };
+    CV.investigate({ exitHref: 'equilibrium.html' });
+
     window.EquilibriumLab = {
         solveExtent, Kat, quotient, reactions: REACTIONS,
         perturb, startRun,

@@ -22,10 +22,10 @@
             'NIST Chemistry WebBook · Water thermochemistry (ΔfH°, S°); Atkins, Physical Chemistry, data section', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1'
         ],
         organic: [
-            'The builder counts elements and recognizes selected functional groups by bond order and connectivity. For suitable neutral formulas, DBE = (2C + 2 + N − H − X)/2.',
-            'The model uses ordinary neutral-atom valences. It provides names for a limited set of structures. Two-dimensional positions are a drawing.',
-            'Benzene gives DBE = (2 × 6 + 2 − 6)/2 = 4, from one ring and three π-bond equivalents.',
-            'IUPAC Blue Book · Organic nomenclature', 'https://iupac.qmul.ac.uk/BlueBook/'
+            'SMILES (OpenSMILES subset: organic and bracket atoms, branches, ring closures, bond orders, aromatic lowercase, @/@@ and / \\) is read into a graph, kekulized by matching and laid out in 2D. Output SMILES uses Morgan-style canonical ranks. Rings are a smallest set of smallest rings; aromaticity uses the Hückel 4n + 2 count. Names follow IUPAC substitutive rules: parent with most principal groups, then most multiple bonds, then longest chain (a ring wins if at least as large); lowest locants to suffix, multiple bonds, then prefixes; alphabetical prefixes; suffix priority acid > ester > amide > nitrile > aldehyde > ketone > alcohol > thiol > amine. R/S and E/Z use CIP sequence rules (atomic number, sphere by sphere, duplicated atoms for multiple bonds). DBE = (2C + 2 + N − H − X)/2.',
+            'Neutral-atom valences. The namer covers acyclic and simple monocyclic carbocycles (benzene, cycloalkanes, cycloalkenes); fused, bridged and heterocyclic rings are not named. Chain choice follows the 1993 rule (unsaturation before length), not the 2013 length-first rule. CIP ties are broken by atomic number per sphere only. E/Z is read from the 2D drawing; R/S needs @/@@ in the SMILES or the Cycle R/S control.',
+            'L-Alanine, N[C@@H](C)C(=O)O: priorities N > COOH > CH₃ > H, and with H pointing away N → COOH → CH₃ runs anticlockwise, so it is (S)-2-aminopropanoic acid. Benzene gives DBE = (2 × 6 + 2 − 6)/2 = 4.',
+            'IUPAC Blue Book (2013) · P-31, P-41 to P-44, P-92 (CIP)', 'https://iupac.qmul.ac.uk/BlueBook/'
         ],
         mol3d: [
             'Coordinates are built from experimental gas-phase bond lengths and angles (NIST CCCBDB; PubChem/RDKit conformers for ethanol and acetone). VSEPR: steric number = bonded atoms + lone pairs on the central atom, giving AXₘEₙ, the electron-domain geometry and the shape. Lone-pair directions minimise 1/r repulsion with the bonds and each other. Each bond dipole is μ = 1 D × Δχ (Pauling), pointing to the more electronegative atom; the model μ is their vector sum, compared with the measured gas-phase μ (CRC Handbook).',

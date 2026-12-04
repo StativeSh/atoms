@@ -28,6 +28,10 @@ function measuredIE(z) {
     const e = ELEMENTS[z] || {};
     const v = e.ie1 ?? e.ionizationEnergy ?? e.ionisationEnergy ?? e.firstIonizationEnergy;
     if (typeof v === 'number' && isFinite(v)) return v > 100 ? v / 96.485 : v; // kJ/mol → eV
+    // element-properties.js: NIST first ionisation energies in kJ/mol.
+    const props = window.ChemElementProps;
+    const ie = props && typeof props.get === 'function' ? props.get(z, 'ie') : null;
+    if (typeof ie === 'number' && isFinite(ie)) return ie / 96.485;
     /* global IONIZATION_ENERGIES */
     const table = typeof IONIZATION_ENERGIES !== 'undefined' ? IONIZATION_ENERGIES : null;
     const t = table && (table[z] ?? table[e.symbol]);

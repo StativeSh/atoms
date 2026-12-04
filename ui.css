@@ -411,7 +411,11 @@ button {
     display: none;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 8px 24px;
-    width: min(620px, calc(100vw - 48px));
+    width: min(920px, calc(100vw - 48px));
+    max-height: calc(100vh - 110px);
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 22px 24px;
     border-radius: 26px;
     background: rgba(255, 255, 255, 0.82);
@@ -455,6 +459,16 @@ button {
     color: var(--accent);
 }
 
+@media (max-width: 1180px) {
+    .notebook-btn span {
+        display: none;
+    }
+
+    .notebook-btn {
+        padding: 0 14px;
+    }
+}
+
 @media (max-width: 640px) {
     .top-nav {
         padding-left: 14px;
@@ -470,12 +484,23 @@ button {
     }
 
     .export-btn {
-        padding: 0 14px;
+        padding: 0 12px;
+    }
+
+    .nav-actions {
+        gap: 2px;
     }
 
     .nav-panel {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 16px;
         right: -8px;
+        width: calc(100vw - 24px);
+        padding: 18px 20px;
+    }
+
+    .nav-col a {
+        font-size: 14px;
     }
 }
 

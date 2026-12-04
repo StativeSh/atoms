@@ -590,5 +590,47 @@
             '<p>Start − coefficient × extent = end. The “n ÷ coeff.” column is how many times each reactant could run the reaction.</p>');
     }
 
+    // ─── Investigation host (limiting-reagent) ───
+    const RX_ALIASES = { water: 'water-formation', ammonia: 'ammonia-synthesis', 'magnesium-oxide': 'magnesium-combustion', methane: 'methane-combustion' };
+    const hostListeners = new Set();
+    function setAmount(i, grams) {
+        const input = $('amt-' + i), unit = $('unit-' + i);
+        if (!input) return;
+        input.value = String(grams);
+        if (unit) unit.value = 'g';
+        update(true);
+    }
+    window.ChemVerseHost = {
+        tool: 'stoichiometry',
+        get(name) {
+            const snap = {
+                reaction: rxn.id, equation: equationText(rxn),
+                limiting: result && result.reactants ? result.reactants.filter(r => r.limiting).map(r => r.f).join(',') : null,
+            };
+            return name ? snap[name] : snap;
+        },
+        set(name, value) {
+            if (name === 'reaction') {
+                const id = RX_ALIASES[value] || value;
+                if (!REACTIONS.some(r => r.id === id)) return false;
+                anim = null; loop.stop();
+                selectReaction(id);
+                el.actual.value = '';
+                setProgress(1, false);
+                update(false);
+            } else if (name === 'massA') setAmount(0, value);
+            else if (name === 'massB') setAmount(1, value);
+            else return false;
+            hostListeners.forEach(cb => { try { cb(); } catch (_) { /* host callback */ } });
+            return true;
+        },
+        on(evt, cb) {
+            if (evt !== 'change' || typeof cb !== 'function') return () => { };
+            hostListeners.add(cb);
+            return () => hostListeners.delete(cb);
+        },
+    };
+    CV.investigate({ exitHref: 'stoichiometry.html' });
+
     window.StoichLab = { parseFormula, molarMass, compute, parseEquation, reactions: REACTIONS, isBalanced };
 })();

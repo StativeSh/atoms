@@ -151,6 +151,7 @@
         90: { '5f': 0, '6d': 2 }, 91: { '5f': 2, '6d': 1 },
         92: { '5f': 3, '6d': 1 }, 93: { '5f': 4, '6d': 1 },
         96: { '5f': 7, '6d': 1 }, 103: { '6d': 0, '7p': 1 },
+        // Ds (6d⁸ 7s²) and Rg (6d⁹ 7s²): predicted configurations follow Madelung order.
     };
 
     /** [{n, l, label, e}] in filling order, empty subshells removed. */

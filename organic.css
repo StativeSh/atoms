@@ -203,6 +203,110 @@
     flex: none;
 }
 
+/* SMILES input */
+.smiles-form {
+    display: flex;
+    gap: 6px;
+}
+
+.smiles-form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--card-edge);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 14px var(--font-mono);
+}
+
+.smiles-form input[aria-invalid="true"] {
+    border-color: var(--data-red);
+}
+
+.smiles-load {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font: 600 14px var(--font-body);
+}
+
+.smiles-load:hover {
+    background: var(--accent-hover);
+}
+
+.smiles-examples {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.smiles-examples select {
+    min-height: 44px;
+    width: 100%;
+}
+
+.smiles-msg {
+    min-height: 1em;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.smiles-msg.is-error {
+    color: var(--text-red);
+}
+
+.org-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+}
+
+.info-note {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted-strong);
+}
+
+.info-note:empty {
+    display: none;
+}
+
+.info-mono {
+    font: 500 14px/1.4 var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+.info-stereo {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.stereo-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+}
+
+.muted-note {
+    color: var(--muted);
+}
+
+#iupac-name {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 1080px) {
     .org-layout {
         grid-template-columns: minmax(0, 1fr);
@@ -211,5 +315,39 @@
     .org-viewport {
         order: -1;
         padding: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    .org-layout {
+        width: calc(100% - 20px);
+        margin: 10px auto 40px;
+        gap: 12px;
+    }
+
+    .org-viewport,
+    .org-sidebar,
+    .org-info {
+        padding: 14px;
+        border-radius: 20px;
+    }
+
+    .canvas-container {
+        border-radius: 14px;
+    }
+
+    .canvas-actions label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .canvas-actions select {
+        max-width: 9.5em;
+    }
+
+    .info-value {
+        font-size: 16px;
     }
 }
