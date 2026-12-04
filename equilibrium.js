@@ -157,7 +157,7 @@
             li.append(sw, txt);
             el.legend.appendChild(li);
         });
-        el.equation.textContent = rxn.equation + '   ΔH° = ' + (rxn.dH > 0 ? '+' : '−') + Math.abs(rxn.dH) + ' kJ/mol';
+        el.equation.textContent = rxn.equation + ' · ΔH° = ' + (rxn.dH > 0 ? '+' : '−') + Math.abs(rxn.dH) + ' kJ/mol';
         el.compress.textContent = rxn.liquid ? 'Halve volume' : 'Halve volume (×2 P)';
         el.expand.textContent = rxn.liquid ? 'Double volume (dilute)' : 'Double volume (½ P)';
     }
@@ -263,11 +263,11 @@
         } else if (kind === 'temp') {
             const T2 = parseFloat(el.newTemp.value);
             if (!isFinite(T2) || T2 < 100 || T2 > 3000) { el.shift.textContent = 'Enter a temperature between 100 and 3000 K.'; return; }
-            if (T2 === T) { el.shift.textContent = 'The temperature is already ' + fmt.num(T, 4) + ' K.'; return; }
+            if (T2 === T) { el.shift.textContent = 'The temperature is already ' + fmt.num(T, 4, { trim: true }) + ' K.'; return; }
             const K1 = prev.K, K2 = Kat(rxn, T2);
             const up = T2 > T;
             label = 'T→' + Math.round(T2);
-            why = (up ? 'Raising' : 'Lowering') + ' T from ' + fmt.num(T, 4) + ' to ' + fmt.num(T2, 4) + ' K: the forward reaction is ' +
+            why = (up ? 'Raising' : 'Lowering') + ' T from ' + fmt.num(T, 4, { trim: true }) + ' to ' + fmt.num(T2, 4, { trim: true }) + ' K: the forward reaction is ' +
                 (rxn.dH < 0 ? 'exothermic' : 'endothermic') + ' (ΔH° = ' + (rxn.dH > 0 ? '+' : '−') + Math.abs(rxn.dH) + ' kJ/mol), so K ' +
                 (K2 < K1 ? 'falls' : 'rises') + ' from ' + fmt.num(K1, 3) + ' to ' + fmt.num(K2, 3) + ' (van ’t Hoff). Concentrations do not change at once. ';
             T = T2;
