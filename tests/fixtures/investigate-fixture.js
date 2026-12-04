@@ -1,6 +1,7 @@
 // Fixture driver for tests/test_learn.py. Exposes window.fixture for assertions.
 (function () {
     'use strict';
+    const ChemInvestigate = window.ChemInvestigate;
     const q = new URLSearchParams(location.search);
     const values = {};
     const listeners = [];
@@ -21,6 +22,7 @@
             seed: q.get('seed') || 1,
             teacher: q.get('teacher') === '1',
             host: q.get('host') === '1' ? host : undefined,
+            siteBase: '../../',
         });
         document.body.setAttribute('data-ready', 'true');
     });

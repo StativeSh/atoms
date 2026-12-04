@@ -15,7 +15,7 @@
             else if (k === 'hidden') el.hidden = Boolean(v);
             else el.setAttribute(k, String(v));
         }
-        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+        for (const c of children.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
         return el;
     }
 

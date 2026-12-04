@@ -722,7 +722,7 @@ const ChemInvestigate = (function () {
             else if (k === 'value') el.value = v;
             else el.setAttribute(k, v === true ? '' : String(v));
         }
-        for (const c of children.flat()) {
+        for (const c of children.flat(Infinity)) {
             if (c === null || c === undefined || c === false) continue;
             el.append(c instanceof Node ? c : document.createTextNode(String(c)));
         }
@@ -774,7 +774,7 @@ const ChemInvestigate = (function () {
      * Render an investigation into `container`.
      * @param {Element|string} container
      * @param {object} def  investigation definition (investigations/*.json)
-     * @param {{seed?:(number|string), host?:object, teacher?:boolean, exitHref?:string, exitLabel?:string, onComplete?:function}} [opts]
+     * @param {{seed?:(number|string), host?:object, teacher?:boolean, exitHref?:string, exitLabel?:string, siteBase?:string, onComplete?:function}} [opts]
      * @returns controller
      */
     function mount(container, def, opts) {
@@ -795,6 +795,8 @@ const ChemInvestigate = (function () {
         let current = 0, started = false, quizResult = null, destroyed = false;
         const unsubs = [];
         const liveUpdaters = [];
+        // Tool pages live at the site root; siteBase lets nested pages (tests) point there.
+        const siteURL = page => new URL((opts.siteBase || '') + page, location.href);
 
         const scope = () => Object.assign({}, params, answers);
         const fill = (str, missing) => template(str, scope(), online ? host : null, missing);
@@ -821,7 +823,7 @@ const ChemInvestigate = (function () {
                     ? h('p', { className: 'ci-note' }, def.toolPage
                         ? 'Running without the simulator: measurement stages use supplied readings or can be skipped. '
                         : 'Running without the simulator: measurement stages can be skipped. ',
-                    def.toolPage ? h('a', { href: `${def.toolPage}?investigation=${encodeURIComponent(def.id)}&seed=${encodeURIComponent(seed)}` }, 'Open it in the simulator') : null)
+                    def.toolPage ? h('a', { href: `${siteURL(def.toolPage).pathname}?investigation=${encodeURIComponent(def.id)}&seed=${encodeURIComponent(seed)}` }, 'Open it in the simulator') : null)
                     : null),
             h('div', { className: 'ci-tools' },
                 h('div', { className: 'ci-name' }, h('label', { for: nameInput.id }, 'Your name (optional)'), nameInput),
@@ -1265,7 +1267,7 @@ const ChemInvestigate = (function () {
             const copyStatus = h('span', { className: 'ci-copy-status', role: 'status', 'aria-live': 'polite' });
             const page = def.toolPage || 'learn.html';
             const buildLink = () => {
-                const u = new URL(page, location.href);
+                const u = siteURL(page);
                 u.search = '';
                 u.searchParams.set('investigation', def.id);
                 u.searchParams.set('seed', seedInput.value || String(seed));

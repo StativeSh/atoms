@@ -1,6 +1,7 @@
 // ChemVerse — glossary page: search, topic filter, A–Z index and #term deep links.
 (function () {
     'use strict';
+    const ChemGlossary = window.ChemGlossary;
 
     const TOOL_NAMES = {
         'periodic-table': 'Periodic Table', viewer: 'Atomic Orbitals', spectroscopy: 'Spectroscopy',
@@ -24,7 +25,7 @@
             else if (k === 'hidden') el.hidden = Boolean(v);
             else el.setAttribute(k, String(v));
         }
-        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+        for (const c of children.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
         return el;
     }
 

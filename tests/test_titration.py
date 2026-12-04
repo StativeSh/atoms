@@ -165,19 +165,30 @@ class TitrationTest(ChemTestCase):
         mobile.locator('#btn-add-1').tap()
         expect(mobile.locator('#vol-added')).to_have_text('31.00 mL')
 
-    def test_investigation_host_and_unknown(self):
-        self.open('titration.html?investigation=unknown-acid')
+    def test_investigations_on_engine(self):
+        # Legacy alias still works and is seeded through investigate.js
+        self.open('titration.html?investigation=unknown-acid&seed=7')
+        expect(self.page.locator('.ci-root[data-investigation="titration-unknown-acid"]')).to_be_visible()
         expect(self.page.locator('#analyte-conc-val')).to_have_text('Unknown')
         self.assertTrue(self.host('get("masked")'))
-        self.assertAlmostEqual(self.host('get("equivalenceVolume")'), 20.0)
-        # weak-acid pKa at half-equivalence via the host adapter
-        self.open('titration.html?investigation=weak-acid-pka-half-equivalence')
-        self.host('set("analyte", "acetic")')
-        self.host('set("mask", true)')
+        ca = self.host('get("analyteConc")')
+        self.assertTrue(0.04 <= ca <= 0.12)
+        self.assertAlmostEqual(self.host('get("equivalenceVolume")'), ca * 25 / 0.1, places=6)
+        expect(self.page.locator('#btn-add-1')).to_be_disabled()
+
+        # weak-acid pKa at half-equivalence: a hidden generic HA with the seeded Ka
+        self.open('titration.html?investigation=weak-acid-pka-half-equivalence&seed=11')
+        expect(self.page.locator('.ci-root[data-investigation="weak-acid-pka-half-equivalence"]')).to_be_visible()
+        expect(self.page.locator('#pka-val')).to_be_hidden()
+        expect(self.page.locator('#eq-point')).to_be_hidden()
+        self.assertEqual(self.host('get("analyte")'), 'weak-acid')
+        pka = self.host('get("pKa")')[0]
+        self.assertTrue(4.0 <= pka <= 5.5)
         half = self.host('get("halfEquivalenceVolume")')
         self.host(f'set("volume", {half})')
-        self.assertAlmostEqual(self.host('get("pH")'), 4.745, delta=0.01)
-        expect(self.page.locator('#eq-point')).to_be_hidden()
+        # pH = pKa at half-equivalence, to within the 0.12 tolerance the stage allows
+        self.assertAlmostEqual(self.host('get("pH")'), pka, delta=0.06)
+        expect(self.page.locator('.ci-stage[data-stage="concept"]')).to_be_visible()
 
 
 if __name__ == '__main__':
