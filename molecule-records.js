@@ -19,7 +19,8 @@ const MOLECULE_RECORDS = {
         geometry: 'Multiple centers', hybridization: 'sp³',
         groups: ["O-H (alcohol)", "C-H (sp³)", "C-O"],
         uvLambda: null, uvDesc: 'No significant UV absorption in this display range',
-        structure: 'CH₃–CH₂–OH'
+        structure: 'CH₃–CH₂–OH',
+        dipoleDebye: 1.69 // CRC Handbook, gas phase
     },
     acetone: {
         id: 'acetone', name: 'Acetone', formula: 'C₃H₆O', iupac: 'propan-2-one', cas: 'C67641',
@@ -41,6 +42,7 @@ const MOLECULE_RECORDS = {
         geometry: 'Multiple centers', hybridization: 'sp² at carbonyl; sp³ at methyl groups',
         groups: ["C-H (sp³)", "C=O (ketone)"],
         uvLambda: 279, uvDesc: 'n→π* transition of C=O',
-        structure: 'CH₃–C(=O)–CH₃'
+        structure: 'CH₃–C(=O)–CH₃',
+        dipoleDebye: 2.88 // CRC Handbook, gas phase
     }
 };

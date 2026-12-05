@@ -4,13 +4,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — Organic Molecule Builder</title>
     <meta name="description" content="Build organic molecules, detect functional groups, and get IUPAC names.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/organic.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Organic Molecule Builder">
+    <meta property="og:description" content="Build organic molecules, detect functional groups, and get IUPAC names.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/organic.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/organic-builder.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Organic Molecule Builder">
+    <meta name="twitter:description" content="Build organic molecules, detect functional groups, and get IUPAC names.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/organic-builder.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
     <link rel="stylesheet" href="organic.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>
@@ -20,6 +39,48 @@
     <div class="org-layout">
         <aside class="org-sidebar">
             <h2>Tools</h2>
+            <div class="tool-section">
+                <h3 id="smiles-heading">SMILES</h3>
+                <form id="smiles-form" class="smiles-form" aria-labelledby="smiles-heading">
+                    <input id="smiles-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+                        placeholder="e.g. CC(=O)OCC" aria-label="SMILES string" aria-describedby="smiles-msg">
+                    <button type="submit" class="smiles-load">Load</button>
+                </form>
+                <label class="smiles-examples">Examples
+                    <select id="smiles-examples">
+                        <option value="">Choose a molecule…</option>
+                        <option value="CC(=O)OCC">Ethyl ethanoate (ester)</option>
+                        <option value="CC(N)=O">Ethanamide (amide)</option>
+                        <option value="CC#N">Ethanenitrile (nitrile)</option>
+                        <option value="CCC=O">Propanal (aldehyde)</option>
+                        <option value="CCOCC">Ethoxyethane (ether)</option>
+                        <option value="CCCN">Propan-1-amine (amine)</option>
+                        <option value="CC(C)CC(Cl)C">2-Chloro-4-methylpentane</option>
+                        <option value="C/C=C\C">(Z)-But-2-ene</option>
+                        <option value="N[C@@H](C)C(=O)O">L-Alanine (S)</option>
+                        <option value="CC[C@@H](C)O">(R)-Butan-2-ol</option>
+                        <option value="OC1CCCCC1">Cyclohexanol</option>
+                        <option value="Oc1ccccc1">Phenol</option>
+                        <option value="CC(=O)Oc1ccccc1C(=O)O">Aspirin</option>
+                        <option value="CC(C)Cc1ccc(cc1)C(C)C(=O)O">Ibuprofen</option>
+                    </select>
+                </label>
+                <p id="smiles-msg" class="smiles-msg" aria-live="polite"></p>
+            </div>
+            <div class="tool-section iso-section" id="iso-section">
+                <h3 id="iso-heading">Isomers from formula</h3>
+                <form id="iso-form" class="smiles-form" aria-labelledby="iso-heading">
+                    <label class="sr-only" for="iso-formula">Molecular formula</label>
+                    <input id="iso-formula" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+                        placeholder="e.g. C4H10O" aria-describedby="iso-status iso-scope">
+                    <button type="submit" class="smiles-load" id="iso-run">Find</button>
+                </form>
+                <label class="org-check iso-check"><input type="checkbox" id="iso-stereo"> Count stereoisomers (R/S, E/Z)</label>
+                <label class="org-check iso-check"><input type="checkbox" id="iso-unstable"> Include enols, peroxides, X–X bonds</label>
+                <p id="iso-scope" class="iso-scope">Neutral C, H, N, O, S and halogens, up to 8 heavy atoms.</p>
+                <p id="iso-status" class="smiles-msg" role="status" aria-live="polite"></p>
+                <ul id="iso-list" class="iso-list" aria-label="Isomers" hidden></ul>
+            </div>
             <div class="tool-section">
                 <h3>Add Atom</h3>
                 <div class="atom-btns">
@@ -62,6 +123,7 @@
             </div>
         </aside>
         <main class="org-viewport">
+            <p class="how-to"><span>Type a SMILES string, or tap empty space to add atoms and tap two atoms to bond them. Press <kbd>?</kbd> for shortcuts.</span></p>
             <div class="canvas-access">
                 <div class="canvas-actions">
                     <label>Element <select id="org-element" aria-label="Element to place"></select></label>
@@ -75,8 +137,10 @@
                         <option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option>
                     </select></label>
                     <button class="toolbar-btn" id="org-connect" type="button">Set bond</button>
+                    <button class="toolbar-btn" id="org-stereo" type="button">Cycle R/S</button>
+                    <label class="org-check"><input type="checkbox" id="org-hide-h"> Hide H</label>
                 </div>
-                <p id="org-help">Tap empty space to place an atom. Tap atoms to connect them. With the canvas focused, arrow keys move the selected atom and Delete removes it.</p>
+                <p id="org-help">Tap empty space to place an atom. Tap atoms to connect them. With the canvas focused, arrow keys move the selected atom, Delete removes it, and [ and ] step through atoms.</p>
                 <p id="org-summary" role="status"></p>
             </div>
             <div class="canvas-container">
@@ -89,21 +153,30 @@
         </main>
         <aside class="org-info">
             <h2>Molecule info</h2>
-            <div class="info-card">
+            <div class="info-card" id="card-iupac">
                 <div class="info-label">IUPAC Name</div>
-                <div class="info-value" id="iupac-name">—</div>
+                <div class="info-value" id="iupac-name" aria-live="polite">—</div>
+                <div class="info-note" id="iupac-note"></div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="card-formula">
                 <div class="info-label">Molecular Formula</div>
                 <div class="info-value" id="mol-formula2">—</div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="card-mw">
                 <div class="info-label">Molecular Weight</div>
                 <div class="info-value" id="mol-weight">—</div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="card-dou">
                 <div class="info-label">Degree of Unsaturation</div>
                 <div class="info-value" id="dou">—</div>
+            </div>
+            <div class="info-card" id="card-smiles">
+                <div class="info-label">Canonical SMILES</div>
+                <div class="info-value info-mono" id="smiles-out">—</div>
+            </div>
+            <div class="info-card" id="card-stereo">
+                <div class="info-label">Stereochemistry (CIP)</div>
+                <div class="info-stereo" id="stereo-out">—</div>
             </div>
             <p class="molecule-links" id="molecule-links" hidden>
                 <a id="open-3d">View in 3D</a>

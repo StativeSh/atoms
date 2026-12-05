@@ -1,0 +1,716 @@
+{
+  "version": 1,
+  "description": "Curriculum tags for every ChemVerse tool page and investigation. Investigation tags mirror investigations/<id>.json (unit-tested).",
+  "frameworks": {
+    "NGSS": {
+      "label": "NGSS",
+      "name": "Next Generation Science Standards, HS-PS1 Matter and Its Interactions",
+      "tags": {
+        "HS-PS1-1": "Use the periodic table as a model to predict the relative properties of elements based on the patterns of electrons in the outermost energy level of atoms.",
+        "HS-PS1-2": "Construct and revise an explanation for the outcome of a simple chemical reaction based on the outermost electron states of atoms, trends in the periodic table, and knowledge of the patterns of chemical properties.",
+        "HS-PS1-3": "Plan and conduct an investigation to gather evidence to compare the structure of substances at the bulk scale to infer the strength of electrical forces between particles.",
+        "HS-PS1-4": "Develop a model to illustrate that the release or absorption of energy from a chemical reaction system depends upon the changes in total bond energy.",
+        "HS-PS1-5": "Apply scientific principles and evidence to provide an explanation about the effects of changing the temperature or concentration of the reacting particles on the rate at which a reaction occurs.",
+        "HS-PS1-6": "Refine the design of a chemical system by specifying a change in conditions that would produce increased amounts of products at equilibrium.",
+        "HS-PS1-7": "Use mathematical representations to support the claim that atoms, and therefore mass, are conserved during a chemical reaction.",
+        "HS-PS1-8": "Develop models to illustrate the changes in the composition of the nucleus of the atom and the energy released during the processes of fission, fusion, and radioactive decay.",
+        "HS-PS4-1": "Use mathematical representations to support a claim regarding relationships among the frequency, wavelength, and speed of waves traveling in various media."
+      }
+    },
+    "AP": {
+      "label": "AP Chemistry",
+      "name": "AP Chemistry Course and Exam Description, Units 1–9",
+      "tags": {
+        "Unit 1": "Atomic Structure and Properties",
+        "Unit 2": "Molecular and Ionic Compound Structure and Properties",
+        "Unit 3": "Intermolecular Forces and Properties",
+        "Unit 4": "Chemical Reactions",
+        "Unit 5": "Kinetics",
+        "Unit 6": "Thermodynamics",
+        "Unit 7": "Equilibrium",
+        "Unit 8": "Acids and Bases",
+        "Unit 9": "Applications of Thermodynamics"
+      }
+    },
+    "IB": {
+      "label": "IB Chemistry",
+      "name": "IB Diploma Chemistry (first assessment 2025): Structure and Reactivity topics",
+      "tags": {
+        "S1.1": "Introduction to the particulate nature of matter",
+        "S1.2": "The nuclear atom",
+        "S1.3": "Electron configurations",
+        "S1.4": "Counting particles by mass: the mole",
+        "S1.5": "Ideal gases",
+        "S2.1": "The ionic model",
+        "S2.2": "The covalent model",
+        "S2.3": "The metallic model",
+        "S2.4": "From models to materials",
+        "S3.1": "The periodic table: classification of elements",
+        "S3.2": "Functional groups: classification of organic compounds",
+        "R1.1": "Measuring enthalpy changes",
+        "R1.2": "Energy cycles in reactions",
+        "R1.3": "Energy from fuels",
+        "R1.4": "Entropy and spontaneity",
+        "R2.1": "How much? The amount of chemical change",
+        "R2.2": "How fast? The rate of chemical change",
+        "R2.3": "How far? The extent of chemical change",
+        "R3.1": "Proton transfer reactions",
+        "R3.2": "Electron transfer reactions",
+        "R3.3": "Electron sharing reactions",
+        "R3.4": "Electron-pair sharing reactions"
+      }
+    },
+    "GCSE": {
+      "label": "GCSE",
+      "name": "GCSE Chemistry topics (AQA 8462 structure)",
+      "tags": {
+        "Atomic structure and the periodic table": "Topic 1: atomic structure, isotopes, the periodic table and its groups",
+        "Bonding, structure and properties": "Topic 2: ionic, covalent and metallic bonding; states of matter; structure and properties",
+        "Quantitative chemistry": "Topic 3: conservation of mass, moles, reacting masses, concentrations and gas volumes",
+        "Chemical changes": "Topic 4: reactivity of metals, acids and bases, electrolysis",
+        "Energy changes": "Topic 5: exothermic and endothermic reactions, bond energies, cells",
+        "Rates of reaction": "Topic 6: the rate and extent of chemical change, reversible reactions and equilibrium",
+        "Organic chemistry": "Topic 7: hydrocarbons, functional groups and reactions of organic compounds",
+        "Chemical analysis": "Topic 8: purity, chromatography and identifying ions; instrumental methods"
+      }
+    }
+  },
+  "tools": {
+    "periodic-table": {
+      "label": "Periodic Table",
+      "page": "periodic-table.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS1-2"
+        ],
+        "AP": [
+          "Unit 1"
+        ],
+        "IB": [
+          "S1.3",
+          "S3.1"
+        ],
+        "GCSE": [
+          "Atomic structure and the periodic table"
+        ]
+      },
+      "investigations": [
+        "periodic-trend"
+      ],
+      "quiz": "quiz/periodic-table"
+    },
+    "viewer": {
+      "label": "Atomic Orbitals",
+      "page": "viewer.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1"
+        ],
+        "AP": [
+          "Unit 1"
+        ],
+        "IB": [
+          "S1.2",
+          "S1.3"
+        ],
+        "GCSE": [
+          "Atomic structure and the periodic table"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/viewer"
+    },
+    "mo-diagram": {
+      "label": "MO Diagrams",
+      "page": "mo-diagram.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2"
+        ],
+        "IB": [
+          "S2.2"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/mo-diagram"
+    },
+    "spectroscopy": {
+      "label": "Spectroscopy",
+      "page": "spectroscopy.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS4-1"
+        ],
+        "AP": [
+          "Unit 1",
+          "Unit 3"
+        ],
+        "IB": [
+          "S1.2",
+          "S3.2"
+        ],
+        "GCSE": [
+          "Chemical analysis"
+        ]
+      },
+      "investigations": [
+        "ir-functional-group"
+      ],
+      "quiz": "quiz/spectroscopy"
+    },
+    "nuclear": {
+      "label": "Nuclear Decay",
+      "page": "nuclear.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-8"
+        ],
+        "IB": [
+          "S1.2"
+        ],
+        "GCSE": [
+          "Atomic structure and the periodic table"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/nuclear"
+    },
+    "organic": {
+      "label": "Organic Builder",
+      "page": "organic.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2"
+        ],
+        "IB": [
+          "S2.2",
+          "S3.2"
+        ],
+        "GCSE": [
+          "Organic chemistry"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/organic"
+    },
+    "mol3d": {
+      "label": "3D Molecular Viewer",
+      "page": "mol3d.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2"
+        ],
+        "IB": [
+          "S2.2"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      },
+      "investigations": [
+        "vsepr-prediction"
+      ],
+      "quiz": "quiz/mol3d"
+    },
+    "reaction-lab": {
+      "label": "Reaction Lab",
+      "page": "reaction-lab.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-4",
+          "HS-PS1-5",
+          "HS-PS1-6"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 5",
+          "Unit 6",
+          "Unit 7"
+        ],
+        "IB": [
+          "R1.2",
+          "R2.2",
+          "R2.3"
+        ],
+        "GCSE": [
+          "Energy changes",
+          "Rates of reaction"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/reaction-lab"
+    },
+    "stoichiometry": {
+      "label": "Stoichiometry",
+      "page": "stoichiometry.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-7"
+        ],
+        "AP": [
+          "Unit 1",
+          "Unit 4"
+        ],
+        "IB": [
+          "S1.4",
+          "R2.1"
+        ],
+        "GCSE": [
+          "Quantitative chemistry"
+        ]
+      },
+      "investigations": [
+        "limiting-reagent"
+      ],
+      "quiz": "quiz/stoichiometry"
+    },
+    "mechanisms": {
+      "label": "Reaction Mechanisms",
+      "page": "mechanisms.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-2"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 5"
+        ],
+        "IB": [
+          "R3.4"
+        ],
+        "GCSE": [
+          "Organic chemistry"
+        ]
+      },
+      "investigations": [
+        "sn1-vs-sn2"
+      ],
+      "quiz": "quiz/mechanisms"
+    },
+    "titration": {
+      "label": "Titration Simulator",
+      "page": "titration.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-7"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 8"
+        ],
+        "IB": [
+          "R2.1",
+          "R3.1"
+        ],
+        "GCSE": [
+          "Quantitative chemistry",
+          "Chemical changes"
+        ]
+      },
+      "investigations": [
+        "titration-unknown-acid",
+        "weak-acid-pka-half-equivalence"
+      ],
+      "quiz": "quiz/titration"
+    },
+    "electrochem": {
+      "label": "Electrochemistry",
+      "page": "electrochem.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-4"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 9"
+        ],
+        "IB": [
+          "R3.2"
+        ],
+        "GCSE": [
+          "Chemical changes"
+        ]
+      },
+      "investigations": [
+        "nernst-concentration-cell"
+      ],
+      "quiz": "quiz/electrochem"
+    },
+    "crystal": {
+      "label": "Crystal Structures",
+      "page": "crystal.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2",
+          "Unit 3"
+        ],
+        "IB": [
+          "S2.1",
+          "S2.3"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      },
+      "investigations": [
+        "crystal-density"
+      ],
+      "quiz": "quiz/crystal"
+    },
+    "gas-laws": {
+      "label": "Gas Laws",
+      "page": "gas-laws.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 3"
+        ],
+        "IB": [
+          "S1.5"
+        ],
+        "GCSE": [
+          "Quantitative chemistry"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/gas-laws"
+    },
+    "equilibrium": {
+      "label": "Equilibrium",
+      "page": "equilibrium.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-6"
+        ],
+        "AP": [
+          "Unit 7"
+        ],
+        "IB": [
+          "R2.3"
+        ],
+        "GCSE": [
+          "Rates of reaction"
+        ]
+      },
+      "investigations": [
+        "le-chatelier"
+      ],
+      "quiz": "quiz/equilibrium"
+    },
+    "kinetics": {
+      "label": "Kinetics",
+      "page": "kinetics.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-5"
+        ],
+        "AP": [
+          "Unit 5"
+        ],
+        "IB": [
+          "R2.2"
+        ],
+        "GCSE": [
+          "Rates of reaction"
+        ]
+      },
+      "investigations": [
+        "rate-law-order"
+      ],
+      "quiz": "quiz/kinetics"
+    },
+    "calorimetry": {
+      "label": "Calorimetry",
+      "page": "calorimetry.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-4"
+        ],
+        "AP": [
+          "Unit 6"
+        ],
+        "IB": [
+          "R1.1",
+          "R1.2"
+        ],
+        "GCSE": [
+          "Energy changes"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/calorimetry"
+    },
+    "solubility": {
+      "label": "Solubility & Ksp",
+      "page": "solubility.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-6"
+        ],
+        "AP": [
+          "Unit 7"
+        ],
+        "IB": [
+          "R2.3"
+        ],
+        "GCSE": [
+          "Chemical changes"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/solubility"
+    },
+    "phases": {
+      "label": "Phase Diagrams",
+      "page": "phases.html",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 3"
+        ],
+        "IB": [
+          "S1.1"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      },
+      "investigations": [],
+      "quiz": "quiz/phases"
+    }
+  },
+  "investigations": {
+    "crystal-density": {
+      "tool": "crystal",
+      "title": "Calculate a metal's density from its unit cell",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2",
+          "Unit 3"
+        ],
+        "IB": [
+          "S2.3"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      }
+    },
+    "ir-functional-group": {
+      "tool": "spectroscopy",
+      "title": "Identify the functional group from an IR spectrum",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS4-1"
+        ],
+        "AP": [
+          "Unit 3"
+        ],
+        "IB": [
+          "S3.2"
+        ],
+        "GCSE": [
+          "Chemical analysis"
+        ]
+      }
+    },
+    "le-chatelier": {
+      "tool": "equilibrium",
+      "title": "Predict shifts with Le Chatelier's principle",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-6"
+        ],
+        "AP": [
+          "Unit 7"
+        ],
+        "IB": [
+          "R2.3"
+        ],
+        "GCSE": [
+          "Energy changes",
+          "Rates of reaction"
+        ]
+      }
+    },
+    "limiting-reagent": {
+      "tool": "stoichiometry",
+      "title": "Find the limiting reagent and percent yield",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-7"
+        ],
+        "AP": [
+          "Unit 1",
+          "Unit 4"
+        ],
+        "IB": [
+          "S1.4",
+          "R2.1"
+        ],
+        "GCSE": [
+          "Quantitative chemistry"
+        ]
+      }
+    },
+    "nernst-concentration-cell": {
+      "tool": "electrochem",
+      "title": "Voltage from a concentration cell",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-4"
+        ],
+        "AP": [
+          "Unit 9"
+        ],
+        "IB": [
+          "R3.2"
+        ],
+        "GCSE": [
+          "Chemical changes"
+        ]
+      }
+    },
+    "periodic-trend": {
+      "tool": "periodic-table",
+      "title": "Explain a periodic trend",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS1-2"
+        ],
+        "AP": [
+          "Unit 1"
+        ],
+        "IB": [
+          "S3.1"
+        ],
+        "GCSE": [
+          "Atomic structure and the periodic table"
+        ]
+      }
+    },
+    "rate-law-order": {
+      "tool": "kinetics",
+      "title": "Find the rate law from initial-rate data",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-5"
+        ],
+        "AP": [
+          "Unit 5"
+        ],
+        "IB": [
+          "R2.2"
+        ],
+        "GCSE": [
+          "Rates of reaction"
+        ]
+      }
+    },
+    "sn1-vs-sn2": {
+      "tool": "mechanisms",
+      "title": "Decide between SN1 and SN2",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-2"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 5"
+        ],
+        "IB": [
+          "R3.4"
+        ],
+        "GCSE": [
+          "Organic chemistry"
+        ]
+      }
+    },
+    "titration-unknown-acid": {
+      "tool": "titration",
+      "title": "Find the concentration of an unknown acid",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-7"
+        ],
+        "AP": [
+          "Unit 4",
+          "Unit 8"
+        ],
+        "IB": [
+          "R2.1",
+          "R3.1"
+        ],
+        "GCSE": [
+          "Quantitative chemistry",
+          "Chemical changes"
+        ]
+      }
+    },
+    "vsepr-prediction": {
+      "tool": "mol3d",
+      "title": "Predict molecular shape with VSEPR",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-1",
+          "HS-PS1-3"
+        ],
+        "AP": [
+          "Unit 2"
+        ],
+        "IB": [
+          "S2.2"
+        ],
+        "GCSE": [
+          "Bonding, structure and properties"
+        ]
+      }
+    },
+    "weak-acid-pka-half-equivalence": {
+      "tool": "titration",
+      "title": "Find the pKa of a weak acid at half-equivalence",
+      "curriculum": {
+        "NGSS": [
+          "HS-PS1-7"
+        ],
+        "AP": [
+          "Unit 8"
+        ],
+        "IB": [
+          "R3.1"
+        ],
+        "GCSE": [
+          "Chemical changes"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "id": "limiting-reagent",
+  "title": "Find the limiting reagent and percent yield",
+  "tool": "stoichiometry",
+  "toolLabel": "Stoichiometry",
+  "toolPage": "stoichiometry.html",
+  "summary": "Convert masses to moles, find the limiting reagent, then calculate theoretical and percent yield.",
+  "level": "Introductory",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-7"
+    ],
+    "AP": [
+      "Unit 1",
+      "Unit 4"
+    ],
+    "IB": [
+      "S1.4",
+      "R2.1"
+    ],
+    "GCSE": [
+      "Quantitative chemistry"
+    ]
+  },
+  "intro": "Reaction: {rx.eq}. You mix {mA} g of {rx.A} with {mB} g of {rx.B}.",
+  "params": [
+    {
+      "name": "rx",
+      "label": "Reaction",
+      "choices": [
+        {
+          "eq": "2 H₂ + O₂ → 2 H₂O",
+          "id": "water",
+          "A": "H₂",
+          "B": "O₂",
+          "P": "H₂O",
+          "a": 2,
+          "b": 1,
+          "p": 2,
+          "MA": 2.016,
+          "MB": 32.0,
+          "MP": 18.015
+        },
+        {
+          "eq": "N₂ + 3 H₂ → 2 NH₃",
+          "id": "ammonia",
+          "A": "N₂",
+          "B": "H₂",
+          "P": "NH₃",
+          "a": 1,
+          "b": 3,
+          "p": 2,
+          "MA": 28.014,
+          "MB": 2.016,
+          "MP": 17.031
+        },
+        {
+          "eq": "2 Mg + O₂ → 2 MgO",
+          "id": "magnesium-oxide",
+          "A": "Mg",
+          "B": "O₂",
+          "P": "MgO",
+          "a": 2,
+          "b": 1,
+          "p": 2,
+          "MA": 24.305,
+          "MB": 32.0,
+          "MP": 40.304
+        },
+        {
+          "eq": "CH₄ + 2 O₂ → CO₂ + 2 H₂O",
+          "id": "methane",
+          "A": "CH₄",
+          "B": "O₂",
+          "P": "CO₂",
+          "a": 1,
+          "b": 2,
+          "p": 1,
+          "MA": 16.043,
+          "MB": 32.0,
+          "MP": 44.009
+        },
+        {
+          "eq": "4 Fe + 3 O₂ → 2 Fe₂O₃",
+          "id": "rust",
+          "A": "Fe",
+          "B": "O₂",
+          "P": "Fe₂O₃",
+          "a": 4,
+          "b": 3,
+          "p": 2,
+          "MA": 55.845,
+          "MB": 32.0,
+          "MP": 159.69
+        }
+      ]
+    },
+    {
+      "name": "mA",
+      "label": "Mass of A (g)",
+      "min": 2,
+      "max": 20,
+      "step": 0.5
+    },
+    {
+      "name": "mB",
+      "label": "Mass of B (g)",
+      "min": 2,
+      "max": 40,
+      "step": 0.5
+    },
+    {
+      "name": "nA",
+      "label": "mol A",
+      "expr": "mA/rx.MA"
+    },
+    {
+      "name": "nB",
+      "label": "mol B",
+      "expr": "mB/rx.MB"
+    },
+    {
+      "name": "limiting",
+      "label": "Limiting reagent",
+      "expr": "nA/rx.a < nB/rx.b ? 'A' : 'B'"
+    },
+    {
+      "name": "theo",
+      "label": "Theoretical yield (g)",
+      "expr": "min(nA/rx.a, nB/rx.b)*rx.p*rx.MP"
+    },
+    {
+      "name": "yieldPct",
+      "label": "Percent yield",
+      "min": 60,
+      "max": 95,
+      "step": 1
+    },
+    {
+      "name": "actual",
+      "label": "Actual mass (g)",
+      "expr": "round(theo*yieldPct/100, 2)"
+    }
+  ],
+  "constraints": [
+    "abs(nA/rx.a - nB/rx.b) > 0.15*min(nA/rx.a, nB/rx.b)"
+  ],
+  "hostValues": {
+    "reaction": {
+      "direction": "set",
+      "type": "string",
+      "description": "Reaction preset id (water, ammonia, magnesium-oxide, methane, rust)."
+    },
+    "massA": {
+      "direction": "set",
+      "type": "number",
+      "unit": "g",
+      "description": "Mass of the first reactant."
+    },
+    "massB": {
+      "direction": "set",
+      "type": "number",
+      "unit": "g",
+      "description": "Mass of the second reactant."
+    }
+  },
+  "setup": {
+    "reaction": "rx.id",
+    "massA": "mA",
+    "massB": "mB"
+  },
+  "stages": [
+    {
+      "id": "moles",
+      "title": "Convert to moles",
+      "prompt": "Molar masses: {rx.A} {rx.MA} g/mol, {rx.B} {rx.MB} g/mol.",
+      "inputs": [
+        {
+          "id": "molA",
+          "type": "number",
+          "label": "Moles of {rx.A}",
+          "unit": "mol",
+          "answer": "nA",
+          "tolerance": {
+            "rel": 0.02
+          },
+          "mistakes": [
+            {
+              "if": "abs(value - mA*rx.MA) < 0.02*mA*rx.MA",
+              "feedback": "Divide the mass by the molar mass; don't multiply."
+            }
+          ]
+        },
+        {
+          "id": "molB",
+          "type": "number",
+          "label": "Moles of {rx.B}",
+          "unit": "mol",
+          "answer": "nB",
+          "tolerance": {
+            "rel": 0.02
+          }
+        }
+      ],
+      "hints": [
+        "n = m ÷ M."
+      ],
+      "success": "{nA|3s} mol {rx.A} and {nB|3s} mol {rx.B}."
+    },
+    {
+      "id": "limit",
+      "title": "Limiting reagent",
+      "prompt": "Divide each amount by its coefficient in the balanced equation ({rx.eq}).",
+      "inputs": [
+        {
+          "id": "lim",
+          "type": "choice",
+          "label": "Which reactant runs out first?",
+          "options": [
+            {
+              "value": "A",
+              "label": "{rx.A}"
+            },
+            {
+              "value": "B",
+              "label": "{rx.B}"
+            }
+          ],
+          "answerExpr": "limiting",
+          "wrong": "Compare n ÷ coefficient: {rx.A} {nA/rx.a|3s}, {rx.B} {nB/rx.b|3s}. The smaller one limits."
+        }
+      ],
+      "hints": [
+        "Smaller (moles ÷ coefficient) = limiting reagent. The reactant with fewer moles is not always limiting."
+      ],
+      "success": "{limiting == 'A' ? rx.A : rx.B} is limiting."
+    },
+    {
+      "id": "theoretical",
+      "title": "Theoretical yield",
+      "prompt": "Use the limiting reagent and the mole ratio to the product {rx.P} (M = {rx.MP} g/mol).",
+      "inputs": [
+        {
+          "id": "theoMass",
+          "type": "number",
+          "label": "Theoretical mass of {rx.P}",
+          "unit": "g",
+          "answer": "theo",
+          "tolerance": {
+            "rel": 0.02
+          }
+        }
+      ],
+      "hints": [
+        "mol {rx.P} = (mol limiting ÷ its coefficient) × {rx.p}."
+      ],
+      "success": "Theoretical yield: {theo|3s} g."
+    },
+    {
+      "id": "percent",
+      "title": "Percent yield",
+      "prompt": "In the lab you actually collected {actual} g of {rx.P}.",
+      "inputs": [
+        {
+          "id": "pct",
+          "type": "number",
+          "label": "Percent yield",
+          "unit": "%",
+          "answer": "actual/theo*100",
+          "tolerance": {
+            "abs": 1
+          }
+        }
+      ],
+      "success": "Percent yield = {actual/theo*100|1} %."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-excess",
+      "type": "number",
+      "prompt": "How many moles of the excess reactant are left over?",
+      "unit": "mol",
+      "answer": "limiting == 'A' ? nB - nA/rx.a*rx.b : nA - nB/rx.b*rx.a",
+      "tolerance": {
+        "rel": 0.03
+      }
+    },
+    {
+      "id": "q-why",
+      "type": "choice",
+      "prompt": "Why is the actual yield usually less than the theoretical yield?",
+      "options": [
+        {
+          "value": "loss",
+          "label": "Side reactions, incomplete reaction and losses during transfer"
+        },
+        {
+          "value": "mass",
+          "label": "Mass is destroyed"
+        },
+        {
+          "value": "excess",
+          "label": "The excess reagent reacts twice"
+        }
+      ],
+      "answer": "loss"
+    },
+    {
+      "id": "q-double",
+      "type": "number",
+      "prompt": "If you doubled the mass of the limiting reagent only, what would the theoretical yield become (g)?",
+      "unit": "g",
+      "answer": "min(limiting == 'A' ? 2*nA/rx.a : nA/rx.a, limiting == 'B' ? 2*nB/rx.b : nB/rx.b)*rx.p*rx.MP",
+      "tolerance": {
+        "rel": 0.03
+      },
+      "explanation": "The other reagent may become limiting."
+    }
+  ]
+}

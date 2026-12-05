@@ -17,16 +17,21 @@
     padding: 20px;
 }
 
-.palette-header h3,
-.panel-section h3,
-.balancer h3 {
+.palette-header h2,
+.panel-section h2,
+.balancer h2,
+.deep-card h2 {
     font-family: var(--font-body);
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--muted);
+    color: var(--muted-strong);
     margin-bottom: 12px;
+}
+
+.lab-layout [hidden] {
+    display: none !important;
 }
 
 .palette-search {
@@ -597,3 +602,307 @@
 .palette-item { font: inherit; text-align: start; color: var(--ink); }
 .palette-item[aria-pressed="true"] { border-color: var(--accent); }
 .lab-canvas { height: clamp(300px, 50vw, 500px); min-height: 0; }
+
+/* ─── Thermo header + unit toggle ─── */
+.thermo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.thermo-head h2 {
+    margin-bottom: 0;
+}
+
+.unit-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--card-edge);
+    border-radius: 980px;
+    background: var(--chip);
+}
+
+.unit-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 980px;
+    background: transparent;
+    color: var(--muted-strong);
+    font: 600 13px var(--font-body);
+}
+
+.unit-btn[aria-pressed="true"] {
+    background: var(--card);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(17, 24, 39, 0.10);
+}
+
+.thermo-note,
+.kin-note {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted-strong);
+}
+
+.thermo-item.exo .thermo-value { color: var(--text-orange); }
+.thermo-item.endo .thermo-value { color: var(--text-blue); }
+
+#thermo-crossover {
+    margin-top: 4px;
+    font: 400 12px/1.4 var(--font-body);
+    color: var(--muted-strong);
+}
+
+.energy-diagram {
+    aspect-ratio: 300 / 190;
+}
+
+/* ─── Full-width analysis row ─── */
+.lab-deep {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.deep-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-card);
+}
+
+.deep-card h2 {
+    margin-bottom: 0;
+}
+
+.dh-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dh-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: center;
+}
+
+.dh-name {
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.dh-num {
+    font: 600 13px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    grid-row: 1;
+    grid-column: 2;
+}
+
+.dh-track {
+    grid-column: 1 / -1;
+    height: 10px;
+    border-radius: 980px;
+    background: var(--hairline);
+    overflow: hidden;
+}
+
+.dh-fill {
+    height: 100%;
+    border-radius: 980px;
+}
+
+.dh-fill.tab { background: var(--data-orange); }
+.dh-fill.bond { background: var(--data-violet); }
+
+.dh-sum {
+    font: 400 12px var(--font-mono);
+    color: var(--muted-strong);
+}
+
+.dh-gap {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.dh-reasons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted-strong);
+}
+
+.kin-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-end;
+}
+
+.kin-controls label,
+.ice-p0 {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.kin-controls input[type="number"],
+.ice-p0 input {
+    width: 110px;
+}
+
+.kin-controls select {
+    max-width: 100%;
+}
+
+.kin-controls .kin-cat {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
+.kin-readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+.kin-readout {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--chip);
+    min-width: 0;
+}
+
+.kin-readout .thermo-label {
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.kin-value {
+    font: 600 14px/1.3 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.kinetics-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 420 / 230;
+    border-radius: 16px;
+    border: 1px solid var(--card-edge);
+    background: var(--card);
+}
+
+.ice-wrap {
+    overflow-x: auto;
+}
+
+.ice-table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 400 13px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.ice-table th,
+.ice-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ice-table th {
+    font: 600 13px var(--font-body);
+    color: var(--muted-strong);
+}
+
+.ice-table th[scope="row"] {
+    text-align: left;
+}
+
+.ice-result {
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/* ─── Phones ─── */
+@media (max-width: 600px) {
+    .lab-layout {
+        width: calc(100% - 24px);
+        margin-top: 12px;
+        gap: 14px;
+    }
+
+    .palette,
+    .lab-panel,
+    .deep-card {
+        padding: 16px;
+    }
+
+    .canvas-area {
+        padding: 12px;
+    }
+
+    .lab-canvas {
+        min-height: 0;
+        height: auto;
+        aspect-ratio: 4 / 3;
+    }
+
+    .lab-deep {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .palette-item {
+        flex: 1 1 140px;
+    }
+
+    .thermo-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .energy-overlay {
+        bottom: 48px;
+    }
+
+    .unit-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* ─── ΔH°/ΔS° temperature model toggle ─── */
+.cp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.cp-btn sub { font-size: 0.75em; }

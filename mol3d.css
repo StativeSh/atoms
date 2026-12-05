@@ -19,22 +19,66 @@
     padding: 20px;
 }
 
-.sidebar-section h3,
-.info-section h3 {
+.side-title {
     margin-bottom: 12px;
     font-family: var(--font-body);
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--muted);
+    color: var(--muted-strong);
+}
+
+.mol-search {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--card-edge);
+    border-radius: 14px;
+    background: var(--chip);
+    color: var(--ink);
+    font: 400 15px var(--font-body);
+}
+
+.mol-search:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    background: var(--card);
+}
+
+.mol-category {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--card-edge);
+    border-radius: 14px;
+    background: var(--chip);
+    color: var(--ink);
+    font: 400 15px var(--font-body);
+}
+
+.mol-category:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.mol-count,
+.search-empty {
+    margin: 6px 2px 8px;
+    font-size: 12px;
+    color: var(--muted-strong);
+}
+
+.mol-btn[hidden] {
+    display: none;
 }
 
 .molecule-grid {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    max-height: 340px;
+    max-height: 360px;
     overflow-y: auto;
     margin-right: -6px;
     padding-right: 6px;
@@ -147,10 +191,153 @@
     background: #E9E9EE;
 }
 
-.viewport-info {
-    margin-left: auto;
+.ff-tools {
+    display: contents;
+}
+
+.toolbar-btn.ff-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.toolbar-btn.ff-primary:hover {
+    background: var(--accent-hover);
+}
+
+.toolbar-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.ff-readout {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.ff-readout strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.viewport-area .how-to {
+    margin: 0;
+}
+
+.mol-status:empty {
+    display: none;
+}
+
+.mol-status {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    font-size: 14px;
+}
+
+.viewport-container:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.viewport-container canvas:focus {
+    outline: none;
+}
+
+.webgl-fallback {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    height: 100%;
+    padding: 32px;
+    text-align: center;
+    color: var(--muted-strong);
+}
+
+.webgl-fallback strong {
+    font: 600 20px var(--font-display);
+    color: var(--ink);
+}
+
+.atom-label-3d {
+    color: #1D1D1F;
+    font: 700 14px Inter, system-ui, sans-serif;
+    text-shadow: 0 0 3px #fff, 0 0 6px #fff;
+    pointer-events: none;
+}
+
+.atom-label-charge {
+    margin-left: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #515154;
+}
+
+.dipole-label-3d {
+    padding: 2px 8px;
+    border-radius: 980px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #1E3FB0;
+    font: 600 12px Inter, system-ui, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.mol-note,
+.compression-note,
+.dipole-comment,
+.dipole-source {
+    margin: 10px 2px 0;
     font-size: 13px;
-    color: var(--muted);
+    line-height: 1.45;
+    color: var(--muted-strong);
+}
+
+.dipole-source {
+    font-size: 12px;
+}
+
+.dipole-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dipole-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--chip);
+    font-size: 13px;
+}
+
+.dipole-wide {
+    grid-column: 1 / -1;
+}
+
+.dipole-value {
+    font: 600 16px var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.molecule-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.molecule-links[hidden],
+.info-section[hidden] {
+    display: none;
 }
 
 .viewport-container {
@@ -210,7 +397,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--muted);
+    color: var(--muted-strong);
 }
 
 .info-item-value {
@@ -266,7 +453,7 @@
 }
 
 .geom-label {
-    color: var(--muted);
+    color: var(--muted-strong);
 }
 
 .geom-value {
@@ -288,7 +475,53 @@
         height: 440px;
     }
 
-    .viewport-info {
-        margin-left: 0;
+}
+
+@media (max-width: 600px) {
+    .mol3d-layout {
+        width: calc(100% - 20px);
+        margin: 12px auto 40px;
+        gap: 12px;
+    }
+
+    .mol3d-sidebar,
+    .info-panel {
+        padding: 14px;
+        gap: 16px;
+    }
+
+    .viewport-area {
+        padding: 10px;
+        border-radius: 22px;
+    }
+
+    .viewport-container {
+        height: auto;
+        aspect-ratio: 1 / 1;
+        max-height: 70vh;
+    }
+
+    .toolbar-btn {
+        flex: 1 1 auto;
+        padding: 0 12px;
+    }
+
+    .molecule-grid {
+        max-height: 260px;
+    }
+
+    .info-grid,
+    .dipole-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .info-item,
+    .dipole-cell {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .geom-row {
+        flex-wrap: wrap;
     }
 }

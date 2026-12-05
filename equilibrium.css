@@ -1,0 +1,262 @@
+/* ChemVerse — Equilibrium & Le Chatelier (layout only; tokens from ui.css) */
+.eq-header h1 {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.eq-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 12px;
+}
+
+.eq-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.eq-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.eq-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.eq-field label,
+.eq-inits legend {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.eq-field select,
+.eq-field input {
+    width: 100%;
+    min-width: 0;
+}
+
+.eq-equation {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--chip);
+    border-radius: 14px;
+    font: 500 15px var(--font-body);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.eq-inits {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.eq-inits legend {
+    margin-bottom: 8px;
+}
+
+.eq-init-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.eq-init-row label {
+    font: 600 14px var(--font-body);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.eq-init-row input {
+    width: 100%;
+    min-width: 0;
+}
+
+.eq-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    align-items: end;
+}
+
+.eq-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.eq-buttons .btn,
+.eq-row .btn {
+    padding: 0 12px;
+}
+
+.eq-stage {
+    min-width: 0;
+}
+
+.eq-stage-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+}
+
+.eq-stage-inner .kicker {
+    margin: 0;
+}
+
+#conc-canvas,
+#gauge-canvas {
+    display: block;
+    width: 100%;
+    border-radius: 20px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+#conc-canvas {
+    aspect-ratio: 2 / 1;
+}
+
+#gauge-canvas {
+    height: 96px;
+}
+
+.eq-gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.eq-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.eq-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.eq-swatch {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+}
+
+.eq-shift {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--accent-soft);
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.eq-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.eq-tiles .value {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.eq-ice {
+    margin-top: 20px;
+}
+
+.eq-x {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--muted-strong);
+}
+
+.eq-table-wrap {
+    overflow-x: auto;
+}
+
+.eq-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.eq-table th,
+.eq-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.eq-table td {
+    font-family: var(--font-mono);
+}
+
+.eq-table th:first-child {
+    text-align: left;
+}
+
+.eq-table thead th {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-strong);
+}
+
+#model {
+    margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+    .eq-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .eq-stage {
+        order: -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .eq-stage-inner {
+        padding: 14px;
+    }
+
+    #conc-canvas {
+        aspect-ratio: 4 / 3;
+    }
+
+    .eq-table th,
+    .eq-table td {
+        padding: 6px;
+    }
+}

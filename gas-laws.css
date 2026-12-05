@@ -1,0 +1,229 @@
+/* ChemVerse — Gas Laws & KMT (layout only; tokens from ui.css) */
+.gl-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.gl-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.gl-controls h2,
+.gl-chart h2,
+.gl-model h2 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.gl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.gl-field label,
+.gl-check {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.gl-field select {
+    width: 100%;
+}
+
+.gl-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.gl-num {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    font: 500 13px var(--font-mono);
+    color: var(--muted);
+}
+
+.gl-num input {
+    width: 96px;
+    padding: 0 10px;
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.gl-num input:disabled {
+    background: var(--chip);
+    color: var(--muted-strong);
+}
+
+.gl-field input[type="range"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.gl-check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.gl-hint {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.gl-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gl-status {
+    margin: 0;
+    min-height: 1.4em;
+    font-size: 13px;
+    color: var(--text-orange);
+}
+
+.gl-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.gl-stage {
+    padding: 20px 24px 24px;
+}
+
+.gl-stage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gl-stage-head h2 {
+    margin: 0;
+}
+
+.gl-stage-actions {
+    display: flex;
+    gap: 8px;
+}
+
+#box-canvas {
+    aspect-ratio: 720 / 320;
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+    cursor: ew-resize;
+}
+
+.gl-readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.gl-readouts .stat-tile.is-off .value {
+    color: var(--muted);
+}
+
+.gl-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.gl-chart {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gl-chart canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 480 / 300;
+}
+
+.gl-speeds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.gl-speeds div {
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--chip);
+}
+
+.gl-speeds dt {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.gl-speeds dd {
+    margin: 0;
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.gl-model {
+    line-height: 1.55;
+    font-size: 15px;
+}
+
+.gl-model p {
+    margin: 10px 0 0;
+}
+
+@media (max-width: 1000px) {
+    .gl-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gl-main {
+        order: -1;
+    }
+}
+
+@media (max-width: 700px) {
+    .gl-speeds dd {
+        font-size: 12px;
+    }
+
+    .gl-speeds div {
+        padding: 6px 8px;
+    }
+
+    .gl-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gl-stage {
+        padding: 16px;
+    }
+}

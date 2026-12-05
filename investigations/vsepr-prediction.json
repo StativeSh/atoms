@@ -1,0 +1,322 @@
+{
+  "id": "vsepr-prediction",
+  "title": "Predict molecular shape with VSEPR",
+  "tool": "mol3d",
+  "toolLabel": "3D Molecules",
+  "toolPage": "mol3d.html",
+  "summary": "Count valence electrons and electron domains, predict the shape, then check it in 3D.",
+  "level": "Introductory",
+  "minutes": 15,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-1",
+      "HS-PS1-3"
+    ],
+    "AP": [
+      "Unit 2"
+    ],
+    "IB": [
+      "S2.2"
+    ],
+    "GCSE": [
+      "Bonding, structure and properties"
+    ]
+  },
+  "intro": "Your molecule is {mol.formula}. The central atom is {mol.central}.",
+  "params": [
+    {
+      "name": "mol",
+      "label": "Molecule",
+      "choices": [
+        {
+          "formula": "H₂O",
+          "id": "H2O",
+          "central": "O",
+          "ve": 8,
+          "bonding": 2,
+          "lone": 2,
+          "geometry": "bent",
+          "angle": 104.5,
+          "polar": "yes"
+        },
+        {
+          "formula": "NH₃",
+          "id": "NH3",
+          "central": "N",
+          "ve": 8,
+          "bonding": 3,
+          "lone": 1,
+          "geometry": "pyramidal",
+          "angle": 107,
+          "polar": "yes"
+        },
+        {
+          "formula": "CH₄",
+          "id": "CH4",
+          "central": "C",
+          "ve": 8,
+          "bonding": 4,
+          "lone": 0,
+          "geometry": "tetrahedral",
+          "angle": 109.5,
+          "polar": "no"
+        },
+        {
+          "formula": "CO₂",
+          "id": "CO2",
+          "central": "C",
+          "ve": 16,
+          "bonding": 2,
+          "lone": 0,
+          "geometry": "linear",
+          "angle": 180,
+          "polar": "no"
+        },
+        {
+          "formula": "BF₃",
+          "id": "BF3",
+          "central": "B",
+          "ve": 24,
+          "bonding": 3,
+          "lone": 0,
+          "geometry": "trigonal-planar",
+          "angle": 120,
+          "polar": "no"
+        },
+        {
+          "formula": "SF₆",
+          "id": "SF6",
+          "central": "S",
+          "ve": 48,
+          "bonding": 6,
+          "lone": 0,
+          "geometry": "octahedral",
+          "angle": 90,
+          "polar": "no"
+        },
+        {
+          "formula": "PCl₅",
+          "id": "PCl5",
+          "central": "P",
+          "ve": 40,
+          "bonding": 5,
+          "lone": 0,
+          "geometry": "trigonal-bipyramidal",
+          "angle": 90,
+          "polar": "no"
+        },
+        {
+          "formula": "XeF₄",
+          "id": "XeF4",
+          "central": "Xe",
+          "ve": 36,
+          "bonding": 4,
+          "lone": 2,
+          "geometry": "square-planar",
+          "angle": 90,
+          "polar": "no"
+        },
+        {
+          "formula": "SF₄",
+          "id": "SF4",
+          "central": "S",
+          "ve": 34,
+          "bonding": 4,
+          "lone": 1,
+          "geometry": "seesaw",
+          "angle": 102,
+          "polar": "yes"
+        },
+        {
+          "formula": "ClF₃",
+          "id": "ClF3",
+          "central": "Cl",
+          "ve": 28,
+          "bonding": 3,
+          "lone": 2,
+          "geometry": "t-shaped",
+          "angle": 87.5,
+          "polar": "yes"
+        }
+      ]
+    }
+  ],
+  "hostValues": {
+    "molecule": {
+      "direction": "set",
+      "type": "string",
+      "description": "Molecule id to load in the 3D viewer (e.g. 'H2O')."
+    }
+  },
+  "stages": [
+    {
+      "id": "electrons",
+      "title": "Valence electrons",
+      "prompt": "Add up the valence electrons of every atom in {mol.formula}.",
+      "inputs": [
+        {
+          "id": "ve",
+          "type": "number",
+          "label": "Total valence electrons",
+          "answer": "mol.ve",
+          "tolerance": {
+            "abs": 0
+          }
+        }
+      ],
+      "hints": [
+        "Use the group number: halogens 7, O and S 6, N and P 5, C 4, B 3, H 1, Xe 8."
+      ],
+      "success": "{mol.ve} valence electrons."
+    },
+    {
+      "id": "domains",
+      "title": "Electron domains",
+      "prompt": "Draw the Lewis structure. A double bond counts as one domain.",
+      "inputs": [
+        {
+          "id": "bp",
+          "type": "number",
+          "label": "Bonding domains on {mol.central}",
+          "answer": "mol.bonding",
+          "tolerance": {
+            "abs": 0
+          }
+        },
+        {
+          "id": "lp",
+          "type": "number",
+          "label": "Lone pairs on {mol.central}",
+          "answer": "mol.lone",
+          "tolerance": {
+            "abs": 0
+          }
+        }
+      ],
+      "hints": [
+        "Give each outer atom an octet (H gets 2) first, then put leftover electrons on {mol.central}."
+      ],
+      "success": "{mol.bonding + mol.lone} electron domains: {mol.bonding} bonding, {mol.lone} lone."
+    },
+    {
+      "id": "shape",
+      "title": "Molecular geometry",
+      "prompt": "The shape is named from the atom positions, not the lone pairs.",
+      "inputs": [
+        {
+          "id": "geom",
+          "type": "choice",
+          "display": "select",
+          "label": "Molecular geometry of {mol.formula}",
+          "options": [
+            {
+              "value": "linear",
+              "label": "Linear"
+            },
+            {
+              "value": "bent",
+              "label": "Bent"
+            },
+            {
+              "value": "trigonal-planar",
+              "label": "Trigonal planar"
+            },
+            {
+              "value": "pyramidal",
+              "label": "Trigonal pyramidal"
+            },
+            {
+              "value": "tetrahedral",
+              "label": "Tetrahedral"
+            },
+            {
+              "value": "t-shaped",
+              "label": "T-shaped"
+            },
+            {
+              "value": "seesaw",
+              "label": "Seesaw"
+            },
+            {
+              "value": "square-planar",
+              "label": "Square planar"
+            },
+            {
+              "value": "trigonal-bipyramidal",
+              "label": "Trigonal bipyramidal"
+            },
+            {
+              "value": "octahedral",
+              "label": "Octahedral"
+            }
+          ],
+          "answerExpr": "mol.geometry",
+          "mistakes": [
+            {
+              "if": "value == 'tetrahedral' && mol.lone > 0",
+              "feedback": "Tetrahedral is the electron-domain geometry. With lone pairs, name the shape from the atoms only."
+            }
+          ]
+        }
+      ],
+      "success": "{mol.formula} is {mol.geometry}.",
+      "onComplete": {
+        "molecule": "mol.id"
+      }
+    },
+    {
+      "id": "verify",
+      "title": "Check in 3D",
+      "prompt": "Rotate {mol.formula} in the 3D viewer and compare with your prediction. The ideal bond angle is about {mol.angle}°.",
+      "success": "Done."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-angle",
+      "type": "number",
+      "prompt": "Estimate the bond angle in {mol.formula}.",
+      "unit": "°",
+      "answer": "mol.angle",
+      "tolerance": {
+        "abs": 4
+      }
+    },
+    {
+      "id": "q-polar",
+      "type": "choice",
+      "prompt": "Is {mol.formula} polar?",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        }
+      ],
+      "answerExpr": "mol.polar"
+    },
+    {
+      "id": "q-lp",
+      "type": "choice",
+      "prompt": "Why is the H–O–H angle smaller than 109.5°?",
+      "options": [
+        {
+          "value": "lp",
+          "label": "Lone pairs repel more strongly than bonding pairs"
+        },
+        {
+          "value": "h",
+          "label": "Hydrogen atoms attract each other"
+        },
+        {
+          "value": "o",
+          "label": "Oxygen is small"
+        }
+      ],
+      "answer": "lp"
+    }
+  ]
+}

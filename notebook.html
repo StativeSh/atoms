@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Lab Notebook</title>
+    <meta name="description" content="Your ChemVerse lab notebook: saved tool setups, readouts and thumbnails from every tool, with notes, reopen links and JSON or Markdown export. Stored on this device only.">
+    <meta name="theme-color" content="#2F5BEA">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="notebook.css">
+    <script src="chemverse.js"></script>
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main nb-main" id="main">
+        <header class="nb-header">
+            <h1>Lab notebook</h1>
+            <p class="nb-lede">Press <strong>Save to notebook</strong> in any tool to keep its setup, its readouts and a thumbnail here. Entries stay in this browser on this device; export them to keep a copy or hand in work.</p>
+        </header>
+        <section class="panel nb-toolbar" aria-label="Notebook actions">
+            <div class="nb-field">
+                <label for="nb-search">Search entries</label>
+                <input type="search" id="nb-search" autocomplete="off" placeholder="Tool, title or note">
+            </div>
+            <div class="nb-actions">
+                <button type="button" class="btn btn-quiet" id="nb-export-json">Export JSON</button>
+                <button type="button" class="btn btn-quiet" id="nb-export-md">Export Markdown</button>
+                <label class="btn btn-quiet nb-import">Import JSON<input type="file" id="nb-import" accept="application/json,.json" class="sr-only"></label>
+                <button type="button" class="btn btn-quiet nb-danger" id="nb-clear">Delete all</button>
+            </div>
+            <p class="nb-status" id="nb-status" role="status" aria-live="polite"></p>
+        </section>
+        <p class="nb-empty" id="nb-empty" hidden>Your notebook is empty. Open a tool from the Tools menu and press <strong>Save to notebook</strong>.</p>
+        <ol class="nb-list" id="nb-list" aria-label="Saved entries"></ol>
+    </main>
+    <script src="notebook.js"></script>
+    <script src="nav.js"></script>
+</body>
+
+</html>

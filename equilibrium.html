@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Equilibrium &amp; Le Chatelier</title>
+    <meta name="description" content="Solve ICE tables, compare Q with K and watch Le Chatelier shifts after adding species, changing volume or changing temperature.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/equilibrium.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Equilibrium &amp; Le Chatelier">
+    <meta property="og:description" content="Solve ICE tables, compare Q with K and watch Le Chatelier shifts after adding species, changing volume or changing temperature.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/equilibrium.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Equilibrium &amp; Le Chatelier">
+    <meta name="twitter:description" content="Solve ICE tables, compare Q with K and watch Le Chatelier shifts after adding species, changing volume or changing temperature.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="equilibrium.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <main class="tool-main" id="main">
+        <header class="eq-header">
+            <h1>Equilibrium &amp; Le Chatelier</h1>
+            <p class="how-to">Set starting concentrations to solve the ICE table, then disturb the equilibrium and watch the system relax back to K.</p>
+        </header>
+
+        <div class="eq-layout cv-stack">
+            <div class="eq-side">
+                <section class="panel eq-controls" aria-labelledby="setup-title">
+                    <h2 id="setup-title">Setup</h2>
+                    <div class="eq-field">
+                        <label for="reaction-select">Reaction</label>
+                        <select id="reaction-select"></select>
+                    </div>
+                    <p class="eq-equation" id="equation"></p>
+                    <fieldset class="eq-inits">
+                        <legend>Initial concentrations (mol/L)</legend>
+                        <div id="init-inputs"></div>
+                    </fieldset>
+                    <div class="eq-field">
+                        <label for="start-temp">Starting temperature (K)</label>
+                        <input type="number" id="start-temp" min="200" max="2000" step="1" inputmode="decimal">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-start">Solve and start</button>
+                </section>
+
+                <section class="panel eq-controls" aria-labelledby="disturb-title">
+                    <h2 id="disturb-title">Disturb the equilibrium</h2>
+                    <div class="eq-row">
+                        <div class="eq-field">
+                            <label for="species-select">Species</label>
+                            <select id="species-select"></select>
+                        </div>
+                        <div class="eq-field">
+                            <label for="delta-amount">Amount (mol/L)</label>
+                            <input type="number" id="delta-amount" min="0" step="any" value="0.5" inputmode="decimal">
+                        </div>
+                    </div>
+                    <div class="eq-buttons">
+                        <button type="button" class="btn btn-quiet" id="btn-add">Add</button>
+                        <button type="button" class="btn btn-quiet" id="btn-remove">Remove</button>
+                    </div>
+                    <div class="eq-buttons" role="group" aria-label="Volume">
+                        <button type="button" class="btn btn-quiet" id="btn-compress">Halve volume</button>
+                        <button type="button" class="btn btn-quiet" id="btn-expand">Double volume</button>
+                    </div>
+                    <div class="eq-row">
+                        <div class="eq-field">
+                            <label for="new-temp">New temperature (K)</label>
+                            <input type="number" id="new-temp" min="200" max="2000" step="any" inputmode="decimal">
+                        </div>
+                        <button type="button" class="btn btn-quiet" id="btn-temp">Change T</button>
+                    </div>
+                </section>
+            </div>
+
+            <section class="stage eq-stage cv-order-first" aria-labelledby="chart-title">
+                <div class="eq-stage-inner">
+                    <h2 id="chart-title" class="kicker">Concentration vs time</h2>
+                    <canvas id="conc-canvas" width="760" height="380"></canvas>
+                    <p class="sr-only" id="conc-summary"></p>
+                    <ul class="eq-legend" id="legend" aria-label="Chart legend"></ul>
+                    <p class="eq-shift" id="shift-text" role="status"></p>
+                    <div class="eq-gauge-wrap" id="gauge-wrap">
+                        <h3 class="kicker">Q vs K</h3>
+                        <canvas id="gauge-canvas" width="760" height="96"></canvas>
+                        <p class="sr-only" id="gauge-summary"></p>
+                    </div>
+                    <div class="eq-tiles">
+                        <div class="stat-tile" id="tile-k"><div class="label">K<sub>c</sub> at T</div><div class="value" id="k-val">—</div></div>
+                        <div class="stat-tile" id="tile-q"><div class="label">Q<sub>c</sub> now</div><div class="value" id="q-val">—</div></div>
+                        <div class="stat-tile"><div class="label">Temperature</div><div class="value" id="t-val">—</div></div>
+                        <div class="stat-tile"><div class="label">Volume</div><div class="value" id="v-val">—</div></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel eq-ice" aria-labelledby="ice-title">
+            <h2 id="ice-title">ICE table (latest change)</h2>
+            <p class="eq-x" id="ice-x"></p>
+            <div class="eq-table-wrap">
+                <table class="eq-table" id="ice-table">
+                    <caption class="sr-only">Initial, change and equilibrium concentrations in mol/L</caption>
+                    <thead><tr id="ice-head"></tr></thead>
+                    <tbody id="ice-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <details class="model-panel" id="model">
+            <summary>Model &amp; assumptions</summary>
+            <p>For <code>aA + bB ⇌ cC + dD</code> the reaction quotient is <code>Q<sub>c</sub> = [C]<sup>c</sup>[D]<sup>d</sup> / ([A]<sup>a</sup>[B]<sup>b</sup>)</code>. At equilibrium <code>Q<sub>c</sub> = K<sub>c</sub></code>. If <code>Q &lt; K</code> the reaction shifts right (toward products); if <code>Q &gt; K</code> it shifts left.</p>
+            <p>ICE table: every concentration changes by <code>ν<sub>i</sub> x</code> (ν negative for reactants). The extent <code>x</code> solves <code>Σ ν<sub>i</sub> ln([i]<sub>0</sub> + ν<sub>i</sub> x) = ln K</code>. The left side rises steadily with <code>x</code> between the limits where a concentration reaches zero, so bisection always finds the single root.</p>
+            <p>Temperature (van 't Hoff, ΔH° assumed constant): <code>ln(K<sub>2</sub>/K<sub>1</sub>) = −(ΔH°/R)(1/T<sub>2</sub> − 1/T<sub>1</sub>)</code>, with R = 8.314 J mol⁻¹ K⁻¹. Raising T favours the endothermic direction.</p>
+            <p>Volume: changing the volume by a factor f divides every concentration by f, which multiplies Q by <code>f<sup>−Δn</sup></code> (Δn = moles of gaseous products − reactants). Only reactions with Δn ≠ 0 shift. The ester hydrolysis is a liquid mixture, so “volume” here means dilution.</p>
+            <p>Assumptions: ideal behaviour (concentrations used as activities); a change in temperature alters K only; the time axis is illustrative: the system is drawn relaxing exponentially along the reaction coordinate, not with real rate constants. Reference K<sub>c</sub> values: N₂ + 3H₂ ⇌ 2NH₃, 0.105 at 745 K; H₂ + I₂ ⇌ 2HI, 50.5 at 721 K; N₂O₄ ⇌ 2NO₂, 4.6 × 10⁻³ at 298 K; water–gas shift ≈ 1.6 at 900 K (from ΔH° and ΔS°); ester hydrolysis ≈ 0.25 at 298 K (esterification K ≈ 4).</p>
+            <p>Source: <a href="https://openstax.org/books/chemistry-2e/pages/13-introduction" rel="noopener">OpenStax Chemistry 2e, Chapter 13 Fundamental Equilibrium Concepts</a> (§13.2 equilibrium constants, §13.3 shifting equilibria, §13.4 equilibrium calculations; CC BY 4.0).</p>
+        </details>
+    </main>
+    <script src="explain.js"></script>
+    <script src="equilibrium.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

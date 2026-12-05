@@ -20,10 +20,17 @@
         0 1px 2px rgba(17, 24, 39, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.9);
     color: var(--ink, #1D1D1F);
+    font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 15px;
     font-weight: 500;
+    line-height: 1;
     cursor: pointer;
     user-select: none;
+}
+
+.explain-toggle:focus-visible {
+    outline: 2px solid var(--accent, #2F5BEA);
+    outline-offset: 3px;
 }
 
 .explain-toggle svg {
@@ -46,6 +53,11 @@ body.explain-mode-active .explainable {
     cursor: help !important;
     outline: 2px dashed rgba(47, 91, 234, 0.55);
     outline-offset: 3px;
+}
+
+body.explain-mode-active .explainable:focus-visible {
+    outline-style: solid;
+    outline-color: var(--accent, #2F5BEA);
 }
 
 /* The tooltip */

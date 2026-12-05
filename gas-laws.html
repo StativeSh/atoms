@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>ChemVerse — Gas Laws and Kinetic Molecular Theory</title>
+    <meta name="description" content="Particle-box simulation of an ideal and van der Waals gas: pressure from the ideal gas law and from wall collisions, the Maxwell–Boltzmann speed distribution, and Boyle, Charles, Gay-Lussac and Avogadro plots.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/gas-laws.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Gas Laws and Kinetic Molecular Theory">
+    <meta property="og:description" content="Particle-box simulation of an ideal and van der Waals gas: pressure from the ideal gas law and from wall collisions, the Maxwell–Boltzmann speed distribution, and Boyle, Charles, Gay-Lussac and Avogadro plots.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/gas-laws.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Gas Laws and Kinetic Molecular Theory">
+    <meta name="twitter:description" content="Particle-box simulation of an ideal and van der Waals gas: pressure from the ideal gas law and from wall collisions, the Maxwell–Boltzmann speed distribution, and Boyle, Charles, Gay-Lussac and Avogadro plots.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/icons/icon-512.png">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="gas-laws.css">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
+</head>
+
+<body>
+    <div class="page-aura" aria-hidden="true"></div>
+    <nav class="top-nav"></nav>
+    <h1 class="sr-only">Gas Laws and Kinetic Molecular Theory</h1>
+
+    <div class="gl-layout tool-main">
+        <aside class="panel gl-controls" aria-labelledby="gl-setup-title">
+            <h2 id="gl-setup-title">Setup</h2>
+
+            <div class="gl-field">
+                <label for="gas-select">Gas</label>
+                <select id="gas-select"></select>
+            </div>
+
+            <div class="gl-field">
+                <label for="mode-select">Hold constant</label>
+                <select id="mode-select">
+                    <option value="free">Nothing (explore P–V)</option>
+                    <option value="boyle">Boyle: n and T (vary V)</option>
+                    <option value="charles">Charles: n and P (vary T)</option>
+                    <option value="gaylussac">Gay-Lussac: n and V (vary T)</option>
+                    <option value="avogadro">Avogadro: P and T (vary n)</option>
+                </select>
+                <p class="gl-hint" id="mode-hint">All three sliders are independent. The plot shows the isotherm through the current state.</p>
+            </div>
+
+            <div class="gl-field">
+                <div class="gl-label-row"><label for="n-num" id="n-label">Amount, n (mol)</label><span class="gl-num"><input type="number" id="n-num" min="0.1" max="5" step="any" value="1" inputmode="decimal"> <span aria-hidden="true">mol</span></span></div>
+                <input type="range" id="n-slider" min="0.1" max="5" step="0.05" value="1" aria-labelledby="n-label">
+            </div>
+            <div class="gl-field">
+                <div class="gl-label-row"><label for="v-num" id="v-label">Volume, V (L)</label><span class="gl-num"><input type="number" id="v-num" min="5" max="50" step="any" value="22.414" inputmode="decimal"> <span aria-hidden="true">L</span></span></div>
+                <input type="range" id="v-slider" min="5" max="50" step="0.1" value="22.414" aria-labelledby="v-label">
+            </div>
+            <div class="gl-field">
+                <div class="gl-label-row"><label for="t-num" id="t-label">Temperature, T (K)</label><span class="gl-num"><input type="number" id="t-num" min="50" max="1000" step="any" value="273.15" inputmode="decimal"> <span aria-hidden="true">K</span></span></div>
+                <input type="range" id="t-slider" min="50" max="1000" step="1" value="273.15" aria-labelledby="t-label">
+            </div>
+
+            <label class="gl-check"><input type="checkbox" id="vdw-toggle"> Van der Waals (real gas)</label>
+            <p class="gl-hint" id="vdw-constants">a = — L²·atm/mol², b = — L/mol</p>
+
+            <div class="gl-buttons">
+                <button type="button" class="btn btn-quiet" id="btn-clear-trail">Clear plot points</button>
+                <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+            </div>
+            <p class="gl-status" id="gl-status" role="status"></p>
+        </aside>
+
+        <main class="gl-main">
+            <section class="stage gl-stage" aria-labelledby="box-title">
+                <div class="gl-stage-head">
+                    <h2 id="box-title" class="panel-title">Particle box</h2>
+                    <div class="gl-stage-actions">
+                        <button type="button" class="btn btn-quiet" id="btn-play" aria-pressed="false">Play</button>
+                        <button type="button" class="btn btn-quiet" id="btn-step">Step</button>
+                    </div>
+                </div>
+                <p class="how-to">Drag the piston (right wall) or use the volume slider. <kbd>P</kbd> plays or pauses.</p>
+                <canvas id="box-canvas" width="720" height="320"></canvas>
+                <p class="sr-only" id="box-summary"></p>
+                <div class="gl-readouts">
+                    <div class="stat-tile"><div class="label">P (ideal gas law)</div><div class="value" id="p-ideal">—</div></div>
+                    <div class="stat-tile" id="tile-vdw"><div class="label">P (van der Waals)</div><div class="value" id="p-vdw">off</div></div>
+                    <div class="stat-tile"><div class="label">P (measured, wall hits)</div><div class="value" id="p-meas">—</div></div>
+                    <div class="stat-tile"><div class="label">Z = PV / nRT</div><div class="value" id="z-val">—</div></div>
+                </div>
+            </section>
+
+            <div class="gl-charts">
+                <section class="panel gl-chart" aria-labelledby="mb-title">
+                    <h2 id="mb-title">Maxwell–Boltzmann speeds</h2>
+                    <canvas id="mb-canvas" width="480" height="300"></canvas>
+                    <p class="sr-only" id="mb-summary"></p>
+                    <dl class="gl-speeds">
+                        <div><dt>v<sub>mp</sub></dt><dd id="v-mp">—</dd></div>
+                        <div><dt>v<sub>avg</sub></dt><dd id="v-avg">—</dd></div>
+                        <div><dt>v<sub>rms</sub></dt><dd id="v-rms">—</dd></div>
+                    </dl>
+                </section>
+                <section class="panel gl-chart" aria-labelledby="law-title">
+                    <h2 id="law-title">P–V isotherm</h2>
+                    <canvas id="law-canvas" width="480" height="300"></canvas>
+                    <p class="sr-only" id="law-summary"></p>
+                    <p class="gl-hint" id="law-note">Solid line: ideal gas. Dots: states you visited.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <section class="panel model-panel-tool gl-model" aria-labelledby="model-title">
+        <h2 id="model-title">Model &amp; assumptions</h2>
+        <p><strong>Ideal gas law.</strong> <span class="mono">PV = nRT</span>, with R = 0.082057 L·atm·mol⁻¹·K⁻¹. One mole at 273.15 K in 22.414 L gives 1.000 atm.</p>
+        <p><strong>Van der Waals.</strong> <span class="mono">P = nRT / (V − nb) − a n² / V²</span>. The constant b corrects for the volume taken up by the molecules and a for their attractions.</p>
+        <p><strong>Kinetic molecular theory.</strong> Speeds follow the Maxwell–Boltzmann distribution
+            <span class="mono">f(v) = 4π (M / 2πRT)<sup>3/2</sup> v² e<sup>−Mv²/2RT</sup></span>, with
+            <span class="mono">v<sub>mp</sub> = √(2RT/M)</span>, <span class="mono">v<sub>avg</sub> = √(8RT/πM)</span> and
+            <span class="mono">v<sub>rms</sub> = √(3RT/M)</span> (M in kg/mol).</p>
+        <p><strong>The particle box.</strong> Particles are hard disks that collide elastically in a 2D slice of the container. Each also carries an out-of-plane velocity, so speeds follow the 3D distribution. One disk stands for 1/16 mol. The measured pressure adds up the momentum, 2m|v<sub>⊥</sub>|, given to the walls per unit wall length per second over the last 3 s of simulated time. It is converted to atm with the same factor that maps the disk count and box area onto n and V, so it scatters around the ideal value. The disks have size, so it reads slightly high when they are crowded. Speeds on screen are scaled down (0.2 px per m/s) and the temperature is held constant (a thermostat) while the piston moves.</p>
+        <p><strong>Limits.</strong> Van der Waals is a two-parameter model. It is poor near condensation, and at low T and small V it can give unphysical (even negative) pressures.</p>
+        <p><strong>Sources.</strong> OpenStax, <a href="https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law">Chemistry 2e, §9.2 The ideal gas law</a>, <a href="https://openstax.org/books/chemistry-2e/pages/9-5-the-kinetic-molecular-theory">§9.5 Kinetic-molecular theory</a> and <a href="https://openstax.org/books/chemistry-2e/pages/9-6-non-ideal-gas-behavior">§9.6 Non-ideal gas behavior</a> (Table 9.3: van der Waals constants for He, N₂, O₂, CO₂ and H₂O). Constants for H₂, Ar, CH₄ and NH₃: CRC Handbook of Chemistry and Physics, 97th ed., “Van der Waals constants for gases” (converted from bar to atm). OpenStax Chemistry 2e is licensed CC BY 4.0.</p>
+    </section>
+
+    <script src="explain.js"></script>
+    <script src="gas-laws.js"></script>
+    <script src="nav.js"></script>
+    <script src="export.js"></script>
+</body>
+
+</html>

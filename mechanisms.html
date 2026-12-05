@@ -4,57 +4,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — Reaction Mechanism Animator</title>
-    <meta name="description"
-        content="Step-by-step arrow-pushing animations for SN1, SN2, E1, E2 and other organic reaction mechanisms.">
+    <meta name="description" content="Step-by-step arrow-pushing animations for SN1, SN2, E1, E2 and other organic reaction mechanisms.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/mechanisms.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Reaction Mechanism Animator">
+    <meta property="og:description" content="Step-by-step arrow-pushing animations for SN1, SN2, E1, E2 and other organic reaction mechanisms.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/mechanisms.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/mechanisms.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Reaction Mechanism Animator">
+    <meta name="twitter:description" content="Step-by-step arrow-pushing animations for SN1, SN2, E1, E2 and other organic reaction mechanisms.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/mechanisms.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
     <link rel="stylesheet" href="mechanisms.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>
     <div class="page-aura" aria-hidden="true"></div>
     <nav class="top-nav"></nav>
 
-    <div class="mech-layout">
+    <div class="mech-layout tool-main">
         <!-- Left: Mechanism Picker -->
-        <aside class="mech-sidebar">
-            <h2>Mechanisms</h2>
-            <div class="mech-list" id="mech-list">
+        <aside class="mech-sidebar" aria-labelledby="mech-list-title">
+            <h2 id="mech-list-title">Mechanisms</h2>
+            <div class="mech-list" id="mech-list" role="group" aria-label="Choose a mechanism">
                 <!-- Populated by JS -->
             </div>
         </aside>
 
-        <!-- Center: Animation Canvas -->
-        <main class="mech-viewport">
+        <!-- Center: Animation Canvas + energy profile -->
+        <main class="mech-viewport" id="main-content" tabindex="-1">
             <div class="mech-header">
                 <h1 id="mech-title">Select a mechanism</h1>
                 <span class="mech-type" id="mech-type"></span>
             </div>
+            <p class="how-to"><span>Step with <kbd>←</kbd> <kbd>→</kbd> or the buttons, <kbd>Space</kbd> plays, <kbd>1</kbd>–<kbd>6</kbd> pick a mechanism. Click the energy profile to jump to a point.</span></p>
             <div class="canvas-container">
                 <canvas id="mech-canvas" width="900" height="450"></canvas>
+                <p class="sr-only" id="mech-canvas-summary"></p>
             </div>
             <div class="playback-controls">
-                <button class="ctrl-btn" id="btn-prev" title="Previous step" aria-label="Previous step"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
-                <button class="ctrl-btn play-btn" id="btn-play" title="Play or pause" aria-label="Play or pause"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3v10l8-5z"/></svg></button>
-                <button class="ctrl-btn" id="btn-next" title="Next step" aria-label="Next step"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
-                <div class="step-indicator">
+                <button type="button" class="ctrl-btn" id="btn-prev" title="Previous step (←)" aria-label="Previous step"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+                <button type="button" class="ctrl-btn play-btn" id="btn-play" title="Play or pause (Space)" aria-label="Play" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3v10l8-5z"/></svg></button>
+                <button type="button" class="ctrl-btn" id="btn-next" title="Next step (→)" aria-label="Next step"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+                <div class="step-indicator" aria-label="Step">
                     <span id="step-current">0</span> / <span id="step-total">0</span>
                 </div>
-                <input type="range" id="speed-slider" min="0.25" max="3" value="1" step="0.25" class="speed-slider">
+                <label class="speed-wrap" for="speed-slider"><span class="speed-name">Speed</span>
+                    <input type="range" id="speed-slider" min="0.25" max="3" value="1" step="0.25" class="speed-slider">
+                </label>
                 <span class="speed-label" id="speed-label">1×</span>
             </div>
+
+            <section class="profile-card" aria-labelledby="profile-title">
+                <div class="profile-head">
+                    <h2 id="profile-title">Energy profile</h2>
+                    <span class="profile-conditions" id="profile-conditions"></span>
+                </div>
+                <div class="profile-frame">
+                    <canvas id="profile-canvas" width="900" height="300"></canvas>
+                    <p class="sr-only" id="profile-canvas-summary"></p>
+                </div>
+                <dl class="profile-readout" id="profile-readout">
+                    <div><dt>Rate-determining step</dt><dd id="rds-name">—</dd></div>
+                    <div><dt>ΔG‡ (RDS)</dt><dd id="rds-barrier">—</dd></div>
+                    <div><dt>k at 298 K (Eyring)</dt><dd id="rds-k">—</dd></div>
+                    <div><dt>ΔG° overall</dt><dd id="profile-dg">—</dd></div>
+                </dl>
+                <p class="profile-point" id="profile-point" aria-live="polite"></p>
+            </section>
         </main>
 
         <!-- Right: Step Details -->
-        <aside class="mech-info">
-            <h2>Step details</h2>
-            <div class="step-card" id="step-card">
+        <aside class="mech-info" aria-labelledby="step-title">
+            <h2 id="step-title">Step details</h2>
+            <div class="step-card" id="step-card" aria-live="polite">
                 <div class="step-name" id="step-name">—</div>
                 <div class="step-desc" id="step-desc">Select a mechanism to begin</div>
             </div>
+            <section class="stereo-card" id="stereo-card" aria-labelledby="stereo-heading">
+                <h3 id="stereo-heading">Stereochemical outcome</h3>
+                <div class="stereo-title" id="stereo-title">—</div>
+                <p class="stereo-text" id="stereo-text"></p>
+                <div class="seg stereo-base" id="stereo-base" role="group" aria-label="Base" hidden>
+                    <button type="button" data-base="ethoxide" aria-pressed="true">Ethoxide (small)</button>
+                    <button type="button" data-base="tert-butoxide" aria-pressed="false">tert-Butoxide (bulky)</button>
+                </div>
+                <div class="stereo-bars" id="stereo-bars" aria-live="polite"></div>
+            </section>
             <div class="mech-notes">
                 <h3>Key concepts</h3>
                 <div id="mech-concepts">
@@ -66,6 +116,56 @@
                 <div id="mech-summary-text">—</div>
             </div>
         </aside>
+
+        <!-- Bottom: pathway predictor -->
+        <section class="mech-predictor" id="predictor" aria-labelledby="pred-title">
+            <div class="pred-head">
+                <h2 id="pred-title">Which pathway? SN1 / SN2 / E1 / E2 predictor</h2>
+                <p class="how-to"><span>Choose the substrate, reagent, solvent and temperature. The predictor ranks the four pathways and explains why.</span></p>
+            </div>
+            <div class="pred-grid">
+                <div class="pred-controls">
+                    <div class="pred-field">
+                        <label for="pred-substrate">Substrate (alkyl halide)</label>
+                        <select id="pred-substrate">
+                            <option value="methyl">Methyl (CH₃–Br)</option>
+                            <option value="primary">Primary 1° (CH₃CH₂CH₂–Br)</option>
+                            <option value="secondary">Secondary 2° ((CH₃)₂CH–Br)</option>
+                            <option value="tertiary">Tertiary 3° ((CH₃)₃C–Br)</option>
+                            <option value="allylic">Allylic 1° (CH₂=CHCH₂–Br)</option>
+                            <option value="benzylic">Benzylic 1° (PhCH₂–Br)</option>
+                        </select>
+                    </div>
+                    <div class="pred-field">
+                        <label for="pred-reagent">Nucleophile / base</label>
+                        <select id="pred-reagent">
+                            <option value="weak">Weak Nu, weak base (H₂O, ROH)</option>
+                            <option value="nuc">Good Nu, weak base (I⁻, Br⁻, RS⁻, N₃⁻, CN⁻)</option>
+                            <option value="strong">Strong Nu, strong base, small (HO⁻, MeO⁻, EtO⁻)</option>
+                            <option value="bulky">Strong base, bulky (t-BuO⁻, LDA, DBU)</option>
+                        </select>
+                    </div>
+                    <div class="pred-field">
+                        <label for="pred-solvent">Solvent</label>
+                        <select id="pred-solvent">
+                            <option value="protic">Polar protic (H₂O, EtOH, AcOH)</option>
+                            <option value="aprotic">Polar aprotic (DMSO, DMF, acetone)</option>
+                        </select>
+                    </div>
+                    <div class="pred-field">
+                        <label for="pred-temp">Temperature <output id="pred-temp-out" for="pred-temp">25 °C</output></label>
+                        <input type="range" id="pred-temp" min="0" max="100" step="5" value="25">
+                    </div>
+                </div>
+                <div class="pred-result" id="pred-result" aria-live="polite">
+                    <div class="pred-major"><span class="pred-major-label">Major pathway</span> <strong id="pred-major">—</strong> <span class="pred-rate" id="pred-rate"></span></div>
+                    <ul class="pred-ranks" id="pred-ranks"></ul>
+                    <ul class="pred-reasons" id="pred-reasons"></ul>
+                    <p class="pred-stereo" id="pred-stereo"></p>
+                    <button type="button" class="btn btn-quiet pred-show" id="pred-show">Show mechanism</button>
+                </div>
+            </div>
+        </section>
     </div>
 
     <script src="explain.js"></script>

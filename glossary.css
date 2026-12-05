@@ -1,0 +1,45 @@
+/* ChemVerse — glossary page (layout only; tokens from ui.css). */
+.gl-main { max-width: 960px; }
+.gl-header h1 { margin: 0 0 8px; font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); }
+.gl-lede { margin: 0 0 20px; color: var(--muted-strong); max-width: 60ch; }
+.gl-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; }
+.gl-field { display: grid; gap: 6px; }
+.gl-field label { font-weight: 600; font-size: 14px; }
+.gl-search-field { flex: 1 1 280px; }
+.gl-field input, .gl-field select {
+    min-height: 44px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 12px;
+    font: inherit; background: #fff; color: var(--ink);
+}
+.gl-count { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.gl-alpha { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0; }
+.gl-alpha a, .gl-alpha span {
+    display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: 10px;
+    font-weight: 600; font-size: 14px;
+}
+.gl-alpha a { background: var(--chip); color: var(--ink); text-decoration: none; }
+.gl-alpha a:hover, .gl-alpha a:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.gl-alpha-off { color: var(--hairline); }
+.gl-letter { scroll-margin-top: 90px; }
+.gl-letter-title { margin: 24px 0 8px; font-family: var(--font-display); font-size: 22px; color: var(--accent); }
+.gl-terms { margin: 0; display: grid; gap: 10px; }
+.gl-term {
+    background: var(--card); border: 1px solid var(--card-edge); border-radius: 18px; padding: 14px 18px;
+    scroll-margin-top: 90px;
+}
+.gl-term.is-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.gl-term dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.gl-anchor { font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--ink); text-decoration: none; }
+.gl-anchor:hover { color: var(--accent); }
+.gl-topic-chip { font-size: 12px; padding: 2px 8px; border-radius: 980px; background: var(--chip); color: var(--muted-strong); }
+.gl-alias { font-size: 13px; color: var(--muted); }
+.gl-term dd { margin: 6px 0 0; }
+.gl-short { margin: 0 0 4px; font-weight: 500; }
+.gl-long { margin: 0 0 6px; color: var(--muted-strong); }
+.gl-related, .gl-tools { margin: 0; font-size: 14px; color: var(--muted); }
+.gl-empty, .gl-loading { color: var(--muted); }
+.gl-learn { margin-top: 32px; }
+
+@media print {
+    .gl-controls, .gl-alpha, .top-nav, .page-aura { display: none !important; }
+    .gl-term { break-inside: avoid; }
+}

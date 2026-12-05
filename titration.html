@@ -4,64 +4,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — pH Titration Simulator</title>
+    <meta name="description" content="Simulate acid–base titrations drop by drop: watch the pH curve, find equivalence points and buffer regions, and compare indicators.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/titration.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — pH Titration Simulator">
+    <meta property="og:description" content="Simulate acid–base titrations drop by drop: watch the pH curve, find equivalence points and buffer regions, and compare indicators.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/titration.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/titration.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — pH Titration Simulator">
+    <meta name="twitter:description" content="Simulate acid–base titrations drop by drop: watch the pH curve, find equivalence points and buffer regions, and compare indicators.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/titration.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="investigate.css">
     <link rel="stylesheet" href="titration.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>
     <div class="page-aura" aria-hidden="true"></div>
     <nav class="top-nav"></nav>
     <h1 class="sr-only">Titration Simulator</h1>
-    <section class="investigation" id="unknown-acid" hidden aria-labelledby="investigation-title">
-        <div class="investigation-heading">
-            <div>
-                <h2 id="investigation-title">Find the concentration of an unknown acid</h2>
-                <p>You have 25.00 mL of HCl and 0.100 M NaOH. Your sample is somewhere between 0.040 and 0.120 M.</p>
-            </div>
-            <a href="titration.html">Free exploration</a>
-        </div>
-        <ol class="investigation-steps">
-            <li>
-                <form id="prediction-form">
-                    <label for="predicted-volume">Predict the equivalence volume (mL)</label>
-                    <p>Use the concentration range to make an estimate.</p>
-                    <input required type="number" id="predicted-volume" min="0.05" max="100" step="0.05" inputmode="decimal">
-                    <button class="action-btn">Record prediction</button>
-                </form>
-            </li>
-            <li>
-                <form id="measurement-form">
-                    <label for="measured-volume">Measure the equivalence volume (mL)</label>
-                    <p>Use the titrant controls below. Look for the steepest part of the curve or the volume where pH is 7.00.</p>
-                    <input required type="number" id="measured-volume" min="0.05" max="100" step="0.05" inputmode="decimal" disabled>
-                    <button class="action-btn" disabled>Record measurement</button>
-                </form>
-            </li>
-            <li>
-                <form id="calculation-form">
-                    <label for="calculated-concentration">Calculate the acid concentration (M)</label>
-                    <p>HCl + NaOH → NaCl + H₂O. Choose the mole relationship at equivalence.</p>
-                    <select id="mole-relationship" aria-label="Mole relationship at equivalence" required disabled>
-                        <option value="">Choose a relationship</option>
-                        <option value="equal">Moles HCl = moles NaOH</option>
-                        <option value="double">Moles HCl = twice the moles NaOH</option>
-                        <option value="half">Moles HCl = half the moles NaOH</option>
-                    </select>
-                    <input required type="number" id="calculated-concentration" min="0.001" max="1" step="0.001" inputmode="decimal" disabled>
-                    <button class="action-btn" disabled>Check my calculation</button>
-                </form>
-            </li>
-        </ol>
-        <p class="investigation-feedback" id="investigation-feedback" role="status">Record your prediction to unlock the burette.</p>
-        <details class="model-panel">
-            <summary>Worked example with a different sample</summary>
-            <p>If 18.00 mL of 0.100 M NaOH neutralizes 30.00 mL of HCl, the base delivered 0.00180 mol. The 1:1 reaction means the acid also contained 0.00180 mol. Divide by 0.03000 L to get 0.0600 M.</p>
-        </details>
-    </section>
     <div class="tit-layout">
         <aside class="tit-sidebar">
             <h2>Setup</h2>
@@ -69,10 +44,19 @@
             <div class="ts-section">
                 <label for="analyte-select">Analyte (in flask)</label>
                 <select id="analyte-select">
-                    <option value="hcl">HCl (strong acid)</option>
-                    <option value="acetic">CH₃COOH (weak acid)</option>
-                    <option value="naoh-a">NaOH (strong base)</option>
-                    <option value="nh3">NH₃ (weak base)</option>
+                    <optgroup label="Monoprotic">
+                        <option value="hcl">HCl (strong acid)</option>
+                        <option value="acetic">CH₃COOH (weak acid)</option>
+                        <option value="naoh-a">NaOH (strong base)</option>
+                        <option value="nh3">NH₃ (weak base)</option>
+                    </optgroup>
+                    <optgroup label="Polyprotic">
+                        <option value="h3po4">H₃PO₄ (triprotic acid)</option>
+                        <option value="h2co3">H₂CO₃ (diprotic acid)</option>
+                        <option value="oxalic">H₂C₂O₄ oxalic acid (diprotic)</option>
+                        <option value="glycine">Glycine·HCl (amino acid)</option>
+                        <option value="na2co3">Na₂CO₃ (diprotic base)</option>
+                    </optgroup>
                 </select>
             </div>
             <div class="ts-section">
@@ -101,18 +85,31 @@
                 <label for="indicator-select">Indicator</label>
                 <select id="indicator-select">
                     <option value="phenolphthalein">Phenolphthalein (8.2–10.0)</option>
-                    <option value="methyl-orange">Methyl Orange (3.1–4.4)</option>
                     <option value="bromothymol">Bromothymol Blue (6.0–7.6)</option>
+                    <option value="methyl-red">Methyl Red (4.4–6.2)</option>
+                    <option value="methyl-orange">Methyl Orange (3.1–4.4)</option>
                     <option value="universal">Universal Indicator</option>
                 </select>
             </div>
+            <h2>Conditions</h2>
+            <div class="ts-section">
+                <label for="temp-slider">Temperature</label>
+                <input type="range" id="temp-slider" min="0" max="80" value="25" step="1">
+                <span id="temp-val">25 °C</span>
+            </div>
+            <label class="check-row" for="activity-toggle">
+                <input type="checkbox" id="activity-toggle">
+                <span>Activity coefficients (Davies)</span>
+            </label>
             <button class="action-btn" id="btn-reset">Reset</button>
         </aside>
 
         <main class="tit-viewport">
+            <p class="how-to">Add titrant with the buttons, or press <kbd>D</kbd> for a drop, <kbd>.</kbd> for 0.1 mL, <kbd>1</kbd> or <kbd>5</kbd> for mL, and <kbd>G</kbd> for the derivative plot.</p>
             <div class="tit-top-row">
                 <div class="flask-area">
                     <canvas id="flask-canvas" width="300" height="350"></canvas>
+                    <p class="sr-only" id="flask-summary"></p>
                     <div class="flask-controls">
                         <button class="drop-btn" id="btn-add-drop">Add drop</button>
                         <button class="drop-btn" id="btn-add-5">+5 mL</button>
@@ -121,11 +118,16 @@
                     </div>
                 </div>
                 <div class="curve-area">
+                    <div class="curve-toolbar">
+                        <span class="curve-title" id="curve-title">pH curve</span>
+                        <button class="btn btn-quiet curve-toggle" id="btn-derivative" type="button" aria-pressed="false">d(pH)/dV</button>
+                    </div>
                     <canvas id="ph-canvas" width="500" height="350"></canvas>
+                    <p class="sr-only" id="curve-summary"></p>
                 </div>
             </div>
             <div class="tit-readouts">
-                <div class="readout"><span class="r-label">pH</span><span class="r-value" id="ph-val">—</span></div>
+                <div class="readout" aria-live="polite" aria-atomic="true"><span class="r-label">pH</span><span class="r-value" id="ph-val">—</span></div>
                 <div class="readout"><span class="r-label">Volume Added</span><span class="r-value" id="vol-added">0.0
                         mL</span></div>
                 <div class="readout"><span class="r-label">Equiv. Point</span><span class="r-value" id="eq-point">—
@@ -137,22 +139,30 @@
 
         <aside class="tit-info">
             <h2>Analysis</h2>
-            <p>Ideal aqueous solution at 25 °C. The model uses concentrations as activities.</p>
-            <div class="info-card">
+            <p id="model-note">Ideal aqueous solution at 25 °C. The model uses concentrations as activities.</p>
+            <div class="info-card" id="rxn-card">
                 <div class="info-label">Reaction Type</div>
                 <div class="info-value" id="rxn-type">—</div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="eq-card">
                 <div class="info-label">pH at Equiv. Point</div>
                 <div class="info-value" id="eq-ph">—</div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="buffer-card">
                 <div class="info-label">Buffer Region</div>
                 <div class="info-value" id="buffer-region">—</div>
             </div>
-            <div class="info-card">
+            <div class="info-card" id="pka-card">
                 <div class="info-label">pKa / pKb</div>
                 <div class="info-value" id="pka-val">—</div>
+            </div>
+            <div class="info-card" id="cond-card">
+                <div class="info-label">Water and ionic strength</div>
+                <div class="info-value" id="cond-val">—</div>
+            </div>
+            <div class="info-card" id="ind-card">
+                <div class="info-label">Indicator</div>
+                <div class="info-value" id="ind-val">—</div>
             </div>
             <div class="ph-scale">
                 <h3>pH scale</h3>
@@ -161,9 +171,31 @@
                 </div>
                 <div class="scale-labels"><span>0</span><span>7</span><span>14</span></div>
             </div>
+            <section class="buffer-designer" id="buffer-designer" aria-labelledby="bd-title">
+                <h3 id="bd-title">Buffer designer</h3>
+                <p class="bd-hint">Henderson–Hasselbalch recipe, checked against the exact charge balance at the current temperature.</p>
+                <label for="bd-pair">Conjugate pair</label>
+                <select id="bd-pair"></select>
+                <div class="bd-grid">
+                    <div>
+                        <label for="bd-ph">Target pH</label>
+                        <input type="number" id="bd-ph" min="0" max="14" step="0.01" value="5.00" inputmode="decimal">
+                    </div>
+                    <div>
+                        <label for="bd-conc">Total (M)</label>
+                        <input type="number" id="bd-conc" min="0.001" max="2" step="0.001" value="0.100" inputmode="decimal">
+                    </div>
+                    <div>
+                        <label for="bd-vol">Volume (mL)</label>
+                        <input type="number" id="bd-vol" min="1" max="5000" step="1" value="100" inputmode="decimal">
+                    </div>
+                </div>
+                <div class="bd-out" id="bd-out" aria-live="polite"></div>
+            </section>
         </aside>
     </div>
     <script src="explain.js"></script>
+    <script src="investigate.js"></script>
     <script src="titration.js"></script>
     <script src="model-sources.js"></script>
     <script src="nav.js"></script>

@@ -1,0 +1,349 @@
+{
+  "id": "periodic-trend",
+  "title": "Explain a periodic trend",
+  "tool": "periodic-table",
+  "toolLabel": "Periodic Table",
+  "toolPage": "periodic-table.html",
+  "summary": "Predict which element has the largest value of a property, explain the trend and check a value in the table.",
+  "level": "Introductory",
+  "minutes": 15,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-1",
+      "HS-PS1-2"
+    ],
+    "AP": [
+      "Unit 1"
+    ],
+    "IB": [
+      "S3.1"
+    ],
+    "GCSE": [
+      "Atomic structure and the periodic table"
+    ]
+  },
+  "intro": "You will compare {set.el} ({set.kind == 'period' ? 'across a period' : 'down a group'}) for {prop.name}.",
+  "params": [
+    {
+      "name": "set",
+      "label": "Elements",
+      "choices": [
+        {
+          "el": [
+            "Na",
+            "Mg",
+            "P",
+            "Cl"
+          ],
+          "kind": "period",
+          "en": [
+            0.93,
+            1.31,
+            2.19,
+            3.16
+          ],
+          "ie": [
+            496,
+            738,
+            1012,
+            1251
+          ],
+          "r": [
+            166,
+            141,
+            107,
+            102
+          ]
+        },
+        {
+          "el": [
+            "Li",
+            "B",
+            "N",
+            "F"
+          ],
+          "kind": "period",
+          "en": [
+            0.98,
+            2.04,
+            3.04,
+            3.98
+          ],
+          "ie": [
+            520,
+            801,
+            1402,
+            1681
+          ],
+          "r": [
+            128,
+            84,
+            71,
+            57
+          ]
+        },
+        {
+          "el": [
+            "F",
+            "Cl",
+            "Br",
+            "I"
+          ],
+          "kind": "group",
+          "en": [
+            3.98,
+            3.16,
+            2.96,
+            2.66
+          ],
+          "ie": [
+            1681,
+            1251,
+            1140,
+            1008
+          ],
+          "r": [
+            57,
+            102,
+            120,
+            139
+          ]
+        },
+        {
+          "el": [
+            "Be",
+            "Mg",
+            "Ca",
+            "Sr"
+          ],
+          "kind": "group",
+          "en": [
+            1.57,
+            1.31,
+            1.0,
+            0.95
+          ],
+          "ie": [
+            900,
+            738,
+            590,
+            549
+          ],
+          "r": [
+            96,
+            141,
+            176,
+            195
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prop",
+      "label": "Property",
+      "choices": [
+        {
+          "key": "en",
+          "name": "electronegativity",
+          "unit": "(Pauling)",
+          "host": "electronegativity"
+        },
+        {
+          "key": "ie",
+          "name": "first ionization energy",
+          "unit": "kJ/mol",
+          "host": "ionizationEnergy"
+        },
+        {
+          "key": "r",
+          "name": "covalent radius",
+          "unit": "pm",
+          "host": "covalentRadius"
+        }
+      ]
+    },
+    {
+      "name": "values",
+      "label": "Values",
+      "expr": "get(set, prop.key)"
+    },
+    {
+      "name": "largest",
+      "label": "Largest",
+      "expr": "argmax(values, set.el)"
+    }
+  ],
+  "hostValues": {
+    "selected": {
+      "direction": "get",
+      "type": "string",
+      "description": "Symbol of the element currently selected in the table."
+    },
+    "selectedValue": {
+      "direction": "get",
+      "type": "number",
+      "description": "Value of the requested property for the selected element."
+    },
+    "property": {
+      "direction": "set",
+      "type": "string",
+      "description": "Property to show for the selection / trend colouring: 'electronegativity', 'ionizationEnergy' or 'covalentRadius'."
+    }
+  },
+  "setup": {
+    "property": "prop.host"
+  },
+  "stages": [
+    {
+      "id": "predict",
+      "title": "Predict",
+      "prompt": "Without looking anything up, predict the trend.",
+      "inputs": [
+        {
+          "id": "pick",
+          "type": "choice",
+          "label": "Which of {set.el} has the largest {prop.name}?",
+          "options": [
+            {
+              "value": "0",
+              "label": "{set.el[0]}"
+            },
+            {
+              "value": "1",
+              "label": "{set.el[1]}"
+            },
+            {
+              "value": "2",
+              "label": "{set.el[2]}"
+            },
+            {
+              "value": "3",
+              "label": "{set.el[3]}"
+            }
+          ],
+          "answerExpr": "argmax(values)"
+        }
+      ],
+      "hints": [
+        "Atomic radius falls across a period and rises down a group; electronegativity and ionization energy do the opposite."
+      ],
+      "success": "{largest} has the largest {prop.name}."
+    },
+    {
+      "id": "explain",
+      "title": "Explain",
+      "prompt": "Choose the explanation for the trend {set.kind == 'period' ? 'across this period' : 'down this group'}.",
+      "inputs": [
+        {
+          "id": "why",
+          "type": "choice",
+          "label": "Best explanation",
+          "options": [
+            {
+              "value": "period",
+              "label": "Nuclear charge rises across the period while shielding barely changes, so outer electrons are held more tightly"
+            },
+            {
+              "value": "group",
+              "label": "Each element adds an electron shell, so outer electrons are farther from the nucleus and more shielded"
+            },
+            {
+              "value": "mass",
+              "label": "Heavier atoms always hold electrons more tightly"
+            }
+          ],
+          "answerExpr": "set.kind"
+        }
+      ],
+      "success": "That is the reason."
+    },
+    {
+      "id": "lookup",
+      "title": "Check a value",
+      "prompt": "In the periodic table, select {set.el[3]} and read its {prop.name}.",
+      "requiresHost": true,
+      "optional": true,
+      "live": [
+        {
+          "label": "Selected",
+          "expr": "host.selected"
+        },
+        {
+          "label": "Value",
+          "expr": "host.selectedValue"
+        }
+      ],
+      "checks": [
+        {
+          "expr": "host.selected == set.el[3]",
+          "fail": "Select {set.el[3]} first."
+        }
+      ],
+      "inputs": [
+        {
+          "id": "looked",
+          "type": "number",
+          "label": "{prop.name} of {set.el[3]}",
+          "unit": "{prop.unit}",
+          "answer": "host.selectedValue",
+          "tolerance": {
+            "rel": 0.03
+          }
+        }
+      ],
+      "success": "Recorded."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-diff",
+      "type": "number",
+      "prompt": "Using {set.el[0]} = {values[0]} and {set.el[3]} = {values[3]} ({prop.unit}), what is the difference (last − first)?",
+      "answer": "values[3] - values[0]",
+      "tolerance": {
+        "rel": 0.02,
+        "abs": 0.01
+      }
+    },
+    {
+      "id": "q-exception",
+      "type": "choice",
+      "prompt": "Oxygen has a lower first ionization energy than nitrogen because…",
+      "options": [
+        {
+          "value": "pair",
+          "label": "O's fourth 2p electron is paired and repelled by its partner"
+        },
+        {
+          "value": "shell",
+          "label": "O has an extra shell"
+        },
+        {
+          "value": "charge",
+          "label": "O has a smaller nuclear charge"
+        }
+      ],
+      "answer": "pair"
+    },
+    {
+      "id": "q-noble",
+      "type": "choice",
+      "prompt": "Which element has the highest first ionization energy of all?",
+      "options": [
+        {
+          "value": "He",
+          "label": "Helium"
+        },
+        {
+          "value": "F",
+          "label": "Fluorine"
+        },
+        {
+          "value": "Cs",
+          "label": "Caesium"
+        }
+      ],
+      "answer": "He"
+    }
+  ]
+}

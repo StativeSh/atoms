@@ -4,13 +4,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — Spectroscopy Simulator</title>
     <meta name="description" content="Interactive IR and UV-Vis spectroscopy simulator with functional group analysis.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/spectroscopy.html">
+    <meta name="theme-color" content="#2F5BEA">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Spectroscopy Simulator">
+    <meta property="og:description" content="Interactive IR and UV-Vis spectroscopy simulator with functional group analysis.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/spectroscopy.html">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/spectroscopy.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Spectroscopy Simulator">
+    <meta name="twitter:description" content="Interactive IR and UV-Vis spectroscopy simulator with functional group analysis.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/spectroscopy.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
     <link rel="stylesheet" href="ui.css">
     <link rel="stylesheet" href="spectroscopy.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <script src="explain.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>
@@ -20,17 +40,21 @@
 
     <div class="spec-layout">
         <!-- Left Panel: Molecule Picker -->
-        <aside class="spec-sidebar">
-            <h2>Molecules</h2>
-            <div class="molecule-list" id="molecule-list">
+        <aside class="spec-sidebar" aria-label="Molecule and technique">
+            <h2 id="mol-heading">Molecules</h2>
+            <div class="molecule-list" id="molecule-list" role="group" aria-labelledby="mol-heading">
                 <!-- Populated by JS -->
             </div>
-            <div class="mode-toggle">
-                <button class="mode-btn active" id="btn-ir" data-mode="ir">IR Spectrum</button>
-                <button class="mode-btn" id="btn-uv" data-mode="uv">UV-Vis</button>
+            <h2 id="mode-heading">Technique</h2>
+            <div class="mode-toggle" id="mode-toggle" role="group" aria-labelledby="mode-heading">
+                <button type="button" class="mode-btn active" id="btn-ir" data-mode="ir" aria-pressed="true">IR</button>
+                <button type="button" class="mode-btn" id="btn-h1" data-mode="h1" aria-pressed="false">¹H NMR</button>
+                <button type="button" class="mode-btn" id="btn-c13" data-mode="c13" aria-pressed="false">¹³C NMR</button>
+                <button type="button" class="mode-btn" id="btn-uv" data-mode="uv" aria-pressed="false">UV-Vis</button>
+                <button type="button" class="mode-btn" id="btn-ms" data-mode="ms" aria-pressed="false">Mass spec</button>
             </div>
             <div class="functional-groups" id="functional-groups">
-                <h3>Functional Groups</h3>
+                <h3>Functional groups</h3>
                 <div id="fg-list">
                     <!-- Populated by JS -->
                 </div>
@@ -38,15 +62,33 @@
         </aside>
 
         <!-- Center: Spectrum Canvas -->
-        <main class="spec-viewport">
+        <main class="spec-viewport" id="main">
             <div class="spec-header">
                 <h1 id="spec-title">Select a molecule</h1>
                 <span class="spec-formula" id="spec-formula"></span>
             </div>
-            <p>These schematic traces show selected bands. Compare peak shapes and intensities with measured spectra and sample conditions in the NIST Chemistry WebBook, for example <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&amp;Mask=80#IR-Spec">acetone IR</a> or <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C71432&amp;Mask=400#UV-Vis-Spec">benzene UV–Vis</a>.</p>
+            <p class="spec-note">These schematic traces are rebuilt from approximate literature peak lists (NIST Chemistry WebBook, SDBS). Positions are rounded and intensities are qualitative, so compare with measured spectra and their sample conditions, for example <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C67641&amp;Mask=80#IR-Spec">acetone IR</a> or <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C71432&amp;Mask=400#UV-Vis-Spec">benzene UV–Vis</a>.</p>
+            <p class="how-to" id="how-to">Pick a peak in the list or click the trace. <kbd>N</kbd>/<kbd>P</kbd> step through peaks; <kbd>?</kbd> lists all keys.</p>
+            <div class="spec-options" id="nmr-options" hidden>
+                <label for="nmr-freq">Spectrometer</label>
+                <select id="nmr-freq">
+                    <option value="60">60 MHz</option>
+                    <option value="300">300 MHz</option>
+                    <option value="400" selected>400 MHz</option>
+                    <option value="600">600 MHz</option>
+                </select>
+                <span class="spec-option-note">Solvent CDCl₃, TMS = 0 ppm</span>
+            </div>
+            <div class="spec-options" id="uv-options" hidden>
+                <div class="mode-toggle mode-toggle-sm" role="group" aria-label="UV-Vis view">
+                    <button type="button" class="mode-btn active" id="btn-uv-spectrum" aria-pressed="true">Spectrum</button>
+                    <button type="button" class="mode-btn" id="btn-uv-quant" aria-pressed="false">Beer–Lambert</button>
+                </div>
+            </div>
             <div class="spectrum-comparison">
                 <div class="canvas-wrapper">
                     <canvas id="spectrum-canvas" width="900" height="400"></canvas>
+                    <p class="sr-only" id="spectrum-summary"></p>
                 </div>
                 <details class="model-panel" id="measured-spectrum" hidden>
                     <summary>Compare with measured IR</summary>
@@ -58,33 +100,65 @@
                     <a id="reference-source">Open the NIST spectrum and sample conditions</a>
                 </details>
             </div>
+            <section class="quant-panel" id="quant-panel" aria-labelledby="quant-title" hidden>
+                <h2 id="quant-title" class="panel-title">Beer–Lambert quantitation</h2>
+                <p class="quant-eq" id="quant-eq"></p>
+                <div class="quant-controls">
+                    <label for="path-length">Path length ℓ</label>
+                    <select id="path-length">
+                        <option value="0.1">0.1 cm</option>
+                        <option value="0.5">0.5 cm</option>
+                        <option value="1" selected>1.00 cm</option>
+                        <option value="2">2.00 cm</option>
+                        <option value="5">5.00 cm</option>
+                    </select>
+                    <button type="button" class="btn btn-quiet" id="btn-new-unknown">New unknown</button>
+                </div>
+                <div class="quant-grid">
+                    <table class="quant-table" id="standards-table">
+                        <caption>Calibration standards</caption>
+                        <thead><tr><th scope="col">c (M)</th><th scope="col">A</th></tr></thead>
+                        <tbody id="standards-body"></tbody>
+                    </table>
+                    <div class="quant-results">
+                        <div class="stat-tile"><div class="label">Slope (εℓ)</div><div class="value" id="fit-slope">—</div></div>
+                        <div class="stat-tile"><div class="label">R²</div><div class="value" id="fit-r2">—</div></div>
+                        <div class="stat-tile"><div class="label">Unknown absorbance</div><div class="value" id="unknown-abs">—</div></div>
+                    </div>
+                </div>
+                <form class="quant-answer" id="quant-form">
+                    <label for="unknown-guess">Unknown concentration (M)</label>
+                    <input id="unknown-guess" type="number" step="any" min="0" inputmode="decimal" autocomplete="off">
+                    <button type="submit" class="btn btn-primary">Check</button>
+                    <button type="button" class="btn btn-quiet" id="btn-reveal">Show working</button>
+                </form>
+                <p class="quant-feedback" id="quant-feedback" aria-live="polite"></p>
+            </section>
             <p class="molecule-links" id="molecule-links" hidden>
                 <a id="open-builder">Open in Organic Builder</a>
                 <a id="open-3d">View in 3D</a>
             </p>
-            <div class="peak-info" id="peak-info">
-                <p class="peak-hint">Click or hover over peaks for details</p>
+            <div class="peak-info" id="peak-info" aria-live="polite">
+                <p class="peak-hint">Select a peak for details</p>
             </div>
         </main>
 
         <!-- Right Panel: Details -->
-        <aside class="spec-info">
-            <h2>Peak analysis</h2>
-            <div class="peak-table" id="peak-table">
+        <aside class="spec-info" aria-labelledby="peak-heading">
+            <h2 id="peak-heading">Peak analysis</h2>
+            <p class="peak-source" id="peak-source"></p>
+            <div class="peak-table" id="peak-table" role="group" aria-labelledby="peak-heading">
                 <!-- Populated by JS -->
             </div>
-            <div class="spec-legend">
+            <div class="spec-legend" id="spec-legend">
                 <h3>Legend</h3>
-                <div class="legend-item"><span class="legend-dot" style="background:var(--data-red)"></span> Strong</div>
-                <div class="legend-item"><span class="legend-dot" style="background:var(--data-amber)"></span> Medium</div>
-                <div class="legend-item"><span class="legend-dot" style="background:var(--data-green)"></span> Weak</div>
-                <div class="legend-item"><span class="legend-dot" style="background:var(--data-violet)"></span> Broad</div>
+                <div id="legend-items"></div>
             </div>
         </aside>
     </div>
 
-    <script src="shared.js"></script>
     <script src="molecule-records.js"></script>
+    <script src="investigate.js"></script>
     <script src="spectroscopy.js"></script>
     <script src="model-sources.js"></script>
     <script src="nav.js"></script>

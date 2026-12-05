@@ -4,18 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- cv:meta -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ChemVerse — Interactive Chemistry Suite</title>
-    <meta name="description"
-        content="Explore all 118 elements, build molecules, and simulate reactions, titrations and crystals in ten interactive chemistry tools that run entirely in your browser.">
+    <meta name="description" content="Explore all 118 elements, build molecules, and simulate reactions, equilibria, gases, titrations and crystals in nineteen interactive chemistry tools, with guided investigations, that run entirely in your browser.">
+    <link rel="canonical" href="https://stativesh.github.io/atoms/">
     <meta name="theme-color" content="#FBFBFD">
-    <link rel="icon"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%232F5BEA' stroke-width='1.8'%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%232F5BEA' stroke='none'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='5.2'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='5.2' transform='rotate(60 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='5.2' transform='rotate(120 16 16)'/%3E%3C/svg%3E">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChemVerse">
+    <meta property="og:title" content="ChemVerse — Interactive Chemistry Suite">
+    <meta property="og:description" content="Explore all 118 elements, build molecules, and simulate reactions, equilibria, gases, titrations and crystals in nineteen interactive chemistry tools, with guided investigations, that run entirely in your browser.">
+    <meta property="og:url" content="https://stativesh.github.io/atoms/">
+    <meta property="og:image" content="https://stativesh.github.io/atoms/media/periodic-table.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChemVerse — Interactive Chemistry Suite">
+    <meta name="twitter:description" content="Explore all 118 elements, build molecules, and simulate reactions, equilibria, gases, titrations and crystals in nineteen interactive chemistry tools, with guided investigations, that run entirely in your browser.">
+    <meta name="twitter:image" content="https://stativesh.github.io/atoms/media/periodic-table.webp">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <!-- /cv:meta -->
 
     <style>
         /* ───────────── Tokens ───────────── */
@@ -705,6 +714,27 @@
             color: var(--muted);
         }
 
+        /* Curriculum tags and progress (added by chemverse.js from curriculum.json) */
+        .tile-curriculum {
+            margin-top: 6px;
+            font-family: var(--font-mono, ui-monospace, monospace);
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted-strong);
+            overflow-wrap: anywhere;
+        }
+
+        .tile-progress {
+            align-self: flex-start;
+            margin-top: 4px;
+            padding: 2px 10px;
+            border-radius: 980px;
+            background: #E3F5EB;
+            color: #17784A;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         @media (max-width: 707px) {
             .tile.wide {
                 grid-column: auto;
@@ -928,6 +958,10 @@
             flex: 1;
         }
 
+        .learn-cards {
+            margin-top: 28px;
+        }
+
         /* ───────────── 10. Getting started ───────────── */
         .start {
             background: var(--chip);
@@ -1035,6 +1069,9 @@
             text-decoration: underline;
         }
     </style>
+    <!-- cv:scripts -->
+    <script src="chemverse.js"></script>
+    <!-- /cv:scripts -->
 </head>
 
 <body>
@@ -1055,6 +1092,7 @@
                 </a>
                 <div class="nav-links">
                     <a href="#tools">Tools</a>
+                    <a href="#learn">Learn</a>
                     <a href="#why">Why it works</a>
                     <a href="#start">Get started</a>
                     <a class="nav-solid" href="https://github.com/StativeSh/atoms">GitHub</a>
@@ -1068,10 +1106,10 @@
         <section class="hero">
             <img class="aura" src="media/aura-periodic.webp" alt="" aria-hidden="true">
             <div class="wrap hero-inner">
-                <span class="pill-label glass label">10 interactive tools</span>
+                <span class="pill-label glass label">19 interactive tools</span>
                 <h1>See chemistry in motion</h1>
-                <p class="hero-sub">Explore all 118 elements, build molecules, and simulate reactions, titrations and
-                    crystals, right in your browser.</p>
+                <p class="hero-sub">Explore all 118 elements, build molecules, and simulate reactions, equilibria, gases,
+                    titrations and crystals, right in your browser.</p>
                 <div class="actions">
                     <a class="btn btn-primary" href="titration.html?investigation=unknown-acid">Run the titration investigation</a>
                     <a class="btn btn-glass glass" href="#tools">Browse the tools
@@ -1108,7 +1146,7 @@
                 <dl>
                     <div>
                         <dt>interactive tools</dt>
-                        <dd>10</dd>
+                        <dd>19</dd>
                     </div>
                     <div>
                         <dt>elements in the dataset</dt>
@@ -1119,8 +1157,8 @@
                         <dd>6</dd>
                     </div>
                     <div>
-                        <dt>crystal lattices</dt>
-                        <dd>5</dd>
+                        <dt>guided investigations</dt>
+                        <dd>11</dd>
                     </div>
                 </dl>
             </div>
@@ -1275,6 +1313,132 @@
                             </figcaption>
                         </figure>
                     </a>
+
+                    <a class="tile wide" href="stoichiometry.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:2.29">
+                                <img src="media/stoichiometry.webp" width="1600" height="700" loading="lazy"
+                                    alt="Bar chart of hydrogen and oxygen being used up to make water, with oxygen marked as the limiting reagent.">
+                                <span class="chip glass">Limiting reagent</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Stoichiometry</span>
+                                <span class="tile-desc">Mole ratios, limiting reagent and percent yield.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="mo-diagram.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/mo-diagram.webp" width="960" height="900" loading="lazy"
+                                    alt="The molecular orbital diagram of O₂, with two unpaired electrons in the π* orbitals.">
+                                <span class="chip glass">Bond order · magnetism</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">MO Diagrams</span>
+                                <span class="tile-desc">Fill molecular orbitals for any diatomic.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile wide" href="equilibrium.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:2.29">
+                                <img src="media/equilibrium.webp" width="1600" height="700" loading="lazy"
+                                    alt="Concentrations of nitrogen, hydrogen and ammonia relaxing to equilibrium over time.">
+                                <span class="chip glass">ICE · Q vs K</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Equilibrium</span>
+                                <span class="tile-desc">Le Chatelier shifts, ICE tables and Q against K.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="phases.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/phase-diagrams.webp" width="960" height="900" loading="lazy"
+                                    alt="The phase diagram of water, with solid, liquid and gas regions, the triple point and the critical point.">
+                                <span class="chip glass">Clausius–Clapeyron</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Phase Diagrams</span>
+                                <span class="tile-desc">Phase boundaries, vapour pressure and forces.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile wide" href="calorimetry.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:2.29">
+                                <img src="media/calorimetry.webp" width="1600" height="700" loading="lazy"
+                                    alt="A coffee-cup calorimeter beside a temperature–time curve extrapolated back to the moment of mixing.">
+                                <span class="chip glass">q = mcΔT</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Calorimetry</span>
+                                <span class="tile-desc">Coffee-cup and bomb calorimeters, and Hess’s law.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="solubility.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/solubility.webp" width="960" height="900" loading="lazy"
+                                    alt="A beaker of silver nitrate and sodium chloride solution with silver chloride precipitate settled at the bottom.">
+                                <span class="chip glass">Ksp · common ion</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Solubility</span>
+                                <span class="tile-desc">Precipitation, Q against Ksp and the common-ion effect.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="gas-laws.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/gas-laws.webp" width="960" height="900" loading="lazy"
+                                    alt="A box of coloured gas particles behind a movable piston, at a volume of 22.4 litres.">
+                                <span class="chip glass">PV = nRT</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Gas Laws</span>
+                                <span class="tile-desc">A particle box with ideal and van der Waals gases.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="kinetics.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/kinetics.webp" width="960" height="900" loading="lazy"
+                                    alt="A first-order decay curve of reactant concentration against time, with the half-life marked at the point where it falls to half.">
+                                <span class="chip glass">Rate laws · Arrhenius</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Kinetics</span>
+                                <span class="tile-desc">Integrated rate laws, half-lives and Arrhenius plots.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
+
+                    <a class="tile" href="nuclear.html">
+                        <figure>
+                            <div class="tile-media" style="--ar:1.07">
+                                <img src="media/nuclear-decay.webp" width="960" height="900" loading="lazy"
+                                    alt="A grid of atoms, about half of them decayed, after a little over one half-life.">
+                                <span class="chip glass">N = N₀e^−λt</span>
+                            </div>
+                            <figcaption>
+                                <span class="tile-title">Nuclear Decay</span>
+                                <span class="tile-desc">Half-lives, decay chains and binding energy.</span>
+                            </figcaption>
+                        </figure>
+                    </a>
                 </div>
             </div>
         </section>
@@ -1295,6 +1459,46 @@
                 </div>
                 <img src="media/feature-organic.webp" width="1600" height="757" loading="lazy"
                     alt="Acetic acid drawn on the Organic Builder canvas, with its IUPAC name, ethanoic acid, its formula C2H4O2 and its weight of 60.05 grams per mole shown beside it.">
+            </div>
+        </section>
+
+
+        <!-- 6b. Learn: investigations, glossary and notebook -->
+        <section class="section" id="learn" aria-labelledby="learn-title" style="padding-top: 0">
+            <div class="wrap">
+                <div class="feature">
+                    <div class="feature-text">
+                        <span class="kicker">Learn</span>
+                        <h2 id="learn-title">Guided investigations, with a class-wide seed</h2>
+                        <p>Eleven step-by-step investigations run inside the tools: predict, measure, calculate and check,
+                            with hints and a short quiz. Share a seed and the whole class gets the same unknown. Progress
+                            is saved on your device.</p>
+                        <a class="link-arrow" href="learn.html">Open the Learn hub
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 8h10M9 4l4 4-4 4" />
+                            </svg></a>
+                    </div>
+                    <img src="media/learn-hub.webp" width="1600" height="700" loading="lazy"
+                        alt="The Learn hub: investigation cards for titration, electrochemistry and spectroscopy, each with curriculum tags, a progress badge and a button to open it in its tool.">
+                </div>
+                <ol class="steps learn-cards">
+                    <li class="step">
+                        <span class="step-num">Hub</span>
+                        <h3><a href="learn.html">Investigations</a></h3>
+                        <p>Filter by NGSS, AP, IB or GCSE tag, or by tool. Teachers add <span class="mono">?teacher=1</span> for answer keys and class links.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-num">A–Z</span>
+                        <h3><a href="glossary.html">Glossary</a></h3>
+                        <p>Short definitions with fuller explanations, related terms and the tools that show each idea.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-num">Notes</span>
+                        <h3><a href="notebook.html">Lab notebook</a></h3>
+                        <p>Press Save to notebook in any tool to keep its setup, readouts and a picture. Export as JSON or Markdown.</p>
+                    </li>
+                </ol>
             </div>
         </section>
 
@@ -1346,13 +1550,13 @@
             <div class="wrap">
                 <div class="split-head">
                     <h2>Find your starting point</h2>
-                    <p>Three groups, ten tools. Begin with whichever matches your question.</p>
+                    <p>Five groups, nineteen tools. Begin with whichever matches your question.</p>
                 </div>
                 <ol class="steps">
                     <li class="step">
                         <span class="step-num">01</span>
                         <h3><a href="periodic-table.html">Fundamentals</a></h3>
-                        <p>Look up all 118 elements, see their orbitals and simulate IR and UV-Vis spectra.</p>
+                        <p>Look up all 118 elements, see their atomic and molecular orbitals, simulate spectra and follow nuclear decay.</p>
                         <a class="link-arrow" href="periodic-table.html">Open the periodic table
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1362,7 +1566,7 @@
                     <li class="step">
                         <span class="step-num">02</span>
                         <h3><a href="organic.html">Build &amp; React</a></h3>
-                        <p>Draw organic molecules, turn them in 3D and mix reagents in the Reaction Lab.</p>
+                        <p>Draw organic molecules, turn them in 3D, mix reagents and work out limiting reagents and yields.</p>
                         <a class="link-arrow" href="organic.html">Open the Organic Builder
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1372,9 +1576,29 @@
                     <li class="step">
                         <span class="step-num">03</span>
                         <h3><a href="titration.html">Simulations</a></h3>
-                        <p>Run titrations, build galvanic cells, step through mechanisms and rotate crystal lattices.
+                        <p>Run titrations, build galvanic cells, rotate crystal lattices and push a piston on a box of gas.
                         </p>
                         <a class="link-arrow" href="titration.html">Open the Titration Simulator
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 8h10M9 4l4 4-4 4" />
+                            </svg></a>
+                    </li>
+                    <li class="step">
+                        <span class="step-num">04</span>
+                        <h3><a href="equilibrium.html">Physical Chemistry</a></h3>
+                        <p>Shift equilibria, fit rate laws, run calorimeters, precipitate salts and read phase diagrams.</p>
+                        <a class="link-arrow" href="equilibrium.html">Open Equilibrium
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 8h10M9 4l4 4-4 4" />
+                            </svg></a>
+                    </li>
+                    <li class="step">
+                        <span class="step-num">05</span>
+                        <h3><a href="learn.html">Learn</a></h3>
+                        <p>Work through guided investigations, look up terms in the glossary and keep results in your notebook.</p>
+                        <a class="link-arrow" href="learn.html">Open the Learn hub
                             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"
                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M3 8h10M9 4l4 4-4 4" />
@@ -1405,6 +1629,9 @@
         <div class="wrap">
             <span>MIT License · © 2026 StativeSh</span>
             <nav aria-label="Footer">
+                <a href="learn.html">Learn</a>
+                <a href="glossary.html">Glossary</a>
+                <a href="notebook.html">Notebook</a>
                 <a href="https://github.com/StativeSh/atoms">GitHub</a>
                 <a href="https://github.com/StativeSh/atoms#readme">Readme</a>
                 <a href="https://github.com/StativeSh/atoms/issues">Report an issue</a>

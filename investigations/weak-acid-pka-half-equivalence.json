@@ -1,0 +1,321 @@
+{
+  "id": "weak-acid-pka-half-equivalence",
+  "title": "Find the pKa of a weak acid at half-equivalence",
+  "tool": "titration",
+  "toolLabel": "Titration",
+  "toolPage": "titration.html",
+  "summary": "Titrate an unknown weak acid, find the equivalence volume, then read the pH at half-equivalence to get its pKa.",
+  "level": "Intermediate",
+  "minutes": 25,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-7"
+    ],
+    "AP": [
+      "Unit 8"
+    ],
+    "IB": [
+      "R3.1"
+    ],
+    "GCSE": [
+      "Chemical changes"
+    ]
+  },
+  "intro": "Your flask holds {Va|2} mL of an unknown weak acid HA (about {Ca|2} M). The burette holds {Ct|3} M NaOH.",
+  "params": [
+    {
+      "name": "pKa",
+      "label": "pKa",
+      "min": 4.0,
+      "max": 5.5,
+      "step": 0.05,
+      "format": "2"
+    },
+    {
+      "name": "Ca",
+      "label": "Acid concentration (M)",
+      "min": 0.06,
+      "max": 0.14,
+      "step": 0.01,
+      "format": "3"
+    },
+    {
+      "name": "Va",
+      "value": 25.0,
+      "label": "Acid volume (mL)",
+      "format": "2"
+    },
+    {
+      "name": "Ct",
+      "value": 0.1,
+      "label": "NaOH concentration (M)",
+      "format": "3"
+    },
+    {
+      "name": "Ve",
+      "expr": "Ca*Va/Ct",
+      "label": "Equivalence volume (mL)",
+      "format": "2"
+    },
+    {
+      "name": "Ka",
+      "expr": "10^(-pKa)",
+      "label": "Ka",
+      "format": "e3"
+    }
+  ],
+  "hostValues": {
+    "volumeAdded": {
+      "direction": "get",
+      "type": "number",
+      "unit": "mL",
+      "description": "Total titrant added."
+    },
+    "pH": {
+      "direction": "get",
+      "type": "number",
+      "description": "Current pH."
+    },
+    "analyte": {
+      "direction": "set",
+      "type": "string",
+      "description": "Analyte species id ('weak-acid' — a generic weak acid using unknownKa)."
+    },
+    "titrant": {
+      "direction": "set",
+      "type": "string",
+      "description": "Titrant species id ('naoh')."
+    },
+    "analyteVolume": {
+      "direction": "set",
+      "type": "number",
+      "unit": "mL",
+      "description": "Analyte volume."
+    },
+    "titrantConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Titrant concentration."
+    },
+    "unknownConcentration": {
+      "direction": "set",
+      "type": "number",
+      "unit": "M",
+      "description": "Hidden analyte concentration."
+    },
+    "unknownKa": {
+      "direction": "set",
+      "type": "number",
+      "description": "Hidden Ka of the weak acid; the tool hides its pKa readout."
+    }
+  },
+  "setup": {
+    "analyte": "'weak-acid'",
+    "titrant": "'naoh'",
+    "analyteVolume": "Va",
+    "titrantConcentration": "Ct",
+    "unknownConcentration": "Ca",
+    "unknownKa": "Ka"
+  },
+  "stages": [
+    {
+      "id": "concept",
+      "title": "Think first",
+      "prompt": "At the half-equivalence point, half of the HA has been converted to A⁻.",
+      "inputs": [
+        {
+          "id": "ratio",
+          "type": "choice",
+          "label": "How do [HA] and [A⁻] compare at half-equivalence?",
+          "options": [
+            {
+              "value": "equal",
+              "label": "[HA] = [A⁻]"
+            },
+            {
+              "value": "more",
+              "label": "[HA] > [A⁻]"
+            },
+            {
+              "value": "less",
+              "label": "[HA] < [A⁻]"
+            }
+          ],
+          "answer": "equal"
+        }
+      ],
+      "hints": [
+        "pH = pKa + log([A⁻]/[HA]). What is log(1)?"
+      ],
+      "success": "Right: log(1) = 0, so pH = pKa at half-equivalence."
+    },
+    {
+      "id": "equivalence",
+      "title": "Find the equivalence volume",
+      "prompt": "Titrate past the steep jump and find the volume at its midpoint. The equivalence pH is above 7 for a weak acid.",
+      "requiresHost": true,
+      "offline": {
+        "prompt": "Without the simulator: the steepest rise of your curve is centred at {Ve|2} mL."
+      },
+      "live": [
+        {
+          "label": "Volume added",
+          "expr": "host.volumeAdded",
+          "unit": "mL",
+          "format": "2"
+        },
+        {
+          "label": "pH",
+          "expr": "host.pH",
+          "format": "2"
+        }
+      ],
+      "checks": [
+        {
+          "expr": "host.volumeAdded >= Ve",
+          "fail": "Keep adding NaOH until you are past the steep jump."
+        }
+      ],
+      "inputs": [
+        {
+          "id": "veq",
+          "type": "number",
+          "label": "Equivalence volume",
+          "unit": "mL",
+          "answer": "Ve",
+          "tolerance": {
+            "rel": 0.02
+          },
+          "wrong": "Find the middle of the steep jump; it is above pH 7 for a weak acid."
+        }
+      ],
+      "hints": [
+        "The jump runs from about pH 7 to pH 11 here."
+      ],
+      "success": "Equivalence at {veq} mL."
+    },
+    {
+      "id": "half",
+      "title": "Half-equivalence volume",
+      "prompt": "Work out the volume at which half the acid has been neutralised.",
+      "inputs": [
+        {
+          "id": "vhalf",
+          "type": "number",
+          "label": "Half-equivalence volume",
+          "unit": "mL",
+          "answer": "veq/2",
+          "tolerance": {
+            "abs": 0.06
+          }
+        }
+      ],
+      "success": "Half-equivalence is at {vhalf} mL."
+    },
+    {
+      "id": "read",
+      "title": "Read the pKa",
+      "prompt": "Reset and titrate to exactly {vhalf} mL. Read the pH: it equals the pKa.",
+      "requiresHost": true,
+      "offline": {
+        "prompt": "Without the simulator: at {Ve/2|2} mL the pH meter reads {pKa|2}."
+      },
+      "live": [
+        {
+          "label": "Volume added",
+          "expr": "host.volumeAdded",
+          "unit": "mL",
+          "format": "2"
+        },
+        {
+          "label": "pH",
+          "expr": "host.pH",
+          "format": "2"
+        }
+      ],
+      "checks": [
+        {
+          "expr": "abs(host.volumeAdded - vhalf) <= 0.15",
+          "fail": "Bring the burette to {vhalf} mL first (reset and use 1 mL then 0.05 mL additions)."
+        }
+      ],
+      "inputs": [
+        {
+          "id": "pka",
+          "type": "number",
+          "label": "pKa of the acid",
+          "answer": "pKa",
+          "tolerance": {
+            "abs": 0.12
+          }
+        }
+      ],
+      "hints": [
+        "Read the pH meter at the half-equivalence volume, to two decimals."
+      ],
+      "success": "The acid's pKa is {pKa|2}, so Ka = {Ka|e3}."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-ka",
+      "type": "number",
+      "prompt": "Convert your pKa ({pKa|2}) to Ka. Give the value (e.g. 1.8e-5).",
+      "answer": "Ka",
+      "tolerance": {
+        "rel": 0.06
+      }
+    },
+    {
+      "id": "q-quarter",
+      "type": "number",
+      "prompt": "Predict the pH when one quarter of the acid has been neutralised.",
+      "answer": "pKa + log(1/3)",
+      "tolerance": {
+        "abs": 0.05
+      },
+      "explanation": "[A⁻]/[HA] = 1/3, so pH = pKa − 0.48."
+    },
+    {
+      "id": "q-eqph",
+      "type": "choice",
+      "prompt": "The pH at the equivalence point is…",
+      "options": [
+        {
+          "value": "gt7",
+          "label": "above 7, because A⁻ is a weak base"
+        },
+        {
+          "value": "7",
+          "label": "exactly 7"
+        },
+        {
+          "value": "lt7",
+          "label": "below 7"
+        }
+      ],
+      "answer": "gt7"
+    },
+    {
+      "id": "q-buffer",
+      "type": "choice",
+      "prompt": "Where on the curve does the solution resist pH change most?",
+      "options": [
+        {
+          "value": "half",
+          "label": "Around half-equivalence"
+        },
+        {
+          "value": "start",
+          "label": "At 0 mL"
+        },
+        {
+          "value": "eq",
+          "label": "At equivalence"
+        }
+      ],
+      "answer": "half"
+    }
+  ]
+}

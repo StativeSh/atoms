@@ -1,0 +1,259 @@
+{
+  "id": "crystal-density",
+  "title": "Calculate a metal's density from its unit cell",
+  "tool": "crystal",
+  "toolLabel": "Crystal Viewer",
+  "toolPage": "crystal.html",
+  "summary": "Count atoms per unit cell, then combine the cell edge and molar mass to calculate density.",
+  "level": "Intermediate",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-3"
+    ],
+    "AP": [
+      "Unit 2",
+      "Unit 3"
+    ],
+    "IB": [
+      "S2.3"
+    ],
+    "GCSE": [
+      "Bonding, structure and properties"
+    ]
+  },
+  "intro": "{metal.name} crystallises in the {metal.lattice} structure with cell edge a = {metal.a} pm and molar mass {metal.M} g/mol.",
+  "params": [
+    {
+      "name": "metal",
+      "label": "Metal",
+      "choices": [
+        {
+          "name": "Copper",
+          "lattice": "face-centred cubic (FCC)",
+          "preset": "fcc",
+          "Z": 4,
+          "M": 63.55,
+          "a": 361.5
+        },
+        {
+          "name": "Aluminium",
+          "lattice": "face-centred cubic (FCC)",
+          "preset": "fcc",
+          "Z": 4,
+          "M": 26.98,
+          "a": 404.95
+        },
+        {
+          "name": "Nickel",
+          "lattice": "face-centred cubic (FCC)",
+          "preset": "fcc",
+          "Z": 4,
+          "M": 58.69,
+          "a": 352.4
+        },
+        {
+          "name": "Gold",
+          "lattice": "face-centred cubic (FCC)",
+          "preset": "fcc",
+          "Z": 4,
+          "M": 196.97,
+          "a": 407.8
+        },
+        {
+          "name": "Iron",
+          "lattice": "body-centred cubic (BCC)",
+          "preset": "bcc",
+          "Z": 2,
+          "M": 55.85,
+          "a": 286.7
+        },
+        {
+          "name": "Sodium",
+          "lattice": "body-centred cubic (BCC)",
+          "preset": "bcc",
+          "Z": 2,
+          "M": 22.99,
+          "a": 429.1
+        },
+        {
+          "name": "Tungsten",
+          "lattice": "body-centred cubic (BCC)",
+          "preset": "bcc",
+          "Z": 2,
+          "M": 183.84,
+          "a": 316.5
+        },
+        {
+          "name": "Polonium",
+          "lattice": "simple cubic (SC)",
+          "preset": "sc",
+          "Z": 1,
+          "M": 209.0,
+          "a": 335.9
+        }
+      ]
+    },
+    {
+      "name": "acm",
+      "label": "a (cm)",
+      "expr": "metal.a*1e-10"
+    },
+    {
+      "name": "rho",
+      "label": "Density (g/cm³)",
+      "expr": "metal.Z*metal.M/(NA*acm^3)"
+    }
+  ],
+  "hostValues": {
+    "lattice": {
+      "direction": "set",
+      "type": "string",
+      "description": "Crystal preset id: 'sc', 'bcc', 'fcc', 'hcp' or 'diamond'."
+    }
+  },
+  "setup": {
+    "lattice": "metal.preset"
+  },
+  "stages": [
+    {
+      "id": "count",
+      "title": "Atoms per unit cell",
+      "prompt": "Corner atoms are shared by 8 cells, face atoms by 2, and body-centre atoms belong to one cell.",
+      "inputs": [
+        {
+          "id": "Z",
+          "type": "number",
+          "label": "Atoms per {metal.preset == 'fcc' ? 'FCC' : metal.preset == 'bcc' ? 'BCC' : 'SC'} unit cell",
+          "answer": "metal.Z",
+          "tolerance": {
+            "abs": 0
+          },
+          "mistakes": [
+            {
+              "if": "value == 14 || value == 9",
+              "feedback": "Count fractions: each corner atom contributes only 1/8 to this cell."
+            }
+          ]
+        }
+      ],
+      "hints": [
+        "8 corners × 1/8 = 1 atom.",
+        "FCC adds 6 faces × 1/2; BCC adds 1 body-centre atom."
+      ],
+      "success": "Z = {metal.Z}."
+    },
+    {
+      "id": "volume",
+      "title": "Cell volume",
+      "prompt": "Convert the edge to centimetres (1 pm = 10⁻¹⁰ cm) and cube it.",
+      "inputs": [
+        {
+          "id": "vol",
+          "type": "number",
+          "label": "Unit-cell volume",
+          "unit": "cm³",
+          "answer": "acm^3",
+          "tolerance": {
+            "rel": 0.02
+          }
+        }
+      ],
+      "hints": [
+        "a = {acm|e4} cm."
+      ],
+      "success": "V = {acm^3|e3} cm³."
+    },
+    {
+      "id": "mass",
+      "title": "Cell mass",
+      "prompt": "Each atom has mass M ÷ Nₐ.",
+      "inputs": [
+        {
+          "id": "cellMass",
+          "type": "number",
+          "label": "Mass of one unit cell",
+          "unit": "g",
+          "answer": "metal.Z*metal.M/NA",
+          "tolerance": {
+            "rel": 0.02
+          }
+        }
+      ],
+      "hints": [
+        "m = Z × M ÷ 6.022 × 10²³."
+      ],
+      "success": "m = {metal.Z*metal.M/NA|e3} g."
+    },
+    {
+      "id": "density",
+      "title": "Density",
+      "prompt": "Density = mass ÷ volume.",
+      "inputs": [
+        {
+          "id": "density",
+          "type": "number",
+          "label": "Density of {metal.name}",
+          "unit": "g/cm³",
+          "answer": "rho",
+          "tolerance": {
+            "rel": 0.02
+          }
+        }
+      ],
+      "success": "ρ = {rho|3s} g/cm³, close to the measured value for {metal.name}."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-radius",
+      "type": "number",
+      "prompt": "For {metal.name}, estimate the atomic radius from a (FCC: r = a√2/4; BCC: r = a√3/4; SC: r = a/2).",
+      "unit": "pm",
+      "answer": "metal.preset == 'fcc' ? metal.a*sqrt(2)/4 : metal.preset == 'bcc' ? metal.a*sqrt(3)/4 : metal.a/2",
+      "tolerance": {
+        "rel": 0.02
+      }
+    },
+    {
+      "id": "q-cn",
+      "type": "choice",
+      "prompt": "What is the coordination number in an FCC metal?",
+      "options": [
+        {
+          "value": "6",
+          "label": "6"
+        },
+        {
+          "value": "8",
+          "label": "8"
+        },
+        {
+          "value": "12",
+          "label": "12"
+        }
+      ],
+      "answer": "12"
+    },
+    {
+      "id": "q-pack",
+      "type": "choice",
+      "prompt": "Which packing is most efficient?",
+      "options": [
+        {
+          "value": "fcc",
+          "label": "FCC (74 %)"
+        },
+        {
+          "value": "bcc",
+          "label": "BCC (68 %)"
+        },
+        {
+          "value": "sc",
+          "label": "Simple cubic (52 %)"
+        }
+      ],
+      "answer": "fcc"
+    }
+  ]
+}

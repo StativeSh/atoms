@@ -1,0 +1,42 @@
+/* ChemVerse — Learn hub (layout only; tokens from ui.css). */
+.ln-header h1 { margin: 0 0 8px; font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); }
+.ln-lede { margin: 0 0 20px; max-width: 70ch; color: var(--muted-strong); }
+.ln-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 20px; }
+.ln-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; max-width: 100%; }
+.ln-field select { max-width: 100%; }
+.ln-field label { font-weight: 600; font-size: 14px; }
+.ln-grow { flex: 1 1 240px; }
+.ln-field input, .ln-field select {
+    min-height: 44px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 12px;
+    font: inherit; background: #fff; color: var(--ink);
+}
+.ln-count { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.ln-grid {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
+}
+.ln-card, .ln-toolcard {
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius-card); padding: 20px;
+}
+.ln-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ln-tool { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ln-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 980px; background: var(--chip); color: var(--muted-strong); white-space: nowrap; }
+.ln-badge-started { background: #FFF4DA; color: var(--text-amber); }
+.ln-badge-done { background: #E3F5EB; color: var(--text-green); }
+.ln-card-title { margin: 0; font-family: var(--font-display); font-size: 19px; line-height: 1.25; }
+.ln-summary { margin: 0; color: var(--muted-strong); }
+.ln-meta { margin: 0; font-size: 13px; color: var(--muted); }
+.ln-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ln-tag { font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--chip); color: var(--muted-strong); font-family: var(--font-mono); }
+.ln-tag-ngss { color: var(--text-teal); }
+.ln-tag-ap { color: var(--text-blue); }
+.ln-tag-ib { color: var(--text-violet); }
+.ln-tag-gcse { color: var(--text-orange); }
+.ln-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.ln-empty, .ln-error { color: var(--muted); }
+.ln-back { margin: 0 0 12px; }
+.ln-tools { margin-top: 36px; }
+.ln-tools h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; }
+.ln-tool-grid .ln-card-title { font-size: 17px; }
+.ln-tool-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

@@ -1,0 +1,281 @@
+/* ChemVerse — Reaction Kinetics (layout only; tokens from ui.css) */
+.kn-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.kn-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.kn-controls h2,
+.kn-main .panel > h2,
+.kn-model h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.kn-controls h2 { margin: 0; }
+
+.kn-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.kn-field label,
+.kn-check,
+.kn-fieldset legend {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-strong);
+}
+
+.kn-field select { width: 100%; }
+
+.kn-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.kn-label-row output {
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.kn-num {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    font: 500 13px var(--font-mono);
+    color: var(--muted-strong);
+}
+
+.kn-num input {
+    width: 96px;
+    padding: 0 10px;
+    font: 500 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.kn-num input:disabled {
+    background: var(--chip);
+    color: var(--muted-strong);
+}
+
+.kn-field input[type="range"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.kn-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.kn-fieldset legend { margin-bottom: 6px; padding: 0; }
+
+.kn-check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.kn-arr {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.kn-arr.is-off { color: var(--muted-strong); }
+
+.kn-hint {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.kn-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.kn-stage { padding: 20px 24px 24px; }
+
+.kn-stage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kn-stage-head h2 { margin: 0; }
+
+#conc-canvas {
+    aspect-ratio: 720 / 330;
+    border-radius: 18px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+.kn-time {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.kn-grow { flex: 1; }
+
+.kn-readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.kn-lin {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.kn-lin figure {
+    margin: 0;
+    min-width: 0;
+}
+
+.kn-lin canvas,
+.kn-pair canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    background: var(--ground);
+    border: 1px solid var(--card-edge);
+}
+
+.kn-lin canvas { aspect-ratio: 320 / 230; }
+#arr-canvas, #profile-canvas { aspect-ratio: 420 / 280; }
+#particle-canvas { aspect-ratio: 420 / 150; }
+
+.kn-lin figcaption {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted-strong);
+}
+
+.kn-lin figcaption.is-best { color: var(--text-green); font-weight: 600; }
+
+.kn-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.kn-pair > section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.kn-pair .panel-title { margin: 4px 0 8px; }
+
+.kn-buttons,
+.kn-guess-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kn-fit {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.kn-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.kn-table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 400 13px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.kn-table th,
+.kn-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.kn-table th {
+    font: 600 12px var(--font-body);
+    color: var(--muted);
+}
+
+.kn-mystery p { margin: 0 0 12px; }
+
+.kn-guess {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+}
+
+.kn-feedback {
+    min-height: 1.4em;
+    margin-top: 12px !important;
+    font-weight: 500;
+}
+
+.kn-feedback.is-right { color: var(--text-green); }
+.kn-feedback.is-wrong { color: var(--text-red); }
+
+.kn-model {
+    line-height: 1.55;
+    font-size: 15px;
+}
+
+.kn-model p { margin: 10px 0 0; }
+.kn-model ul { margin: 8px 0 0; padding-left: 1.3rem; }
+
+@media (max-width: 1000px) {
+    .kn-layout { grid-template-columns: minmax(0, 1fr); }
+    .kn-main { order: -1; }
+}
+
+@media (max-width: 760px) {
+    .kn-lin,
+    .kn-pair { grid-template-columns: minmax(0, 1fr); }
+    .kn-stage { padding: 16px; }
+}

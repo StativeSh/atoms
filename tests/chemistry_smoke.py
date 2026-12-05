@@ -1,55 +1,16 @@
 """Run with python3 tests/chemistry_smoke.py (Playwright and Chromium required)."""
 
-import os
-import shutil
-import threading
+import sys
 import unittest
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from harness import ChemTestCase  # noqa: E402
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *_args):
-        pass
-
-
-class ChemistrySmoke(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        handler = partial(QuietHandler, directory=str(Path(__file__).resolve().parents[1]))
-        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
-        cls.addClassCleanup(cls.server.server_close)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.addClassCleanup(cls.server.shutdown)
-        playwright = sync_playwright().start()
-        cls.addClassCleanup(playwright.stop)
-        executable = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium')
-        cls.browser = playwright.chromium.launch(
-            executable_path=executable, args=['--enable-unsafe-swiftshader']
-        )
-        cls.addClassCleanup(cls.browser.close)
-
-    def setUp(self):
-        self.page = self.browser.new_page()
-        self.addCleanup(self.page.close)
-        self.page.route('https://**/*', lambda route: route.abort())
-        self.errors = []
-        self.page.on('pageerror', lambda error: self.errors.append(str(error)))
-
-    def tearDown(self):
-        self.assertEqual(self.errors, [])
-
-    def open(self, path):
-        self.page.goto(f'http://127.0.0.1:{self.server.server_port}/{path}')
-
-    def slider(self, selector, value):
-        self.page.locator(selector).evaluate(
-            '(el, value) => { el.value = value; el.dispatchEvent(new Event("input")); }', value
-        )
-
+class ChemistrySmoke(ChemTestCase):
     def test_titration(self):
         self.open('titration.html')
         ph = self.page.locator('#ph-val')
@@ -89,7 +50,7 @@ class ChemistrySmoke(unittest.TestCase):
         self.open('reaction-lab.html')
         self.page.get_by_role('button', name='Water Formation', exact=False).click()
         expect(self.page.locator('#eq-text')).to_contain_text('2H₂O(g)')
-        expect(self.page.locator('#thermo-dg .thermo-value')).to_have_text('-109.3')
+        expect(self.page.locator('#thermo-dg .thermo-value')).to_have_text('-457.2')  # kJ/mol (default unit)
         expect(self.page.locator('#thermo-spont .thermo-value')).to_have_text('Products favored')
 
     def test_organic_presets(self):
@@ -121,27 +82,36 @@ class ChemistrySmoke(unittest.TestCase):
         expect(self.page.get_by_text('279 nm', exact=True)).to_be_visible()
 
     def test_guided_investigation(self):
+        # The unknown-acid investigation runs on investigate.js (seeded unknown);
+        # ?investigation=unknown-acid is an alias of titration-unknown-acid.
         self.open('index.html')
         self.page.get_by_role('link', name='Run the titration investigation').click()
+        expect(self.page.locator('.ci-root')).to_be_visible()
         expect(self.page.locator('#analyte-conc-val')).to_have_text('Unknown')
         expect(self.page.locator('#eq-point')).to_be_hidden()
         expect(self.page.locator('#btn-add-5')).to_be_disabled()
-        self.page.locator('#predicted-volume').fill('22')
-        self.page.get_by_role('button', name='Record prediction').click()
-        self.page.locator('#measured-volume').fill('20')
-        self.page.get_by_role('button', name='Record measurement').click()
-        expect(self.page.locator('#investigation-feedback')).to_contain_text('Continue the titration')
-        for _ in range(4):
+        ca, ve = self.page.evaluate("[ChemVerseHost.get('analyteConc'), ChemVerseHost.get('equivalenceVolume')]")
+        stage = lambda sid: self.page.locator(f'.ci-stage[data-stage="{sid}"]')
+        stage('predict').get_by_label('Predicted equivalence volume').fill('22')
+        stage('predict').get_by_role('button', name='Record').click()
+        expect(self.page.locator('#btn-add-5')).to_be_enabled()
+        measure = stage('measure')
+        measure.get_by_label('Measured equivalence volume').fill(f'{ve:.2f}')
+        measure.get_by_role('button', name='Check').click()
+        expect(measure.locator('.ci-feedback')).to_contain_text('Continue the titration')
+        for _ in range(int(ve // 5)):
             self.page.locator('#btn-add-5').click()
+        self.page.evaluate(f'ChemVerseHost.set("add", {ve - 5 * int(ve // 5):.2f})')
         expect(self.page.locator('#ph-val')).to_have_text('7.00')
-        self.page.get_by_role('button', name='Record measurement').click()
-        self.page.locator('#mole-relationship').select_option('double')
-        self.page.locator('#calculated-concentration').fill('0.080')
-        self.page.get_by_role('button', name='Check my calculation').click()
-        expect(self.page.locator('#investigation-feedback')).to_contain_text('One mole')
-        self.page.locator('#mole-relationship').select_option('equal')
-        self.page.get_by_role('button', name='Check my calculation').click()
-        expect(self.page.locator('#investigation-feedback')).to_contain_text('Correct. The acid is 0.080 M')
+        measure.get_by_role('button', name='Check').click()
+        calc = stage('calculate')
+        calc.locator('select').select_option('double')
+        calc.get_by_label('Acid concentration').fill(f'{ca:.3f}')
+        calc.get_by_role('button', name='Check').click()
+        expect(calc.locator('.ci-feedback')).to_contain_text('One mole')
+        calc.locator('select').select_option('equal')
+        calc.get_by_role('button', name='Check').click()
+        expect(calc.locator('.ci-feedback')).to_contain_text(f'Correct. The acid is {ca:.3f} M')
         self.page.get_by_role('link', name='Free exploration').click()
         expect(self.page.locator('#analyte-conc')).to_be_enabled()
 

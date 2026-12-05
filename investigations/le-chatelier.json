@@ -1,0 +1,339 @@
+{
+  "id": "le-chatelier",
+  "title": "Predict shifts with Le Chatelier's principle",
+  "tool": "equilibrium",
+  "toolLabel": "Equilibrium",
+  "toolPage": "equilibrium.html",
+  "summary": "Predict how an equilibrium responds to changes in concentration, pressure and temperature, then confirm with Q versus K.",
+  "level": "Intermediate",
+  "minutes": 20,
+  "curriculum": {
+    "NGSS": [
+      "HS-PS1-6"
+    ],
+    "AP": [
+      "Unit 7"
+    ],
+    "IB": [
+      "R2.3"
+    ],
+    "GCSE": [
+      "Energy changes",
+      "Rates of reaction"
+    ]
+  },
+  "intro": "Consider {rx.eq} (ΔH = {rx.dH} kJ/mol) at equilibrium in a closed vessel. K = {K} at this temperature.",
+  "params": [
+    {
+      "name": "rx",
+      "label": "Equilibrium",
+      "choices": [
+        {
+          "eq": "N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)",
+          "A": "N₂",
+          "B": "H₂",
+          "C": "NH₃",
+          "a": 1,
+          "b": 3,
+          "c": 2,
+          "dH": -92,
+          "right": [
+            "coolT",
+            "compress",
+            "addReactant",
+            "removeProduct"
+          ],
+          "id": "haber"
+        },
+        {
+          "eq": "N₂O₄(g) ⇌ 2 NO₂(g)",
+          "A": "N₂O₄",
+          "B": "",
+          "C": "NO₂",
+          "a": 1,
+          "b": 0,
+          "c": 2,
+          "dH": 57,
+          "right": [
+            "heatT",
+            "expand",
+            "addReactant",
+            "removeProduct"
+          ],
+          "id": "n2o4"
+        },
+        {
+          "eq": "2 SO₂(g) + O₂(g) ⇌ 2 SO₃(g)",
+          "A": "SO₂",
+          "B": "O₂",
+          "C": "SO₃",
+          "a": 2,
+          "b": 1,
+          "c": 2,
+          "dH": -198,
+          "right": [
+            "coolT",
+            "compress",
+            "addReactant",
+            "removeProduct"
+          ],
+          "id": "contact"
+        },
+        {
+          "eq": "H₂(g) + I₂(g) ⇌ 2 HI(g)",
+          "A": "H₂",
+          "B": "I₂",
+          "C": "HI",
+          "a": 1,
+          "b": 1,
+          "c": 2,
+          "dH": -9.4,
+          "right": [
+            "coolT",
+            "addReactant",
+            "removeProduct"
+          ],
+          "id": "hi"
+        }
+      ]
+    },
+    {
+      "name": "K",
+      "label": "K",
+      "choices": [
+        0.5,
+        2.0,
+        4.0,
+        10.0,
+        50.0
+      ]
+    },
+    {
+      "name": "cA",
+      "label": "[A] (M)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "name": "cB",
+      "label": "[B] (M)",
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "name": "cC",
+      "label": "[C] (M)",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "name": "Q",
+      "label": "Q",
+      "expr": "cC^rx.c/(cA^rx.a*cB^rx.b)"
+    }
+  ],
+  "constraints": [
+    "abs(log(Q/K)) > 0.1"
+  ],
+  "hostValues": {
+    "reaction": {
+      "direction": "set",
+      "type": "string",
+      "description": "Equilibrium preset id in the Equilibrium tool: 'haber', 'n2o4' or 'hi' ('contact' has no preset and is ignored)."
+    }
+  },
+  "stages": [
+    {
+      "id": "shifts",
+      "title": "Which changes favour products?",
+      "prompt": "Le Chatelier: the system shifts to partly oppose a change.",
+      "inputs": [
+        {
+          "id": "rightShifts",
+          "type": "multi",
+          "label": "Which changes shift the equilibrium toward {rx.C}?",
+          "options": [
+            {
+              "value": "heatT",
+              "label": "Raise the temperature"
+            },
+            {
+              "value": "coolT",
+              "label": "Lower the temperature"
+            },
+            {
+              "value": "compress",
+              "label": "Compress (increase pressure)"
+            },
+            {
+              "value": "expand",
+              "label": "Expand (decrease pressure)"
+            },
+            {
+              "value": "addReactant",
+              "label": "Add more {rx.A}"
+            },
+            {
+              "value": "removeProduct",
+              "label": "Remove {rx.C}"
+            },
+            {
+              "value": "catalyst",
+              "label": "Add a catalyst"
+            }
+          ],
+          "answerExpr": "rx.right",
+          "mistakes": [
+            {
+              "if": "includes(value, 'catalyst')",
+              "feedback": "A catalyst speeds up both directions equally; it does not shift the equilibrium."
+            }
+          ],
+          "wrong": "Check each change separately: count gas moles ({rx.a + rx.b} → {rx.c}) for pressure and use the sign of ΔH for temperature."
+        }
+      ],
+      "hints": [
+        "Exothermic forward reaction: heat is a 'product'.",
+        "Higher pressure favours the side with fewer moles of gas."
+      ],
+      "success": "Correct."
+    },
+    {
+      "id": "q",
+      "title": "Calculate Q",
+      "prompt": "A mixture has [{rx.A}] = {cA|2} M{rx.b > 0 ? ', [' + rx.B + '] = ' + cB + ' M' : ''} and [{rx.C}] = {cC|2} M.",
+      "inputs": [
+        {
+          "id": "qval",
+          "type": "number",
+          "label": "Reaction quotient Q",
+          "answer": "Q",
+          "tolerance": {
+            "rel": 0.03
+          }
+        }
+      ],
+      "hints": [
+        "Q = [{rx.C}]^{rx.c} ÷ ([{rx.A}]^{rx.a}{rx.b > 0 ? ' × [' + rx.B + ']^' + rx.b : ''})."
+      ],
+      "success": "Q = {Q|3s}."
+    },
+    {
+      "id": "direction",
+      "title": "Which way?",
+      "prompt": "Compare Q = {Q|3s} with K = {K}.",
+      "inputs": [
+        {
+          "id": "dir",
+          "type": "choice",
+          "label": "Which way does the reaction go to reach equilibrium?",
+          "options": [
+            {
+              "value": "forward",
+              "label": "Forward (toward {rx.C})"
+            },
+            {
+              "value": "reverse",
+              "label": "Reverse (toward {rx.A})"
+            },
+            {
+              "value": "none",
+              "label": "No net change"
+            }
+          ],
+          "answerExpr": "Q < K ? 'forward' : 'reverse'"
+        }
+      ],
+      "hints": [
+        "Q < K: too few products, so the forward reaction runs."
+      ],
+      "success": "Right."
+    },
+    {
+      "id": "temperature",
+      "title": "Temperature and K",
+      "prompt": "Only a temperature change alters the value of K.",
+      "inputs": [
+        {
+          "id": "kT",
+          "type": "choice",
+          "label": "If the temperature is raised, K…",
+          "options": [
+            {
+              "value": "up",
+              "label": "increases"
+            },
+            {
+              "value": "down",
+              "label": "decreases"
+            },
+            {
+              "value": "same",
+              "label": "stays the same"
+            }
+          ],
+          "answerExpr": "rx.dH > 0 ? 'up' : 'down'"
+        }
+      ],
+      "success": "With ΔH = {rx.dH} kJ/mol, raising T {rx.dH > 0 ? 'increases' : 'decreases'} K."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q-reverse",
+      "type": "number",
+      "prompt": "What is K for the reverse reaction?",
+      "answer": "1/K",
+      "tolerance": {
+        "rel": 0.02
+      }
+    },
+    {
+      "id": "q-cat",
+      "type": "choice",
+      "prompt": "What does a catalyst do to an equilibrium?",
+      "options": [
+        {
+          "value": "faster",
+          "label": "Reaches the same equilibrium faster"
+        },
+        {
+          "value": "right",
+          "label": "Shifts it right"
+        },
+        {
+          "value": "k",
+          "label": "Increases K"
+        }
+      ],
+      "answer": "faster"
+    },
+    {
+      "id": "q-inert",
+      "type": "choice",
+      "prompt": "Adding argon at constant volume…",
+      "options": [
+        {
+          "value": "none",
+          "label": "does not shift the equilibrium"
+        },
+        {
+          "value": "right",
+          "label": "shifts it right"
+        },
+        {
+          "value": "left",
+          "label": "shifts it left"
+        }
+      ],
+      "answer": "none",
+      "explanation": "Partial pressures of the reacting gases are unchanged."
+    }
+  ],
+  "setup": {
+    "reaction": "rx.id"
+  }
+}
