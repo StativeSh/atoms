@@ -272,6 +272,8 @@ const S = {
     showLabels: initial.labels, showLonePairs: initial.lp, showDipole: initial.dipole, showAxes: initial.axes,
     autoRotate: false,
     vsepr: null, dipole: null,
+    base: null,      // the experimental molecule; S.mol is a copy once the force field moves atoms
+    ffEnergy: null,  // last force-field strain energy (kJ/mol)
 };
 const listeners = [];
 function emit() { listeners.forEach(cb => { try { cb(hostSnapshot()); } catch (e) { console.error(e); } }); }
@@ -722,7 +724,8 @@ function updateInfoPanel() {
         comment = 'No gas-phase measurement included for comparison.';
     }
     $('dipole-comment').textContent = comment;
-    $('dipole-source').textContent = mol.source ? `Geometry and μ: ${mol.source}` : '';
+    $('dipole-source').textContent = mol.source
+        ? (mol !== S.base ? `Showing a force-field geometry. Experimental geometry and μ: ${mol.source}` : `Geometry and μ: ${mol.source}`) : '';
 }
 
 function summaryText() {
@@ -744,7 +747,11 @@ function rebuild(keepView) {
 
 function selectMolecule(mol, opts) {
     opts = opts || {};
+    stopRelax();
     S.mol = mol;
+    S.base = mol;
+    S.ffEnergy = null;
+    resetFFReadout();
     S.vsepr = analyseVSEPR(mol);
     S.dipole = dipoleModel(mol);
     document.querySelectorAll('.mol-btn').forEach(b => {
@@ -769,6 +776,7 @@ function buildMoleculeGrid() {
         btn.type = 'button';
         btn.dataset.id = mol.id;
         btn.dataset.search = [mol.name, mol.formula, mol.ascii, mol.id, mol.iupac || ''].join(' ').toLowerCase();
+        btn.dataset.category = mol.category;
         btn.setAttribute('aria-pressed', 'false');
         btn.append(el('span', 'mol-btn-name', mol.name), el('span', 'mol-btn-formula', mol.formula));
         btn.addEventListener('click', () => selectMolecule(mol));
@@ -776,17 +784,28 @@ function buildMoleculeGrid() {
     });
     grid.appendChild(frag);
     $('mol-count').textContent = `${MOLECULES.length} molecules`;
+    const select = $('mol-category');
+    if (select) {
+        for (const [key, label] of Object.entries(CATEGORIES)) {
+            const n = MOLECULES.filter(m => m.category === key).length;
+            if (!n) continue;
+            const opt = el('option', null, `${label} (${n})`);
+            opt.value = key;
+            select.appendChild(opt);
+        }
+    }
 }
 
 function filterMolecules(query) {
     const q = query.trim().toLowerCase();
+    const cat = $('mol-category') ? $('mol-category').value : '';
     let shown = 0;
     document.querySelectorAll('.mol-btn').forEach(b => {
-        const hit = !q || b.dataset.search.includes(q);
+        const hit = (!q || b.dataset.search.includes(q)) && (!cat || b.dataset.category === cat);
         b.hidden = !hit;
         if (hit) shown++;
     });
-    $('mol-count').textContent = q ? `${shown} of ${MOLECULES.length} molecules` : `${MOLECULES.length} molecules`;
+    $('mol-count').textContent = q || cat ? `${shown} of ${MOLECULES.length} molecules` : `${MOLECULES.length} molecules`;
     $('search-empty').hidden = shown > 0;
 }
 
@@ -849,6 +868,10 @@ function wireControls() {
 
     const search = $('mol-search');
     search.addEventListener('input', () => filterMolecules(search.value));
+    if ($('mol-category')) $('mol-category').addEventListener('change', () => filterMolecules(search.value));
+    $('btn-ff-perturb').addEventListener('click', () => { perturbAtoms(); });
+    $('btn-ff-relax').addEventListener('click', () => { relaxAtoms(); });
+    $('btn-ff-restore').addEventListener('click', restoreExperimental);
     search.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
             const first = [...document.querySelectorAll('.mol-btn')].find(b => !b.hidden);
@@ -891,8 +914,129 @@ function registerExplain() {
         'Lobes show non-bonding electron pairs. Their directions come from minimising repulsion with the bonds and with each other.');
     ChemExplain.register('#color-charge', 'Partial charge colouring',
         'Partial charges from the same Δχ bond-dipole model: red atoms are δ−, blue atoms are δ+.');
+    ChemExplain.register('#ff-section', 'Force-field relax',
+        'A force field treats bonds as springs (rest length from covalent radii and bond order), angles as hinges (ideal angle from VSEPR, 2.5° tighter per lone pair), adds torsion barriers and van der Waals repulsion, then slides the atoms downhill in energy (FIRE minimiser). Perturb, then Relax, to watch the structure find its minimum, and compare it with experiment.');
     ChemExplain.register('#bond-section', 'Bond polarity',
         'Δχ < 0.4 nonpolar, 0.4–1.7 polar, > 1.7 ionic. Percent ionic character uses Pauling’s 1 − exp(−Δχ²/4).');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FORCE-FIELD RELAX (maths in forcefield.js, a classic script loaded on demand)
+// ═══════════════════════════════════════════════════════════════
+
+const ffReady = import('./forcefield.js')
+    .then(() => window.ChemForceField || null)
+    .catch(err => { console.warn('[mol3d] forcefield.js not available', err); return null; });
+const ff = { model: null, modelFor: null, raf: 0, resolve: null, seed: 1 };
+
+/** The force-field model is built from the experimental structure (it fixes axial/equatorial sites). */
+function ffModel(F) {
+    if (ff.modelFor !== S.base) { ff.model = F.build(S.base); ff.modelFor = S.base; }
+    return ff.model;
+}
+
+function stopRelax() {
+    if (ff.raf) cancelAnimationFrame(ff.raf);
+    ff.raf = 0;
+    if (ff.resolve) { const r = ff.resolve; ff.resolve = null; r(null); }
+    const btn = $('btn-ff-relax');
+    if (btn) btn.disabled = false;
+}
+
+function setCoords(x) {
+    if (S.mol === S.base) S.mol = { ...S.base, atoms: S.base.atoms.map(a => ({ ...a, pos: [...a.pos] })) };
+    S.mol.atoms.forEach((a, i) => { a.pos = [x[3 * i], x[3 * i + 1], x[3 * i + 2]]; });
+    S.vsepr = analyseVSEPR(S.mol);
+    S.dipole = dipoleModel(S.mol);
+    rebuild(true);
+}
+
+function resetFFReadout() {
+    const out = $('ff-readout');
+    if (!out) return;
+    out.replaceChildren('Experimental geometry. ', el('strong', null, 'Perturb'), ' jumbles the atoms; ',
+        el('strong', null, 'Relax'), ' minimises a simple force field.');
+    $('btn-ff-restore').disabled = true;
+}
+
+function showFF(F, label, st) {
+    const cmp = F.compare(ffModel(F), F.toFlat(S.mol.atoms), F.toFlat(S.base.atoms));
+    const parts = [el('strong', null, label), ` · strain energy ${st.energy.toFixed(1)} kJ/mol`];
+    if (st.steps) parts.push(` · ${st.steps} steps · max force ${st.maxForce.toFixed(2)} kJ mol⁻¹ Å⁻¹`);
+    parts.push(` · vs experiment: bonds ±${cmp.bondRMS.toFixed(3)} Å, angles ±${cmp.angleRMS.toFixed(1)}°`);
+    $('ff-readout').replaceChildren(...parts);
+    return cmp;
+}
+
+function finishFF(message) {
+    updateInfoPanel();
+    if (a11y) a11y.update(summaryText());
+    $('ff-status').textContent = message;
+    $('btn-ff-restore').disabled = S.mol === S.base;
+    emit();
+}
+
+/** Displace every atom at random (seeded) by up to `amp` Å. Resolves to the new strain energy. */
+async function perturbAtoms(amp) {
+    const F = await ffReady;
+    if (!F || !S.base) return null;
+    stopRelax();
+    const a = amp ?? 0.3;
+    const x = F.perturb(F.toFlat(S.mol.atoms), a, ff.seed++);
+    setCoords(x);
+    const st = { energy: F.energy(ffModel(F), x).total, steps: 0 };
+    S.ffEnergy = st.energy;
+    showFF(F, 'Perturbed', st);
+    finishFF(`Atoms displaced at random by up to ${a} Å. Strain energy ${st.energy.toFixed(1)} kJ/mol. Press Relax to minimise.`);
+    return st.energy;
+}
+
+/** Minimise the force-field energy, animated unless reduced motion is on. Resolves to the final state. */
+async function relaxAtoms() {
+    const F = await ffReady;
+    if (!F || !S.base) return null;
+    stopRelax();
+    const min = F.createMinimizer(ffModel(F), F.toFlat(S.mol.atoms));
+    const done = st => {
+        ff.raf = 0;
+        ff.resolve = null;
+        $('btn-ff-relax').disabled = false;
+        setCoords(min.x);
+        S.ffEnergy = st.energy;
+        const cmp = showFF(F, st.converged ? 'Relaxed' : 'Stopped', st);
+        finishFF(`${st.converged ? 'Converged' : 'Stopped'} after ${st.steps} steps: strain energy ${st.energy.toFixed(1)} kJ/mol. ` +
+            `Bond lengths differ from experiment by ${cmp.bondRMS.toFixed(3)} Å and angles by ${cmp.angleRMS.toFixed(1)}° (RMS).`);
+        return st;
+    };
+    if (!gl || (CV && CV.prefs.reducedMotion())) {
+        let st = min.state();
+        while (!st.done) st = min.step(500);
+        return done(st);
+    }
+    $('btn-ff-relax').disabled = true;
+    return new Promise(resolve => {
+        ff.resolve = resolve;
+        const tick = () => {
+            const st = min.step(2);
+            setCoords(min.x);
+            showFF(F, 'Relaxing', st);
+            if (st.done) resolve(done(st));
+            else ff.raf = requestAnimationFrame(tick);
+        };
+        ff.raf = requestAnimationFrame(tick);
+    });
+}
+
+function restoreExperimental() {
+    stopRelax();
+    if (!S.base || S.mol === S.base) return;
+    S.mol = S.base;
+    S.ffEnergy = null;
+    S.vsepr = analyseVSEPR(S.mol);
+    S.dipole = dipoleModel(S.mol);
+    rebuild(true);
+    resetFFReadout();
+    finishFF('Experimental geometry restored.');
 }
 
 // ─── Investigation / host adapter ───
@@ -904,6 +1048,8 @@ function hostSnapshot() {
         idealAngle: vs.ideal ?? null, dipoleModel: S.dipole ? Number(S.dipole.magnitude.toFixed(2)) : null,
         dipoleExp: mol?.mu ?? null, polar: mol ? ((mol.mu ?? S.dipole.magnitude) >= 0.05) : null,
         showLonePairs: S.showLonePairs, showDipole: S.showDipole,
+        category: mol?.category, structure: mol && mol !== S.base ? 'force-field' : 'experimental',
+        ffEnergy: S.ffEnergy === null ? null : Number(S.ffEnergy.toFixed(2)),
     };
 }
 window.ChemVerseHost = {
@@ -927,7 +1073,9 @@ window.ChemVerseHost = {
 };
 // Debug / test hook
 window.Mol3D = { analyseVSEPR, dipoleModel, lonePairDirections, neighbours, findMolecule, molecules: MOLECULES,
-    frames: () => (gl ? gl.frames : 0), webgl: !!gl, orbit, zoom };
+    frames: () => (gl ? gl.frames : 0), webgl: !!gl, orbit, zoom,
+    relax: relaxAtoms, perturb: perturbAtoms, restore: restoreExperimental, forceField: () => ffReady,
+    current: () => S.mol };
 
 // ─── Init ───
 buildMoleculeGrid();

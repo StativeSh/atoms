@@ -41,6 +41,30 @@ class LearnHub(ChemTestCase):
         self.page.locator('#ln-status').select_option('done')
         expect(cards).to_have_count(1)
 
+    def test_curriculum_filter_covers_tools(self):
+        self.open('learn.html')
+        tools = self.page.locator('.ln-toolcard')
+        expect(tools).to_have_count(19)
+        expect(self.page.locator('#ln-tools-count')).to_have_text('19 of 19 tools')
+        # Tags that only tools carry (no investigation yet) are offered too.
+        self.page.locator('#ln-curriculum').select_option('NGSS:HS-PS1-8')
+        expect(tools).to_have_count(1)
+        expect(tools.first).to_contain_text('Nuclear Decay')
+        expect(self.page.locator('.ln-card')).to_have_count(0)
+        expect(self.page.locator('#ln-tools-title')).to_have_text('Tools for HS-PS1-8')
+        self.assertIn('tag=NGSS%3AHS-PS1-8', self.page.url)
+        self.page.locator('#ln-curriculum').select_option('IB:R2.3')
+        expect(tools).to_have_count(3)  # reaction lab, equilibrium, solubility
+        # Progress badges on tool cards; a ?tag= link opens pre-filtered.
+        self.page.evaluate("""localStorage.setItem('chemverse.progress', JSON.stringify({
+            'quiz/kinetics': {completed: true, score: 1, attempts: 1, ts: 1}}))""")
+        self.open('learn.html?tag=AP%3AUnit%205')
+        expect(self.page.locator('#ln-curriculum')).to_have_value('AP:Unit 5')
+        card = self.page.locator('.ln-toolcard[data-tool="kinetics"]')
+        expect(card).to_contain_text('Quiz passed')
+        expect(card).to_contain_text('0 of 1 investigation done')
+        expect(self.page.locator('.ln-card[data-id="rate-law-order"]')).to_be_visible()
+
     def test_runner_works_without_a_tool(self):
         self.open('learn.html?investigation=titration-unknown-acid&seed=5')
         expect(self.page.locator('.ci-title')).to_have_text('Find the concentration of an unknown acid')

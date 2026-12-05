@@ -22,7 +22,7 @@ class Mol3DTest(ChemTestCase):
     def test_dataset_size_and_geometry(self):
         self.open('mol3d.html')
         ids = self.page.evaluate('window.ChemVerseHost.molecules()')
-        self.assertGreaterEqual(len(ids), 40)
+        self.assertGreaterEqual(len(ids), 100)
         self.assertEqual(len(ids), len(set(ids)))
         # Every bond length is chemically sensible (0.7–2.5 Å) and no atoms overlap.
         bad = self.page.evaluate('''() => {
@@ -120,6 +120,70 @@ class Mol3DTest(ChemTestCase):
         angle = self.page.locator('.info-item').filter(has_text='Bond Angle').locator('.info-item-value')
         expect(angle).to_have_text('116.8°')
         self.page.wait_for_url('**molecule=ozone**')
+
+    def test_category_filter_and_new_molecules(self):
+        self.open('mol3d.html')
+        select = self.page.locator('#mol-category')
+        select.select_option('aromatic')
+        visible = self.page.locator('.mol-btn:visible')
+        self.assertGreaterEqual(visible.count(), 8)
+        expect(self.page.locator('#mol-count')).to_contain_text('of')
+        self.page.locator('#mol-search').fill('pyridine')
+        expect(visible).to_have_count(1)
+        visible.first.click()
+        expect(self.page.locator('#info-name')).to_have_text('Pyridine')
+        self.assertEqual(self.host('category'), 'aromatic')
+        select.select_option('')
+        self.page.locator('#mol-search').fill('')
+        # Every molecule cites its own source and has a category
+        missing = self.page.evaluate('Mol3D.molecules.filter(m => !m.source || !m.category).map(m => m.id)')
+        self.assertEqual(missing, [])
+        for mol, axe in (('IF7', 'AX₇'), ('IF5', 'AX₅E'), ('BrF3', 'AX₃E₂'), ('toluene', 'AX₃')):
+            self.assertTrue(self.page.evaluate('m => window.ChemVerseHost.set("molecule", m)', mol), mol)
+            self.assertEqual(self.host('axe'), axe, mol)
+        self.assertEqual(self.host('shape'), 'Trigonal planar')
+
+    def test_force_field_relax(self):
+        self.open('mol3d.html?molecule=water')
+        self.page.wait_for_function('Mol3D.forceField().then(f => !!f)')
+        self.assertTrue(self.page.evaluate('Mol3D.forceField().then(f => !!f)'))
+        self.page.locator('#btn-ff-perturb').click()
+        expect(self.page.locator('#ff-readout')).to_contain_text('Perturbed')
+        self.assertEqual(self.host('structure'), 'force-field')
+        perturbed = self.host('ffEnergy')
+        self.page.locator('#btn-ff-relax').click()
+        expect(self.page.locator('#ff-readout')).to_contain_text('Relaxed', timeout=10000)
+        self.assertLess(self.host('ffEnergy'), perturbed)
+        self.assertGreater(self.host('bondAngle'), 104)
+        self.assertLess(self.host('bondAngle'), 106)
+        expect(self.page.locator('#ff-status')).to_contain_text('Converged')
+        expect(self.page.locator('#dipole-source')).to_contain_text('force-field')
+        # Restore the experimental structure
+        self.page.locator('#btn-ff-restore').click()
+        self.assertEqual(self.host('structure'), 'experimental')
+        self.assertAlmostEqual(self.host('bondAngle'), 104.5, delta=0.05)
+        expect(self.page.locator('#btn-ff-restore')).to_be_disabled()
+        # CO2: perturb bends it, relax straightens it
+        self.page.evaluate('window.ChemVerseHost.set("molecule", "CO2")')
+        self.page.evaluate('Mol3D.perturb(0.3)')
+        self.page.evaluate('Mol3D.relax()')
+        self.assertGreater(self.host('bondAngle'), 179)
+        # Changing molecule returns to experimental data
+        self.page.evaluate('window.ChemVerseHost.set("molecule", "methane")')
+        self.assertEqual(self.host('structure'), 'experimental')
+
+    def test_force_field_reduced_motion(self):
+        page = self.browser.new_page(reduced_motion='reduce')
+        self.addCleanup(page.close)
+        page.goto(f'{self.base_url}/mol3d.html?molecule=methane')
+        page.wait_for_function('Mol3D.forceField().then(f => !!f)')
+        page.evaluate('Mol3D.perturb(0.3)')
+        before = page.evaluate('Mol3D.frames()')
+        state = page.evaluate('Mol3D.relax().then(s => ({ steps: s.steps, converged: s.converged }))')
+        self.assertTrue(state['converged'])
+        self.assertLessEqual(page.evaluate('Mol3D.frames()') - before, 3, 'no per-step animation')
+        angle = page.evaluate('window.ChemVerseHost.get("bondAngle")')
+        self.assertAlmostEqual(angle, 109.5, delta=1.0)
 
     def test_unknown_molecule_and_url_state(self):
         self.open('mol3d.html?molecule=unobtainium')

@@ -98,7 +98,7 @@
         const tags = ['NGSS', 'AP', 'IB', 'GCSE'].flatMap(fw => ((t.curriculum || {})[fw] || []).map(tag =>
             h('li', { className: `ln-tag ln-tag-${fw.toLowerCase()}`, title: tagTitle(fw, tag) }, h('span', { className: 'sr-only' }, `${FRAMEWORK_LABELS[fw] || fw} `), tagLabel(fw, tag))));
         const done = p && p.investigations && p.completed === p.investigations;
-        return h('li', { className: 'ln-card ln-toolcard', 'data-tool': id, 'aria-labelledby': titleId },
+        return h('li', { className: 'ln-toolcard', 'data-tool': id, 'aria-labelledby': titleId },
             h('h3', { className: 'ln-card-title', id: titleId }, t.label),
             h('ul', { className: 'ln-tags', 'aria-label': 'Curriculum tags' }, tags),
             h('ul', { className: 'ln-tool-badges', 'aria-label': 'Your progress' },

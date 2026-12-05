@@ -92,6 +92,19 @@ ChemInvestigate.expr.evaluate(src, scope, host)
 ChemInvestigate.progress.get(id)    // { id, completed, score (0–1), attempts, ts } | null
 ```
 
+**Standalone quizzes** (the "Check your understanding" block on each tool's Model & sources panel):
+
+```js
+ChemInvestigate.quiz(containerEl, items, { id: 'quiz/kinetics', title, intro, passMark: 0.6 });
+ChemInvestigate.validateQuiz(items)          // → string[] of schema errors
+```
+
+Items use the investigation quiz schema (no params, no host). The quiz data for all 19 tool pages lives in `model-sources.js` (`quizzes`); `chemverse.js` loads that file on tool pages that do not list it. Results go to `ChemVerse.progress` as `quiz/<tool>` (`score` = best fraction right, `completed` = passed).
+
+**PDF summary:** "Download PDF" next to "Download summary" builds a PDF from `ctrl.summaryData()` with `ChemInvestigate.summaryPdf(data)` and `pdf-lite.js` (loaded on demand, no network; `tests/unit/pdf-lite.test.mjs`). The lab notebook has "Export PDF" too.
+
+**Curriculum:** `curriculum.json` maps every tool and investigation to NGSS, AP, IB and GCSE. Investigation tags must match the JSON files (unit-tested). `ChemVerse.curriculum` loads it and draws the tag and progress strip on tool pages and the landing tiles.
+
 **Shortcut for tool pages:** `ChemVerse.investigate({ exitHref: 'kinetics.html' })` (in `chemverse.js`) does nothing without `?investigation=`; otherwise it lazy-loads `investigate.css`/`investigate.js`, uses `window.ChemVerseHost` as the host and calls `fromURL`. Crystal, stoichiometry, kinetics and equilibrium use it.
 
 **Progress** has one store for the whole site: `localStorage['chemverse.progress']` = `{ [id]: { id, completed, score, attempts, ts } }`.

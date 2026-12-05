@@ -731,6 +731,7 @@ out = ['// ChemVerse — 3D molecule data for mol3d.html.',
        '// records in molecule-records.js). mu = experimental dipole moment in debye',
        '// (CRC Handbook of Chemistry and Physics, "Dipole moments of molecules in the gas phase").',
        '// lonePairs: [atomIndex, count]; bonds: [i, j, order] (1.5 = resonance/aromatic).',
+       '// category: picker filter group; each record cites its own geometry and μ source.',
        '// Regenerate rather than hand-edit: angles are computed from these coordinates.',
        'window.MOLECULES_3D = [']
 for m in MOLS:

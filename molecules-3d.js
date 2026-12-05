@@ -4,6 +4,7 @@
 // records in molecule-records.js). mu = experimental dipole moment in debye
 // (CRC Handbook of Chemistry and Physics, "Dipole moments of molecules in the gas phase").
 // lonePairs: [atomIndex, count]; bonds: [i, j, order] (1.5 = resonance/aromatic).
+// category: picker filter group; each record cites its own geometry and μ source.
 // Regenerate rather than hand-edit: angles are computed from these coordinates.
 window.MOLECULES_3D = [
     {"id": "water", "name": "Water", "formula": "H₂O", "atoms": [{"z": 8, "pos": [0.0, 0.0, 0.0]}, {"z": 1, "pos": [0.7572, 0.5865, 0.0]}, {"z": 1, "pos": [-0.7572, 0.5865, 0.0]}], "bonds": [[0, 1, 1], [0, 2, 1]], "lonePairs": [[0, 2]], "mu": 1.8546, "source": "CCCBDB: r(OH) 0.9578 Å, ∠HOH 104.48°; μ CRC", "category": "inorganic"},

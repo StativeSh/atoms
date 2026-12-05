@@ -15,7 +15,7 @@
     list-style: none; margin: 0; padding: 0;
     display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
 }
-.ln-card {
+.ln-card, .ln-toolcard {
     display: flex; flex-direction: column; gap: 10px;
     background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius-card); padding: 20px;
 }

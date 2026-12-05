@@ -41,20 +41,20 @@ This plan comes from four parallel audits of the codebase, covering chemistry mo
 | 2 | Organic builder | ✅ | SMILES in/out, general IUPAC namer, more functional groups, CIP R/S and E/Z; isomer enumeration from a formula (constitutional + stereoisomer counts) |
 | 2 | Mechanisms | ✅ | energy profiles, SN1/SN2/E1/E2 predictor, stereochemistry, Zaitsev/Hofmann |
 | 2 | Crystal | ✅ | computed APF/a(r)/density, ionic lattices with radius-ratio rules, Miller planes, XRD |
-| 2 | 3D molecules | 🟡 | shared store (48 molecules, not ~100), dipoles, lone-pair angles; no force-field relax |
+| 2 | 3D molecules | ✅ | 114 molecules with per-molecule CCCBDB/CRC sources and category filter, dipoles, lone-pair angles; force-field Relax/Perturb (`forcefield.js`: bonds, VSEPR angles, torsions, vdW repulsion, FIRE) |
 | 2 | Orbitals | ✅ | Slater Z_eff scaling, radial plot, real/complex orbitals, energies; measured IE₁ from `element-properties.js`; Ds/Rg configurations agree with the periodic table (6d⁸7s², 6d⁹7s²) |
 | 2 | Periodic table | ✅ | heatmaps, trend plots, links to orbitals and crystal structure |
 | 3 | 1 Investigation engine | ✅ | `investigate.js`, JSON schema, seeds, titration migrated (`docs/INVESTIGATIONS.md`) |
 | 3 | 2 Ten launch investigations | ✅ | 11 in `investigations/`; each mounts in its tool (`test_integration.py`) |
-| 3 | 3 Progress | ✅ | one store, `localStorage['chemverse.progress']`, shared by `ChemVerse.progress`, `investigate.js` and the Learn hub badges; landing-page tool cards do not show badges yet (🟡) |
+| 3 | 3 Progress | ✅ | one store, `localStorage['chemverse.progress']`, shared by `ChemVerse.progress`, `investigate.js` and the Learn hub badges; tool pages (strip under the nav) and landing-page tool cards show investigations completed / quiz passed |
 | 3 | 4 Glossary | ✅ | `glossary.json`, `glossary.html`, `ChemGlossary` lookup |
-| 3 | 5 Quizzes | 🟡 | 3–5 items in every investigation; not yet on "Model & sources" panels |
-| 3 | 6 Teacher mode | ✅ | answer keys, seed/link builder, printable worksheet, text summary export |
-| 3 | 7 Curriculum tags | ✅ | NGSS/AP/IB/GCSE on every investigation, filterable on `learn.html`; tool pages themselves are not tagged (🟡) |
+| 3 | 5 Quizzes | ✅ | 3–5 items in every investigation and on all 19 tools' "Model & sources" panels (`model-sources.js`, rendered by `ChemInvestigate.quiz`, recorded as `quiz/<tool>`; answers re-derived in `tests/unit/curriculum.test.mjs`) |
+| 3 | 6 Teacher mode | ✅ | answer keys, seed/link builder, printable worksheet, text and PDF summary export (`pdf-lite.js`, offline; notebook exports PDF too) |
+| 3 | 7 Curriculum tags | ✅ | `curriculum.json` maps every tool and investigation to NGSS HS-PS1, AP Units 1–9, IB (2023 S/R topics) and GCSE; tags on tool pages, landing tiles and a tool + investigation filter on `learn.html` |
 | 4 | 1–9 New tools | ✅ | stoichiometry, gas laws, equilibrium, kinetics, calorimetry, solubility, phases, MO diagrams, nuclear |
 | 4 | 10 Lab notebook | ✅ | `notebook.html`; `ChemVerse.notebook.add()`; "Save to notebook" on every tool page; notes, JSON/Markdown export, JSON import |
 
-**Remaining:** ~100 molecules plus a force-field relax; quizzes on "Model & sources" panels; curriculum tags and progress badges on tool pages and landing cards; PDF export of student summaries.
+**Remaining:** none from this list (~100 molecules plus force-field relax done).
 
 ---
 
