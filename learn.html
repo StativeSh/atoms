@@ -26,7 +26,7 @@
                 <h1 id="ln-title">Learn</h1>
                 <p class="ln-lede">Guided investigations with a fresh unknown every time. Each one runs inside its simulator, and works here on its own too. Teachers: add <code>?teacher=1</code> to see answers and build a class link. Look up any term in the <a href="glossary.html">glossary</a>.</p>
             </header>
-            <form class="panel ln-filters" id="ln-filters" role="search" aria-label="Filter investigations">
+            <form class="panel ln-filters" id="ln-filters" role="search" aria-label="Filter investigations and tools">
                 <div class="ln-field ln-grow">
                     <label for="ln-search">Search</label>
                     <input type="search" id="ln-search" autocomplete="off" placeholder="e.g. pKa, density">
@@ -55,6 +55,11 @@
                 <p class="ln-count" id="ln-count" role="status" aria-live="polite"></p>
             </form>
             <ul class="ln-grid" id="ln-grid" aria-busy="true"></ul>
+            <section class="ln-tools" id="ln-tools" aria-labelledby="ln-tools-title">
+                <h2 id="ln-tools-title">Tools for this standard</h2>
+                <p class="ln-count" id="ln-tools-count" role="status" aria-live="polite"></p>
+                <ul class="ln-grid ln-tool-grid" id="ln-tool-grid"></ul>
+            </section>
         </section>
         <section id="ln-runner" hidden aria-label="Investigation">
             <p class="ln-back"><a href="learn.html">← All investigations</a></p>

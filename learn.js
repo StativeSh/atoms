@@ -38,7 +38,12 @@
     const toolEl = document.getElementById('ln-tool');
     const statusEl = document.getElementById('ln-status');
     const countEl = document.getElementById('ln-count');
+    const toolGrid = document.getElementById('ln-tool-grid');
+    const toolCountEl = document.getElementById('ln-tools-count');
+    const toolTitleEl = document.getElementById('ln-tools-title');
+    const CV = window.ChemVerse;
     let defs = [];
+    let cur = null;          // curriculum.json (tools + framework tag names), or null
 
     function status(id) {
         const p = CI.progress.get(id);
@@ -82,7 +87,51 @@
         return true;
     }
 
+    const tagLabel = (fw, t) => fw === 'AP' ? `AP ${t}` : fw === 'NGSS' ? t : `${fw} ${t}`;
+    const tagTitle = (fw, t) => (cur && cur.frameworks && cur.frameworks[fw] && cur.frameworks[fw].tags[t]) || null;
+
+    // ── tool cards (from curriculum.json) ──
+    function toolCard(id, t) {
+        const titleId = `ln-tool-${id}`;
+        const p = CV && CV.curriculum ? CV.curriculum.progressFor(cur, id) : null;
+        const badges = CV && CV.curriculum ? CV.curriculum.badges(p) : [];
+        const tags = ['NGSS', 'AP', 'IB', 'GCSE'].flatMap(fw => ((t.curriculum || {})[fw] || []).map(tag =>
+            h('li', { className: `ln-tag ln-tag-${fw.toLowerCase()}`, title: tagTitle(fw, tag) }, h('span', { className: 'sr-only' }, `${FRAMEWORK_LABELS[fw] || fw} `), tagLabel(fw, tag))));
+        const done = p && p.investigations && p.completed === p.investigations;
+        return h('li', { className: 'ln-card ln-toolcard', 'data-tool': id, 'aria-labelledby': titleId },
+            h('h3', { className: 'ln-card-title', id: titleId }, t.label),
+            h('ul', { className: 'ln-tags', 'aria-label': 'Curriculum tags' }, tags),
+            h('ul', { className: 'ln-tool-badges', 'aria-label': 'Your progress' },
+                badges.map((b, i) => h('li', { className: `ln-badge ${(i === badges.length - 1 ? p.quiz === 'passed' : done) ? 'ln-badge-done' : ''}` }, b))),
+            h('div', { className: 'ln-actions' },
+                h('a', { className: 'btn btn-quiet', href: t.page, 'aria-describedby': titleId }, `Open ${t.label}`)));
+    }
+
+    function toolMatches(id, t) {
+        const q = searchEl.value.trim().toLowerCase();
+        if (q && !`${t.label} ${id}`.toLowerCase().includes(q)) return false;
+        if (toolEl.value && id !== toolEl.value) return false;
+        if (currEl.value) {
+            const [fw, ...rest] = currEl.value.split(':');
+            if (!((t.curriculum || {})[fw] || []).includes(rest.join(':'))) return false;
+        }
+        return true;
+    }
+
+    function renderTools() {
+        if (!toolGrid) return;
+        if (!cur) { document.getElementById('ln-tools').hidden = true; return; }
+        const all = Object.entries(cur.tools || {});
+        const shown = all.filter(([id, t]) => toolMatches(id, t));
+        toolGrid.replaceChildren(...shown.map(([id, t]) => toolCard(id, t)));
+        if (!shown.length) toolGrid.append(h('li', { className: 'ln-empty' }, 'No tools match these filters.'));
+        const [fw, ...rest] = currEl.value ? currEl.value.split(':') : [];
+        toolTitleEl.textContent = fw ? `Tools for ${tagLabel(fw, rest.join(':'))}` : 'Tools';
+        toolCountEl.textContent = `${shown.length} of ${all.length} tools`;
+    }
+
     function render() {
+        renderTools();
         const shown = defs.filter(matches);
         grid.replaceChildren(...shown.map(card));
         if (!shown.length) grid.append(h('li', { className: 'ln-empty' }, 'No investigations match these filters.'));
@@ -93,18 +142,29 @@
     function populateFilters() {
         const byFw = {};
         const tools = new Map();
-        for (const d of defs) {
-            tools.set(d.tool, d.toolLabel || d.tool);
-            for (const [fw, list] of Object.entries(d.curriculum || {})) {
+        const addTags = c => {
+            for (const [fw, list] of Object.entries(c || {})) {
                 byFw[fw] = byFw[fw] || new Set();
                 list.forEach(t => byFw[fw].add(t));
             }
+        };
+        for (const d of defs) {
+            tools.set(d.tool, d.toolLabel || d.tool);
+            addTags(d.curriculum);
+        }
+        if (cur) for (const [id, t] of Object.entries(cur.tools || {})) {
+            if (!tools.has(id)) tools.set(id, t.label);
+            addTags(t.curriculum);
         }
         for (const fw of ['NGSS', 'AP', 'IB', 'GCSE']) {
             if (!byFw[fw]) continue;
             const group = h('optgroup', { label: FRAMEWORK_LABELS[fw] });
             [...byFw[fw]].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-                .forEach(t => group.append(h('option', { value: tagKey(fw, t) }, fw === 'AP' ? `AP ${t}` : `${fw === 'NGSS' ? '' : fw + ' '}${t}`)));
+                .forEach(t => {
+                    const name = tagTitle(fw, t);
+                    const text = tagLabel(fw, t) + (name && fw !== 'NGSS' && fw !== 'GCSE' ? `: ${name}` : '');
+                    group.append(h('option', { value: tagKey(fw, t) }, text.length > 70 ? text.slice(0, 69) + '…' : text));
+                });
             currEl.append(group);
         }
         [...tools].sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, label]) => toolEl.append(h('option', { value: id }, label)));
@@ -112,8 +172,10 @@
         if (query.get('tag')) currEl.value = query.get('tag');
     }
 
-    CI.list().then(list => {
+    const curriculumReady = CV && CV.curriculum ? CV.curriculum.load().catch(() => null) : Promise.resolve(null);
+    Promise.all([CI.list(), curriculumReady]).then(([list, c]) => {
         defs = list;
+        cur = c;
         populateFilters();
         render();
     }).catch(err => {
@@ -125,5 +187,11 @@
     document.getElementById('ln-filters').addEventListener('submit', ev => { ev.preventDefault(); render(); });
     // Progress may change in another tab.
     window.addEventListener('storage', ev => { if (ev.key === CI.PROGRESS_KEY) render(); });
+    // Shareable filter: keep ?tag= in the URL.
+    currEl.addEventListener('change', () => {
+        const u = new URL(location.href);
+        if (currEl.value) u.searchParams.set('tag', currEl.value); else u.searchParams.delete('tag');
+        try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) { /* sandboxed */ }
+    });
     window.addEventListener('pageshow', ev => { if (ev.persisted && defs.length) render(); });
 })();

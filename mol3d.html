@@ -46,6 +46,10 @@
                 <h2 class="side-title" id="molecules-title">Molecules</h2>
                 <label class="sr-only" for="mol-search">Search molecules by name or formula</label>
                 <input type="search" id="mol-search" class="mol-search" placeholder="Search name or formula (e.g. NH3)" autocomplete="off" aria-describedby="mol-count">
+                <label class="sr-only" for="mol-category">Filter molecules by type</label>
+                <select id="mol-category" class="mol-category">
+                    <option value="">All types</option>
+                </select>
                 <p class="mol-count" id="mol-count" aria-live="polite"></p>
                 <div class="molecule-grid" id="molecule-grid" role="group" aria-labelledby="molecules-title">
                     <!-- Populated by JS -->
@@ -101,9 +105,16 @@
             <div class="viewport-toolbar">
                 <button type="button" class="toolbar-btn" id="btn-reset-view" title="Reset camera (R)">Reset view</button>
                 <button type="button" class="toolbar-btn" id="btn-screenshot" title="Save screenshot">Save screenshot</button>
+                <span class="ff-tools" id="ff-section" role="group" aria-label="Force-field relax">
+                    <button type="button" class="toolbar-btn" id="btn-ff-perturb" title="Randomly displace every atom">Perturb</button>
+                    <button type="button" class="toolbar-btn ff-primary" id="btn-ff-relax" title="Minimise the force-field energy">Relax</button>
+                    <button type="button" class="toolbar-btn" id="btn-ff-restore" title="Back to the experimental geometry" disabled>Experimental</button>
+                </span>
             </div>
             <p class="how-to" id="viewport-info"><span>Drag to rotate, scroll to zoom, shift-drag to pan. Click the model, then use the arrow keys to rotate and <kbd>+</kbd> / <kbd>−</kbd> to zoom; <kbd>D</kbd> dipole, <kbd>L</kbd> lone pairs.</span></p>
             <p class="mol-status" id="mol-status" role="status"></p>
+            <p class="ff-readout" id="ff-readout">Experimental geometry. <strong>Perturb</strong> jumbles the atoms; <strong>Relax</strong> minimises a simple force field.</p>
+            <p class="sr-only" id="ff-status" role="status"></p>
             <div class="viewport-container" id="viewport-container">
                 <!-- Three.js canvas injected here -->
             </div>

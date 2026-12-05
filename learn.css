@@ -36,3 +36,7 @@
 .ln-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
 .ln-empty, .ln-error { color: var(--muted); }
 .ln-back { margin: 0 0 12px; }
+.ln-tools { margin-top: 36px; }
+.ln-tools h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; }
+.ln-tool-grid .ln-card-title { font-size: 17px; }
+.ln-tool-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

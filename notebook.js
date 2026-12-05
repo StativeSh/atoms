@@ -113,6 +113,26 @@
         download('chemverse-notebook-' + stamp() + '.md', NB.toMarkdown(), 'text/markdown');
         say('Exported ' + NB.list().length + ' entries as Markdown.');
     });
+    // PDF export (pdf-lite.js, loaded on demand; works offline).
+    const pdfBtn = h('button', { type: 'button', className: 'btn btn-quiet', id: 'nb-export-pdf', text: 'Export PDF' });
+    $('nb-export-md').after(pdfBtn);
+    pdfBtn.addEventListener('click', () => {
+        const entries = NB.list();
+        CV.loadScript('pdf-lite.js').then(() => {
+            const doc = window.PdfLite.create({ title: 'ChemVerse lab notebook' });
+            doc.heading('ChemVerse lab notebook', 1);
+            doc.paragraph('Exported ' + stamp() + ' · ' + entries.length + (entries.length === 1 ? ' entry' : ' entries'), { muted: true });
+            entries.forEach(e => {
+                doc.heading(e.title, 2);
+                doc.paragraph('Tool: ' + e.tool + ' · saved ' + new Date(e.ts).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' + (e.url ? ' · ' + e.url : ''), { size: 9, muted: true });
+                const keys = Object.keys(e.data || {});
+                if (keys.length) doc.table({ columns: ['Quantity', 'Value'], rows: keys.map(k => [k, value(e.data[k])]), widths: [3, 2] });
+                if (e.notes) doc.paragraph('Notes: ' + e.notes);
+            });
+            doc.download('chemverse-notebook-' + stamp() + '.pdf');
+            say('Exported ' + entries.length + ' entries as PDF.');
+        }).catch(() => say('PDF export is not available.'));
+    });
     $('nb-import').addEventListener('change', (ev) => {
         const file = ev.target.files && ev.target.files[0];
         if (!file) return;

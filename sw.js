@@ -7,7 +7,7 @@
 //
 // Bump VERSION whenever shipped files change; old caches are deleted on activate.
 // The precache list is generated: run `node scripts/build-sw-manifest.mjs` after adding files.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PRECACHE = 'chemverse-precache-' + VERSION;
 const RUNTIME = 'chemverse-runtime-' + VERSION;
 
@@ -22,6 +22,8 @@ const PRECACHE_URLS = [
     'crystal.css',
     'crystal.html',
     'crystal.js',
+    'curriculum.css',
+    'curriculum.json',
     'electrochem.css',
     'electrochem.html',
     'electrochem.js',
@@ -32,6 +34,7 @@ const PRECACHE_URLS = [
     'explain.css',
     'explain.js',
     'export.js',
+    'forcefield.js',
     'gas-laws.css',
     'gas-laws.html',
     'gas-laws.js',

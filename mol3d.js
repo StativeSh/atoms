@@ -1,8 +1,9 @@
 // ============================================
 //  ChemVerse — 3D Molecular Viewer
-//  Three.js ball-and-stick / space-filling / wireframe views of 50 molecules
+//  Three.js ball-and-stick / space-filling / wireframe views of 114 molecules
 //  built from experimental geometries (molecules-3d.js + molecule-records.js).
-//  VSEPR analysis, lone-pair directions, Δχ bond-dipole moments.
+//  VSEPR analysis, lone-pair directions, Δχ bond-dipole moments, and a
+//  force-field Relax / Perturb demo (forcefield.js, loaded on demand).
 //  Renders on demand: OrbitControls 'change', keyboard and UI events only.
 // ============================================
 
@@ -17,10 +18,11 @@ const CPK_COLORS = {
     1: 0xD3D3DA, 4: 0xC2FF00, 5: 0xFFB5B5, 6: 0x333333, 7: 0x3050F8, 8: 0xFF0D0D, 9: 0x90E050,
     11: 0xAB5CF2, 12: 0x8AFF00, 14: 0xF0C8A0, 15: 0xFF8000, 16: 0xE6C400, 17: 0x1FF01F,
     19: 0x8F40D4, 20: 0x3DFF00, 26: 0xE06633, 35: 0xA62929, 53: 0x940094, 54: 0x429EB0,
+    3: 0xCC80FF, 28: 0x50D050, 33: 0xBD80E3, 34: 0xFFA100,
 };
-// Values missing from shared.js tables (Pauling χ and covalent radius for Xe).
-const EN_FALLBACK = { 54: 2.60 };
-const RADIUS_FALLBACK = { 54: 1.31 };
+// Values missing from data/bonding.js (Pauling χ and covalent radius).
+const EN_FALLBACK = { 28: 1.91, 33: 2.18, 34: 2.55, 54: 2.60 };
+const RADIUS_FALLBACK = { 28: 1.24, 33: 1.19, 34: 1.20, 54: 1.31 };
 
 const getCPKColor = z => CPK_COLORS[z] ?? 0x888888;
 const getEN = z => (typeof ELECTRONEGATIVITY !== 'undefined' && ELECTRONEGATIVITY[z]) || EN_FALLBACK[z] || 2.0;
@@ -44,6 +46,21 @@ function getENColor(z) {
 const SUBSCRIPTS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
 const asciiFormula = f => String(f).replace(/[₀-₉]/g, c => SUBSCRIPTS[c]);
 
+// Picker filter groups (molecules-3d.js sets `category`; records fall back to a guess).
+const CATEGORIES = {
+    diatomic: 'Diatomic', inorganic: 'Inorganic (octet)', hypervalent: 'Expanded octet',
+    hydrocarbon: 'Hydrocarbons', oxygen: 'Alcohols, ethers, carbonyls', nitrogen: 'Amines, amides, nitriles',
+    halo: 'Organohalogens', aromatic: 'Aromatic', complex: 'Metal complex',
+};
+function guessCategory(m) {
+    const zs = m.atoms.map(a => a.z);
+    if (zs.length === 2) return 'diatomic';
+    if (!zs.includes(6)) return 'inorganic';
+    if (zs.some(z => [9, 17, 35, 53].includes(z))) return 'halo';
+    if (zs.includes(7)) return 'nitrogen';
+    return zs.includes(8) || zs.includes(16) ? 'oxygen' : 'hydrocarbon';
+}
+
 const RECORDS = typeof MOLECULE_RECORDS !== 'undefined' ? MOLECULE_RECORDS : {};
 const MOLECULES = [
     ...(window.MOLECULES_3D || []),
@@ -51,7 +68,7 @@ const MOLECULES = [
         ...r, mu: r.dipoleDebye ?? null, geometry: undefined, hybridization: undefined,
         source: 'RDKit ETKDG conformer, MMFF-optimized (cf. PubChem 3D conformer); μ CRC',
     })),
-].map(m => ({ ...m, ascii: asciiFormula(m.formula) }));
+].map(m => ({ ...m, ascii: asciiFormula(m.formula), category: m.category || guessCategory(m) }));
 
 function findMolecule(query) {
     if (!query) return null;
@@ -100,8 +117,9 @@ const VSEPR = {
     '6-0': ['Octahedral', 'Octahedral', '90°'],
     '5-1': ['Octahedral', 'Square pyramidal', '<90°'],
     '4-2': ['Octahedral', 'Square planar', '90°'],
+    '7-0': ['Pentagonal bipyramidal', 'Pentagonal bipyramidal', '72°, 90°'],
 };
-const IDEAL_PARENT = { 2: 180, 3: 120, 4: 109.47, 5: 90, 6: 90 };
+const IDEAL_PARENT = { 2: 180, 3: 120, 4: 109.47, 5: 90, 6: 90, 7: 72 };
 const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
 const sub = n => (n > 1 ? String(n).replace(/\d/g, d => SUB_DIGITS[d]) : '');
 

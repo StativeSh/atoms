@@ -46,6 +46,23 @@
     background: var(--card);
 }
 
+.mol-category {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--card-edge);
+    border-radius: 14px;
+    background: var(--chip);
+    color: var(--ink);
+    font: 400 15px var(--font-body);
+}
+
+.mol-category:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
 .mol-count,
 .search-empty {
     margin: 6px 2px 8px;
@@ -172,6 +189,37 @@
 
 .toolbar-btn:hover {
     background: #E9E9EE;
+}
+
+.ff-tools {
+    display: contents;
+}
+
+.toolbar-btn.ff-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.toolbar-btn.ff-primary:hover {
+    background: var(--accent-hover);
+}
+
+.toolbar-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.ff-readout {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.ff-readout strong {
+    color: var(--ink);
+    font-weight: 600;
 }
 
 .viewport-area .how-to {

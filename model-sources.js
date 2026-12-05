@@ -65,27 +65,208 @@
         ]
     };
 
+    // "Check your understanding" items for each tool page's Model & sources panel. Same
+    // schema as an investigation's quiz (docs/INVESTIGATIONS.md); rendered by
+    // ChemInvestigate.quiz and recorded in ChemVerse.progress as 'quiz/<tool>'.
+    const choice = (id, prompt, options, answer, explanation) => ({ id, type: 'choice', prompt, options: options.map(([value, label]) => ({ value, label })), answer, explanation });
+    const num = (id, prompt, answer, tolerance, unit, explanation) => ({ id, type: 'number', prompt, answer: String(answer), tolerance, unit: unit || undefined, explanation });
+    const quizzes = {
+        titration: [
+            num('q1', '25.00 mL of 0.100 M HCl is titrated with 0.125 M NaOH. What volume of NaOH reaches the equivalence point?', 20.0, { abs: 0.1 }, 'mL', 'n(HCl) = 0.02500 L × 0.100 M = 2.50 mmol; V = 2.50 mmol ÷ 0.125 M = 20.0 mL.'),
+            num('q2', 'Acetic acid has Ka = 1.8 × 10⁻⁵. What is the pH at the half-equivalence point of its titration with NaOH?', 4.74, { abs: 0.02 }, '', 'At half-equivalence [HA] = [A⁻], so pH = pKa = −log(1.8 × 10⁻⁵) = 4.74.'),
+            choice('q3', 'At the equivalence point of a weak acid–strong base titration, the pH is…', [['below', 'below 7'], ['seven', 'exactly 7'], ['above', 'above 7']], 'above', 'Only the conjugate base A⁻ remains, and it is a weak base: A⁻ + H₂O ⇌ HA + OH⁻.'),
+            choice('q4', 'Which indicator suits a weak acid–strong base titration?', [['mo', 'Methyl orange (pH 3.1–4.4)'], ['bb', 'Bromothymol blue (pH 6.0–7.6)'], ['pp', 'Phenolphthalein (pH 8.2–10.0)']], 'pp', 'The steep part of the curve lies above pH 7, where phenolphthalein changes colour.'),
+        ],
+        electrochem: [
+            num('q1', 'E°(Cu²⁺/Cu) = +0.34 V and E°(Zn²⁺/Zn) = −0.76 V. What is E°cell for the Daniell cell?', 1.10, { abs: 0.01 }, 'V', 'E°cell = E°cathode − E°anode = 0.34 − (−0.76) = 1.10 V.'),
+            num('q2', 'For that cell (n = 2), what is ΔG° in kJ/mol? (F = 96 485 C/mol)', -212.3, { rel: 0.02 }, 'kJ/mol', 'ΔG° = −nFE° = −2 × 96 485 × 1.10 J/mol = −212 kJ/mol. Negative: the cell reaction is spontaneous.'),
+            num('q3', 'A Cu | Cu²⁺ concentration cell has 0.010 M on one side and 1.0 M on the other, at 25 °C. What is Ecell?', 0.0592, { abs: 0.002 }, 'V', 'E = (0.05916 V / n) log(1.0 / 0.010) = (0.05916 / 2) × 2 = 0.0592 V.'),
+            num('q4', 'A current of 2.00 A flows for 965 s through CuSO₄ solution. What mass of copper is deposited? (M = 63.55 g/mol)', 0.6355, { rel: 0.02 }, 'g', 'Q = 1930 C = 0.0200 mol e⁻; Cu²⁺ + 2e⁻ → Cu gives 0.0100 mol × 63.55 g/mol = 0.636 g.'),
+            choice('q5', 'In any electrochemical cell, oxidation happens at the…', [['anode', 'anode'], ['cathode', 'cathode'], ['salt', 'salt bridge']], 'anode', 'Oxidation at the anode, reduction at the cathode, in galvanic and electrolytic cells alike.'),
+        ],
+        'reaction-lab': [
+            num('q1', 'Use average bond enthalpies H–H 436, Cl–Cl 242 and H–Cl 431 kJ/mol to estimate ΔH for H₂ + Cl₂ → 2HCl.', -184, { abs: 3 }, 'kJ', 'ΔH ≈ Σ(bonds broken) − Σ(bonds formed) = (436 + 242) − 2 × 431 = −184 kJ.'),
+            num('q2', 'ΔHf°(H₂O, l) = −285.8 kJ/mol. What is ΔH° for 2H₂(g) + O₂(g) → 2H₂O(l)?', -571.6, { abs: 0.5 }, 'kJ', 'Elements in their standard states have ΔHf° = 0, so ΔH° = 2 × (−285.8) = −571.6 kJ.'),
+            choice('q3', 'Adding a catalyst to a reaction…', [['ea', 'lowers the activation energy but leaves ΔH and K unchanged'], ['dh', 'makes ΔH more negative'], ['k', 'increases the equilibrium constant']], 'ea', 'A catalyst offers a lower-barrier path for both directions; the start and end states are unchanged.'),
+            choice('q4', 'A reaction has ΔH < 0 and ΔS < 0. When is it spontaneous (ΔG = ΔH − TΔS < 0)?', [['low', 'At low temperature only'], ['high', 'At high temperature only'], ['all', 'At all temperatures'], ['never', 'Never']], 'low', 'The −TΔS term is positive and grows with T, so ΔG is negative only while |ΔH| > T|ΔS|.'),
+            num('q5', 'Ea = 50.0 kJ/mol. By what factor does the rate constant increase from 300 K to 310 K? (R = 8.314 J/(mol K))', 1.91, { rel: 0.03 }, '', 'k₂/k₁ = exp[(Ea/R)(1/T₁ − 1/T₂)] = exp(6014 × 1.075 × 10⁻⁴) = 1.91.'),
+        ],
+        organic: [
+            choice('q1', 'What is the IUPAC name of CH₃CH(CH₃)CH₂CH₃?', [['2mb', '2-methylbutane'], ['3mb', '3-methylbutane'], ['pent', 'pentane'], ['ib', 'isobutane']], '2mb', 'The longest chain has four carbons; numbering from the end nearer the branch puts the methyl on C2.'),
+            num('q2', 'How many hydrogen atoms does an acyclic alkane with 6 carbon atoms have?', 14, { abs: 0 }, '', 'Alkanes are CₙH₂ₙ₊₂: C₆H₁₄.'),
+            num('q3', 'How many degrees of unsaturation (rings + π bonds) does C₆H₆ have?', 4, { abs: 0 }, '', 'DoU = (2C + 2 − H) / 2 = (14 − 6) / 2 = 4: one ring and three C=C.'),
+            choice('q4', 'What is the hybridisation of each carbon in a C=C double bond?', [['sp', 'sp'], ['sp2', 'sp²'], ['sp3', 'sp³']], 'sp2', 'Three electron domains (trigonal planar, 120°); the unhybridised p orbitals form the π bond.'),
+            choice('q5', 'Which functional group does CH₃COOH contain?', [['ald', 'Aldehyde'], ['est', 'Ester'], ['acid', 'Carboxylic acid'], ['ket', 'Ketone']], 'acid', 'The –COOH group (ethanoic acid).'),
+        ],
+        mol3d: [
+            choice('q1', 'What is the molecular shape of NH₃?', [['tp', 'Trigonal planar'], ['pyr', 'Trigonal pyramidal'], ['tet', 'Tetrahedral'], ['bent', 'Bent']], 'pyr', 'Four electron domains (three bonds, one lone pair): tetrahedral electron geometry, pyramidal molecule.'),
+            num('q2', 'What is the H–O–H bond angle in water, to the nearest degree?', 104.5, { abs: 1 }, '°', 'Two lone pairs squeeze the angle below the tetrahedral 109.5° to about 104.5°.'),
+            choice('q3', 'Which molecule has polar bonds but no overall dipole moment?', [['h2o', 'H₂O'], ['nh3', 'NH₃'], ['co2', 'CO₂'], ['hcl', 'HCl']], 'co2', 'CO₂ is linear, so its two C=O bond dipoles cancel.'),
+            num('q4', 'How many lone pairs are on the xenon atom in XeF₄?', 2, { abs: 0 }, '', 'Xe has 8 valence electrons; 4 bond to F, leaving 2 lone pairs (octahedral domains, square planar shape).'),
+            num('q5', 'What is the ideal bond angle in a tetrahedral molecule such as CH₄?', 109.5, { abs: 0.5 }, '°', 'cos θ = −1/3 gives θ = 109.47°.'),
+        ],
+        spectroscopy: [
+            choice('q1', 'An IR spectrum shows a very broad band from 2500 to 3300 cm⁻¹ and a strong band near 1710 cm⁻¹. Which class of compound is it?', [['alc', 'Alcohol'], ['acid', 'Carboxylic acid'], ['ket', 'Ketone'], ['amine', 'Amine']], 'acid', 'The hydrogen-bonded O–H of a carboxylic acid is very broad; the C=O stretch is near 1710 cm⁻¹.'),
+            num('q2', 'At about what wavenumber does the C=O stretch of a simple saturated ketone appear?', 1715, { abs: 25 }, 'cm⁻¹', 'Saturated ketones absorb near 1715 cm⁻¹.'),
+            num('q3', 'A solution in a 1.00 cm cell has absorbance 0.450. The molar absorptivity is 15 000 L mol⁻¹ cm⁻¹. What is the concentration?', 3.0e-5, { rel: 0.02 }, 'mol/L', 'Beer–Lambert: c = A / (εb) = 0.450 / 15 000 = 3.0 × 10⁻⁵ M.'),
+            num('q4', 'How many signals does ethanol, CH₃CH₂OH, give in its ¹H NMR spectrum?', 3, { abs: 0 }, '', 'Three hydrogen environments: CH₃, CH₂ and OH.'),
+            choice('q5', 'A mass spectrum shows M and M+2 peaks in a 3 : 1 ratio. Which element is present?', [['cl', 'Chlorine'], ['br', 'Bromine'], ['s', 'Sulfur'], ['n', 'Nitrogen']], 'cl', '³⁵Cl : ³⁷Cl is about 3 : 1; bromine (⁷⁹Br : ⁸¹Br) gives about 1 : 1.'),
+        ],
+        viewer: [
+            num('q1', 'How many radial nodes does a 3s orbital have?', 2, { abs: 0 }, '', 'Radial nodes = n − l − 1 = 3 − 0 − 1 = 2.'),
+            num('q2', 'How many angular nodes does a 3d orbital have?', 2, { abs: 0 }, '', 'Angular nodes = l = 2 for any d orbital.'),
+            num('q3', 'What is the maximum number of electrons in the n = 3 shell?', 18, { abs: 0 }, '', '2n² = 18 (3s², 3p⁶, 3d¹⁰).'),
+            choice('q4', 'Orbitals with l = 1 are called…', [['s', 's orbitals'], ['p', 'p orbitals'], ['d', 'd orbitals'], ['f', 'f orbitals']], 'p', 'l = 0, 1, 2, 3 correspond to s, p, d, f.'),
+            num('q5', 'Use Slater\'s rules to find Z_eff for a 2p electron in nitrogen (Z = 7, 1s² 2s² 2p³).', 3.90, { abs: 0.05 }, '', 'S = 4 × 0.35 (other n = 2 electrons) + 2 × 0.85 (1s) = 3.10, so Z_eff = 7 − 3.10 = 3.90.'),
+        ],
+        crystal: [
+            num('q1', 'How many atoms belong to one face-centred cubic (FCC) unit cell?', 4, { abs: 0 }, '', '8 corners × 1/8 + 6 faces × 1/2 = 4.'),
+            num('q2', 'What is the coordination number in a body-centred cubic (BCC) metal?', 8, { abs: 0 }, '', 'The body-centre atom touches the 8 corner atoms.'),
+            num('q3', 'What is the atomic packing fraction of a simple cubic lattice (as a decimal)?', 0.524, { abs: 0.005 }, '', 'One atom of radius r in a cube of edge 2r: (4/3)πr³ / 8r³ = π/6 = 0.524.'),
+            num('q4', 'Copper is FCC with a = 361.5 pm and M = 63.55 g/mol. What is its density?', 8.93, { rel: 0.02 }, 'g/cm³', 'ρ = ZM / (N_A a³) = 4 × 63.55 / (6.022 × 10²³ × (3.615 × 10⁻⁸ cm)³) = 8.93 g/cm³.'),
+            choice('q5', 'In a BCC lattice, how are the cell edge a and atomic radius r related?', [['sc', 'a = 2r'], ['bcc', 'a = 4r/√3'], ['fcc', 'a = 2√2 r']], 'bcc', 'Atoms touch along the body diagonal: √3 a = 4r.'),
+        ],
+        mechanisms: [
+            choice('q1', 'What is the rate law of an SN2 reaction?', [['uni', 'rate = k[substrate]'], ['bi', 'rate = k[substrate][nucleophile]'], ['nu', 'rate = k[nucleophile]']], 'bi', 'The nucleophile attacks as the leaving group departs, in one bimolecular step.'),
+            choice('q2', '(R)-2-bromobutane reacts with OH⁻ by SN2. What is the product?', [['r', '(R)-butan-2-ol'], ['s', '(S)-butan-2-ol'], ['rac', 'A racemic mixture of butan-2-ol']], 's', 'Backside attack inverts the stereocentre (Walden inversion); OH takes the priority Br had, so R becomes S.'),
+            choice('q3', 'A tertiary alkyl halide in water or ethanol with no strong base or nucleophile reacts mainly by…', [['sn2', 'SN2'], ['sn1', 'SN1 (with some E1)'], ['e2', 'E2']], 'sn1', 'Tertiary carbocations are stable and the backside is blocked; a weak nucleophile in a polar protic solvent favours SN1/E1.'),
+            choice('q4', 'Which alkene is the major (Zaitsev) product when 2-bromobutane reacts with sodium ethoxide?', [['b1', 'But-1-ene'], ['b2', 'But-2-ene']], 'b2', 'The more substituted alkene is more stable and forms faster with a small base.'),
+            num('q5', 'In an SN1 reaction, by what factor does the rate change when the nucleophile concentration is doubled?', 1, { abs: 0 }, '', 'rate = k[substrate]: the nucleophile is not in the rate-determining step.'),
+        ],
+        'periodic-table': [
+            choice('q1', 'Which element has the highest electronegativity?', [['o', 'Oxygen'], ['f', 'Fluorine'], ['cl', 'Chlorine'], ['n', 'Nitrogen']], 'f', 'Fluorine: 3.98 on the Pauling scale.'),
+            choice('q2', 'Across period 3 from Na to Cl, the atomic radius…', [['inc', 'increases'], ['dec', 'decreases'], ['same', 'stays about the same']], 'dec', 'Nuclear charge rises while electrons enter the same shell, so they are pulled closer.'),
+            choice('q3', 'Why is the first ionisation energy of Al lower than that of Mg?', [['p', 'Al loses a 3p electron, which is higher in energy and shielded by the 3s electrons'], ['charge', 'Al has a smaller nuclear charge'], ['pair', 'Al loses a paired electron']], 'p', 'Mg loses a 3s electron; Al\'s 3p electron is easier to remove.'),
+            num('q4', 'How many valence electrons does an element in group 16 have?', 6, { abs: 0 }, '', 'Groups 13–18 have (group number − 10) valence electrons: ns² np⁴.'),
+            num('q5', 'In which period is calcium (Z = 20)?', 4, { abs: 0 }, '', '[Ar] 4s²: the outermost shell is n = 4.'),
+        ],
+        stoichiometry: [
+            num('q1', 'What is the molar mass of CaCO₃? (Ca 40.08, C 12.01, O 16.00)', 100.09, { abs: 0.05 }, 'g/mol', '40.08 + 12.01 + 3 × 16.00 = 100.09 g/mol.'),
+            choice('q2', '4.0 g of H₂ (2.016 g/mol) reacts with 16.0 g of O₂ (32.00 g/mol): 2H₂ + O₂ → 2H₂O. Which is the limiting reagent?', [['h2', 'H₂'], ['o2', 'O₂']], 'o2', 'H₂ could react 1.98 ÷ 2 = 0.99 times, O₂ only 0.500 ÷ 1 = 0.500 times.'),
+            num('q3', 'What mass of water forms in that reaction? (H₂O 18.02 g/mol)', 18.0, { rel: 0.01 }, 'g', '0.500 mol O₂ gives 1.000 mol H₂O = 18.0 g.'),
+            num('q4', 'If 15.3 g of water is actually collected, what is the percent yield?', 85.0, { abs: 0.5 }, '%', '15.3 ÷ 18.0 × 100 = 85.0 %.'),
+        ],
+        equilibrium: [
+            choice('q1', 'If Q < K, the reaction…', [['right', 'shifts to the right, toward products'], ['left', 'shifts to the left, toward reactants'], ['none', 'is already at equilibrium']], 'right', 'The product-to-reactant ratio is too small, so more product forms until Q = K.'),
+            num('q2', 'H₂ + I₂ ⇌ 2HI has Kc = 50.0. Starting from 1.00 M H₂ and 1.00 M I₂ only, what is [HI] at equilibrium?', 1.559, { rel: 0.01 }, 'M', '(2x)² / (1 − x)² = 50.0, so 2x / (1 − x) = 7.071 and x = 0.780; [HI] = 2x = 1.56 M.'),
+            num('q3', 'Kc for a reaction is 50.0. What is Kc for the reverse reaction?', 0.0200, { rel: 0.01 }, '', 'K(reverse) = 1 / K(forward) = 0.0200.'),
+            choice('q4', 'N₂ + 3H₂ ⇌ 2NH₃ is exothermic. Raising the temperature…', [['left', 'shifts it left and decreases K'], ['right', 'shifts it right and increases K'], ['kfix', 'shifts it left but leaves K unchanged']], 'left', 'For an exothermic reaction K falls as T rises (van \'t Hoff), so less ammonia is present at equilibrium.'),
+            choice('q5', 'For N₂O₄(g) ⇌ 2NO₂(g), compressing the mixture to a smaller volume shifts the equilibrium toward…', [['n2o4', 'N₂O₄ (fewer moles of gas)'], ['no2', 'NO₂ (more moles of gas)'], ['none', 'neither side']], 'n2o4', 'Higher pressure favours the side with fewer gas molecules.'),
+        ],
+        'gas-laws': [
+            num('q1', 'What volume does 1.00 mol of an ideal gas occupy at 273.15 K and 1.00 atm?', 22.4, { abs: 0.05 }, 'L', 'V = nRT/P = 1.00 × 0.082057 × 273.15 / 1.00 = 22.41 L.'),
+            num('q2', '2.0 L of gas at 1.0 atm is compressed at constant temperature to 0.50 L. What is the new pressure?', 4.0, { rel: 0.01 }, 'atm', 'Boyle: P₁V₁ = P₂V₂, so P₂ = 1.0 × 2.0 / 0.50 = 4.0 atm.'),
+            num('q3', '3.00 L of gas at 300 K is heated to 400 K at constant pressure. What is the new volume?', 4.00, { rel: 0.01 }, 'L', 'Charles: V/T is constant, so V₂ = 3.00 × 400 / 300 = 4.00 L.'),
+            num('q4', 'How many moles of gas are in 10.0 L at 2.00 atm and 300 K? (R = 0.08206 L atm mol⁻¹ K⁻¹)', 0.812, { rel: 0.01 }, 'mol', 'n = PV/RT = 2.00 × 10.0 / (0.08206 × 300) = 0.812 mol.'),
+            choice('q5', 'A real gas deviates most from ideal behaviour at…', [['hplt', 'high pressure and low temperature'], ['lpht', 'low pressure and high temperature'], ['always', 'all conditions equally']], 'hplt', 'Molecules are close together and slow, so their own volume (b) and attractions (a) matter.'),
+        ],
+        kinetics: [
+            num('q1', 'A first-order reaction has k = 0.0230 s⁻¹. What is its half-life?', 30.1, { rel: 0.01 }, 's', 't½ = ln 2 / k = 0.693 / 0.0230 = 30.1 s, independent of concentration.'),
+            choice('q2', 'For a second-order reaction in A, which plot is a straight line?', [['a', '[A] against t'], ['ln', 'ln[A] against t'], ['inv', '1/[A] against t']], 'inv', '1/[A] = 1/[A]₀ + kt.'),
+            num('q3', 'What fraction of a first-order reactant is left after three half-lives? (as a decimal)', 0.125, { abs: 0.001 }, '', '(1/2)³ = 0.125.'),
+            choice('q4', 'What are the units of k for a second-order reaction?', [['s', 's⁻¹'], ['ms', 'M⁻¹ s⁻¹'], ['m', 'M s⁻¹']], 'ms', 'rate (M s⁻¹) = k[A]² (M²), so k is in M⁻¹ s⁻¹.'),
+            num('q5', 'Doubling [A] makes the initial rate four times faster. What is the order in A?', 2, { abs: 0 }, '', '2ⁿ = 4, so n = 2.'),
+        ],
+        calorimetry: [
+            num('q1', 'How much heat warms 100.0 g of water by 5.00 °C? (c = 4.184 J g⁻¹ °C⁻¹)', 2092, { rel: 0.01 }, 'J', 'q = mcΔT = 100.0 × 4.184 × 5.00 = 2092 J.'),
+            num('q2', '50.0 mL of 1.00 M HCl and 50.0 mL of 1.00 M NaOH are mixed in a coffee-cup calorimeter; the temperature rises by 6.70 °C. Treat the solution as 100 g of water. What is ΔH of neutralisation?', -56.1, { rel: 0.02 }, 'kJ/mol', 'q = 100 × 4.184 × 6.70 = 2803 J for 0.0500 mol water formed, so ΔH = −2.803 kJ / 0.0500 mol = −56.1 kJ/mol (negative: exothermic).'),
+            num('q3', '50.0 g of metal at 100.0 °C is dropped into 100.0 g of water at 20.0 °C; the final temperature is 23.6 °C. What is the metal\'s specific heat?', 0.394, { rel: 0.02 }, 'J g⁻¹ °C⁻¹', 'Heat gained by the water, 100.0 × 4.184 × 3.6 = 1506 J, equals heat lost by the metal: c = 1506 / (50.0 × 76.4) = 0.394 J g⁻¹ °C⁻¹.'),
+            choice('q4', 'An exothermic reaction runs in a coffee-cup calorimeter. Which is true?', [['up', 'The solution warms up and q(reaction) is negative'], ['down', 'The solution cools down and q(reaction) is negative'], ['pos', 'The solution warms up and q(reaction) is positive']], 'up', 'Heat released by the reaction (q < 0) is absorbed by the solution, so its temperature rises.'),
+            num('q5', 'A bomb calorimeter has C_cal = 10.0 kJ/°C. Burning a sample raises its temperature by 2.50 °C. How much heat did the sample release?', 25.0, { rel: 0.01 }, 'kJ', 'q = C_cal ΔT = 10.0 × 2.50 = 25.0 kJ.'),
+        ],
+        solubility: [
+            num('q1', 'Ksp(AgCl) = 1.8 × 10⁻¹⁰. What is the molar solubility of AgCl in pure water?', 1.34e-5, { rel: 0.02 }, 'mol/L', 's² = Ksp, so s = √(1.8 × 10⁻¹⁰) = 1.34 × 10⁻⁵ M.'),
+            num('q2', 'Ksp(CaF₂) = 3.9 × 10⁻¹¹. What is its molar solubility in pure water?', 2.14e-4, { rel: 0.02 }, 'mol/L', 'Ksp = s(2s)² = 4s³, so s = (3.9 × 10⁻¹¹ / 4)^(1/3) = 2.14 × 10⁻⁴ M.'),
+            num('q3', 'What is the molar solubility of AgCl (Ksp = 1.8 × 10⁻¹⁰) in 0.10 M NaCl?', 1.8e-9, { rel: 0.03 }, 'mol/L', 'Common ion: s(0.10 + s) = Ksp, and s is tiny, so s = 1.8 × 10⁻¹⁰ / 0.10 = 1.8 × 10⁻⁹ M.'),
+            choice('q4', 'Two solutions are mixed and the ion product Q is larger than Ksp. What happens?', [['ppt', 'A precipitate forms until Q = Ksp'], ['dis', 'More solid dissolves'], ['none', 'Nothing; the solution is unsaturated']], 'ppt', 'Q > Ksp means the solution is supersaturated.'),
+        ],
+        phases: [
+            choice('q1', 'What is true at the triple point?', [['three', 'Solid, liquid and gas coexist in equilibrium'], ['crit', 'Liquid and gas become indistinguishable'], ['boil', 'The liquid boils at 1 atm']], 'three', 'The triple point is the single (T, P) where all three phases are in equilibrium.'),
+            choice('q2', 'Why does dry ice (solid CO₂) sublime rather than melt at 1 atm?', [['tp', 'Its triple-point pressure (5.11 atm) is above 1 atm, so liquid CO₂ is not stable at 1 atm'], ['light', 'CO₂ molecules are too light to form a liquid'], ['ionic', 'CO₂ is an ionic solid']], 'tp', 'Below the triple-point pressure, heating takes the solid straight to the gas.'),
+            num('q3', 'Water boils at 100.0 °C at 1.000 atm and ΔHvap = 40.7 kJ/mol. Use the Clausius–Clapeyron equation to estimate its vapour pressure at 90.0 °C.', 0.697, { rel: 0.02 }, 'atm', 'ln(P₂/P₁) = −(ΔHvap/R)(1/T₂ − 1/T₁) = −(40 700 / 8.314)(1/363.15 − 1/373.15) = −0.361, so P₂ = 0.697 atm (measured: 0.692 atm).'),
+            choice('q4', 'Why does the solid–liquid line of water slope backwards (negative slope)?', [['dense', 'Ice is less dense than liquid water'], ['hbond', 'Water has no hydrogen bonds in the solid'], ['heat', 'Melting releases heat']], 'dense', 'Clapeyron: dP/dT = ΔH/(TΔV), and ΔV of melting is negative for water.'),
+            choice('q5', 'A liquid with stronger intermolecular forces has…', [['high', 'a lower vapour pressure and a higher boiling point'], ['low', 'a higher vapour pressure and a lower boiling point'], ['same', 'the same vapour pressure']], 'high', 'Fewer molecules have enough energy to escape, so a higher temperature is needed to reach 1 atm.'),
+        ],
+        'mo-diagram': [
+            num('q1', 'What is the bond order of O₂?', 2, { abs: 0 }, '', '8 bonding and 4 antibonding valence electrons: ½(8 − 4) = 2.'),
+            num('q2', 'How many unpaired electrons does O₂ have?', 2, { abs: 0 }, '', 'Hund\'s rule puts one electron in each degenerate π*2p orbital, so O₂ is paramagnetic.'),
+            num('q3', 'What is the bond order of N₂⁺?', 2.5, { abs: 0.01 }, '', 'N₂ has bond order 3; removing a bonding (σ2p) electron gives ½(7 − 2) = 2.5.'),
+            choice('q4', 'Which species is diamagnetic?', [['o2', 'O₂'], ['b2', 'B₂'], ['n2', 'N₂'], ['no', 'NO']], 'n2', 'All of N₂\'s electrons are paired; B₂ and O₂ have two unpaired electrons and NO has one.'),
+            choice('q5', 'Removing one electron from O₂ to make O₂⁺ makes the bond…', [['stronger', 'stronger and shorter (bond order 2.5)'], ['weaker', 'weaker and longer (bond order 1.5)'], ['same', 'unchanged']], 'stronger', 'The electron comes from an antibonding π* orbital, so the bond order rises.'),
+        ],
+        nuclear: [
+            num('q1', 'Carbon-14 has t½ = 5730 years. A sample has 25.0 % of its original ¹⁴C. How old is it?', 11460, { rel: 0.01 }, 'years', '25 % = (1/2)², so two half-lives: 2 × 5730 = 11 460 years.'),
+            num('q2', 'Iodine-131 has t½ = 8.02 days. What is its decay constant λ?', 0.0864, { rel: 0.02 }, 'day⁻¹', 'λ = ln 2 / t½ = 0.693 / 8.02 d = 0.0864 d⁻¹.'),
+            choice('q3', 'Uranium-238 undergoes alpha decay. What nuclide forms?', [['th', 'Thorium-234'], ['pa', 'Protactinium-238'], ['ra', 'Radium-234'], ['u', 'Uranium-234']], 'th', '²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂He: A falls by 4 and Z by 2.'),
+            choice('q4', 'In beta-minus decay…', [['np', 'a neutron becomes a proton: Z rises by 1 and A is unchanged'], ['pn', 'a proton becomes a neutron: Z falls by 1'], ['alpha', 'A falls by 4']], 'np', 'n → p + e⁻ + ν̄ₑ.'),
+            num('q5', 'After 4 half-lives, what percentage of the original radioactive nuclei remains?', 6.25, { abs: 0.05 }, '%', '(1/2)⁴ = 1/16 = 6.25 %.'),
+        ],
+    };
+
     const page = location.pathname.split('/').pop().replace(/\.html$/, '');
+    // Loaded statically on some pages and on demand (by chemverse.js) on others: run once.
+    if (window.ChemModelSources) return;
+    window.ChemModelSources = { models, quizzes, page };
+
     const model = models[page];
-    if (!model) return;
-    const panel = document.createElement('details');
-    panel.className = 'model-panel model-panel-tool';
-    const summary = document.createElement('summary');
-    summary.textContent = 'Model & sources';
-    panel.append(summary);
-    for (const [index, label] of ['Method', 'Assumptions', 'Worked example'].entries()) {
-        const row = document.createElement('p');
-        const heading = document.createElement('strong');
-        heading.textContent = label;
-        row.append(heading, ' · ' + model[index]);
-        panel.append(row);
+    if (model && !document.querySelector('.model-panel-tool[data-model-sources]')) {
+        const panel = document.createElement('details');
+        panel.className = 'model-panel model-panel-tool';
+        panel.dataset.modelSources = page;
+        const summary = document.createElement('summary');
+        summary.textContent = 'Model & sources';
+        panel.append(summary);
+        for (const [index, label] of ['Method', 'Assumptions', 'Worked example'].entries()) {
+            const row = document.createElement('p');
+            const heading = document.createElement('strong');
+            heading.textContent = label;
+            row.append(heading, ' · ' + model[index]);
+            panel.append(row);
+        }
+        const link = document.createElement('a');
+        link.textContent = model[3];
+        link.href = model[4];
+        panel.append(link);
+        const scope = document.querySelector('.org-info, .tit-info, .spec-info, #mol-info, .lab-panel, .ec-info, .mech-info, .crys-info');
+        if (scope) scope.append(panel);
+        else if (page === 'viewer' && document.querySelector('#atom-controls')) document.querySelector('#atom-controls').append(panel);
+        else if (document.currentScript && document.currentScript.parentNode === document.body) document.currentScript.before(panel);
+        else (document.querySelector('main') || document.body).append(panel);
     }
-    const link = document.createElement('a');
-    link.textContent = model[3];
-    link.href = model[4];
-    panel.append(link);
-    const scope = document.querySelector('.org-info, .tit-info, .spec-info, #mol-info, .lab-panel, .ec-info, .mech-info, .crys-info');
-    if (scope) scope.append(panel);
-    else if (page === 'viewer') document.querySelector('#atom-controls').append(panel);
-    else document.currentScript.before(panel);
+
+    // ── "Check your understanding" quiz, appended to the page's Model panel ──
+    function quizPanel() {
+        return document.querySelector('.model-panel-tool[data-model-sources]') ||
+            document.querySelector('#model, #model-details') ||
+            document.querySelector('.model-panel-tool, details.model-panel');
+    }
+    function loadEngine() {
+        const cv = window.ChemVerse;
+        if (cv && cv.loadStyle) cv.loadStyle('investigate.css');
+        if (window.ChemInvestigate) return Promise.resolve(window.ChemInvestigate);
+        if (cv && cv.loadScript) return cv.loadScript('investigate.js').then(() => window.ChemInvestigate);
+        return Promise.reject(new Error('investigate.js not loaded'));
+    }
+    function mountQuiz() {
+        const items = quizzes[page];
+        const panel = quizPanel();
+        if (!items || !panel || panel.querySelector('.ms-quiz')) return;
+        const box = document.createElement('div');
+        box.className = 'ms-quiz';
+        box.id = 'cv-quiz';
+        panel.append(box);
+        loadEngine().then(CI => {
+            if (!CI || typeof CI.quiz !== 'function') throw new Error('quiz renderer missing');
+            CI.quiz(box, items, {
+                id: 'quiz/' + page,
+                title: 'Check your understanding',
+                intro: 'Answer from the model above. Pass with 60 % or more; your best result is saved on this device.',
+            });
+            document.dispatchEvent(new CustomEvent('chemverse:quiz-ready', { detail: { page } }));
+        }).catch(err => { console.warn('[model-sources] quiz', err); box.remove(); });
+    }
+    // Wait for every static script, so a page that loads investigate.js itself is not
+    // given a second copy.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountQuiz);
+    else mountQuiz();
 })();
