@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadScripts } from './load.mjs';
+import { readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { loadScripts, source, ROOT } from './load.mjs';
 
-const S = loadScripts(['shared.js'], [
+const DATA = ['data/elements.js', 'data/bonding.js', 'data/reactions.js', 'data/electrochem.js', 'data/util.js'];
+const S = loadScripts(DATA, [
     'ALL_ELEMENTS', 'ELEMENTS_BY_Z', 'ELEMENT_CATEGORIES', 'ELECTRONEGATIVITY', 'COVALENT_RADII',
     'ELEMENT_PROPERTIES', 'PRESET_REACTIONS', 'STANDARD_REDUCTION_POTENTIALS', 'LAB_ELEMENTS', 'escapeHTML',
 ]);
@@ -113,4 +116,31 @@ test('escapeHTML escapes markup characters', () => {
     assert.equal(S.escapeHTML(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
     assert.equal(S.escapeHTML(null), '');
     assert.equal(S.escapeHTML(42), '42');
+});
+
+test('each data module runs on its own (no hidden dependencies between them)', () => {
+    for (const file of DATA) assert.doesNotThrow(() => loadScripts([file], []), file);
+});
+
+test('every page loads, before its own scripts, the data modules whose globals they read', () => {
+    // Which data module defines each global.
+    const defines = {};
+    for (const file of DATA) {
+        for (const m of source(file).matchAll(/^(?:const|function)\s+([A-Za-z_]\w*)/gm)) defines[m[1]] = file;
+    }
+    const pages = readdirSync(ROOT).filter(f => f.endsWith('.html'));
+    assert.ok(!pages.some(p => /src="shared\.js"/.test(source(p))), 'no page loads the removed shared.js');
+    for (const page of pages) {
+        const scripts = [...source(page).matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1])
+            .filter(src => !/^(https?:)?\/\//.test(src) && existsSync(path.join(ROOT, src)));
+        for (const [i, src] of scripts.entries()) {
+            if (src.startsWith('data/') || src === 'chemverse.js') continue; // chemverse.js resolves lazily
+            const text = source(src);
+            for (const [name, file] of Object.entries(defines)) {
+                if (!new RegExp(`\\b${name}\\b`).test(text)) continue;
+                const at = scripts.indexOf(file);
+                assert.ok(at >= 0 && at < i, `${page}: ${src} reads ${name} but ${file} is not loaded before it`);
+            }
+        }
+    }
 });

@@ -1,16 +1,22 @@
 // ESLint flat config. The site is plain browser scripts with no bundler:
-// classic scripts share top-level consts across files (shared.js etc.), and
+// classic scripts share top-level consts across files (data/*.js etc.), and
 // mol3d.js / main.js are ES modules loaded through an import map.
 import js from '@eslint/js';
 import globals from 'globals';
 
 // Top-level bindings that classic scripts publish to every page that loads them.
 const chemverseGlobals = {
-    // shared.js
+    // data/elements.js
     ELEMENT_CATEGORIES: 'readonly', ALL_ELEMENTS: 'readonly', ELEMENTS_BY_Z: 'readonly',
-    MAX_VIEWABLE_Z: 'readonly', ELECTRONEGATIVITY: 'readonly', COVALENT_RADII: 'readonly',
-    BOND_ENERGIES: 'readonly', ELEMENT_PROPERTIES: 'readonly', MOLECULAR_SHAPES: 'readonly',
-    LAB_ELEMENTS: 'readonly', PRESET_REACTIONS: 'readonly', STANDARD_REDUCTION_POTENTIALS: 'readonly',
+    MAX_VIEWABLE_Z: 'readonly',
+    // data/bonding.js
+    ELECTRONEGATIVITY: 'readonly', COVALENT_RADII: 'readonly', BOND_ENERGIES: 'readonly',
+    ELEMENT_PROPERTIES: 'readonly', MOLECULAR_SHAPES: 'readonly',
+    // data/reactions.js
+    LAB_ELEMENTS: 'readonly', PRESET_REACTIONS: 'readonly',
+    // data/electrochem.js
+    STANDARD_REDUCTION_POTENTIALS: 'readonly',
+    // data/util.js
     escapeHTML: 'readonly',
     // other shared scripts
     ChemCore: 'readonly',           // chem-core.js

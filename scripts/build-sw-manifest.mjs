@@ -18,7 +18,7 @@ const ROOT_EXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest']);
 /** Root files that are tooling, not site. */
 const ROOT_SKIP = new Set(['package.json', 'package-lock.json']);
 /** Whole directories that ship. */
-const SITE_DIRS = ['orbitals', 'investigations', 'icons', 'vendor', 'media'];
+const SITE_DIRS = ['data', 'orbitals', 'investigations', 'icons', 'vendor', 'media'];
 
 function walk(dir) {
     const out = [];

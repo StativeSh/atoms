@@ -41,7 +41,13 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome python3 tests
   `notebook` (`add({tool, title, data, url, image})`, `list`, `update`, `remove`, `exportJSON`, `importJSON`, `toMarkdown`, `snapshot`, `saveCurrent`; capped in size), and lazy data getters (`elements`, `reactions`, `srp`, `records`, `core`, `explain`). It also registers `sw.js`.
 - `window.ChemVerseHost` — Optional per-tool adapter `{ tool, get(name?), set(name, value), on('change', cb) }`. `get()` with no name returns a snapshot of the readouts (the notebook stores it); investigations read/drive the tool through it.
 - `chem-core.js` (`ChemCore`) — pure chemistry maths shared with the unit tests. `element-properties.js` (`window.ChemElementProps`) — sourced trend data (χ, IE₁, radius, EA, density, mp, room-temperature structure) used by the periodic table and the orbital viewer. `molecule-records.js`, `molecules-3d.js`, `reaction-thermo.js`, `reaction-energy.js`, `model-sources.js` (assumptions and citations).
-- `shared.js` — Single source of truth for all 118 elements (properties, electronegativity, covalent radii, bond energies, reduction potentials, categories). Loaded by every module that needs element data (`mol3d.html` too).
+- `data/` — Shared chemistry data as classic scripts (top-level `const`s, no imports). Each page loads only the modules its scripts read, before them:
+  - `data/elements.js` — all 118 elements (`ALL_ELEMENTS`, `ELEMENTS_BY_Z`, `ELEMENT_CATEGORIES`, `MAX_VIEWABLE_Z`).
+  - `data/bonding.js` — `ELECTRONEGATIVITY`, `COVALENT_RADII`, `BOND_ENERGIES`, `ELEMENT_PROPERTIES`, `MOLECULAR_SHAPES` (keyed by Z).
+  - `data/reactions.js` — `LAB_ELEMENTS`, `PRESET_REACTIONS`.
+  - `data/electrochem.js` — `STANDARD_REDUCTION_POTENTIALS`.
+  - `data/util.js` — `escapeHTML` (pages normally use `ChemVerse.esc`).
+  - A unit test (`tests/unit/shared-data.test.mjs`) fails if a page's script reads a data global without loading its module first. New globals go in `eslint.config.mjs` too.
 - `ui.css` — The one design system for every page except the landing page: light tokens, liquid-glass classes, nav pill, form controls, panel/stage primitives. Each tool's own `*.css` only handles its layout and uses these tokens.
 - `nav.js` — Injects the glass navigation pill (brand, page name, Tools menu, Home) into `.top-nav`, plus a skip link; creates the element if a page lacks one. **Add every new page to `GROUPS`** (Fundamentals / Build & React / Simulations / Physical Chemistry / Learn); `test_integration.py` checks this.
 - `export.js` — Adds **Export image** (html2canvas PNG) and **Save to notebook** (`ChemVerse.notebook.saveCurrent()`, with a toast) to the nav on every tool page.
@@ -53,7 +59,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome python3 tests
 - To refresh a screenshot, re-capture the tool page (Playwright, 1440x900 at 2x, nav hidden) and crop the tool's canvas to the same aspect ratio as the file it replaces.
 
 ### Module Pattern
-Each chemistry tool is a **self-contained HTML + JS + CSS triplet** (e.g., `reaction-lab.html`, `reaction-lab.js`, `reaction-lab.css`). Modules share `shared.js` for data but manage their own state entirely in local JS variables.
+Each chemistry tool is a **self-contained HTML + JS + CSS triplet** (e.g., `reaction-lab.html`, `reaction-lab.js`, `reaction-lab.css`). Modules share the `data/` scripts but manage their own state entirely in local JS variables.
 
 ### Chemistry Modules
 | Module | File prefix | Key technique |

@@ -1,7 +1,7 @@
 // ============================================
 //  ChemVerse — Periodic Table
 //  Category / property heatmaps, element details, trend plot (property vs Z).
-//  Data: shared.js (positions, categories) + element-properties.js (trends).
+//  Data: data/elements.js (positions, categories) + element-properties.js (trends).
 // ============================================
 
 (function () {
@@ -213,7 +213,7 @@
 
     // ─────────────────────────── grid ───────────────────────────
 
-    // Display rows (row ids in shared.js order) → col → z, for arrow-key moves.
+    // Display rows (row ids in data/elements.js order) → col → z, for arrow-key moves.
     const DISPLAY_ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const slot = {};
     ALL_ELEMENTS.forEach(el => { (slot[el.row] = slot[el.row] || {})[el.col] = el; });

@@ -16,7 +16,7 @@
 //  ChemVerse.esc        HTML escaping
 //  ChemVerse.shortcuts  keyboard shortcuts + "?" help dialog
 //  Data getters (elements, reactions, srp, records, core, explain) resolve
-//  lazily to the globals defined by shared.js, molecule-records.js,
+//  lazily to the globals defined by data/*.js, molecule-records.js,
 //  chem-core.js and explain.js, so load order between them does not matter.
 // ============================================
 

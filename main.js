@@ -18,7 +18,7 @@ import {
 const CV = window.ChemVerse;
 const $ = id => document.getElementById(id);
 
-// ─── Element data (shared.js) ────────────────────────────────────
+// ─── Element data (data/elements.js) ────────────────────────────────────
 const ELEMENT_LIST = typeof ALL_ELEMENTS !== 'undefined' ? ALL_ELEMENTS : [];
 const ELEMENTS = {};
 ELEMENT_LIST.forEach(e => { ELEMENTS[e.z] = e; });
