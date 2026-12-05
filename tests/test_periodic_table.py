@@ -184,6 +184,28 @@ class PeriodicTableTest(ChemTestCase):
         self.assertEqual(p.evaluate('ChemVerseHost.get("hlSymbols")'), ['F', 'Cl', 'Br', 'I', 'At'])
         self.assertGreaterEqual(p.evaluate('window._n'), 3)
 
+    def test_periodic_trend_investigation_names_match_adapter(self):
+        # The investigation JSON reads host.selected / host.selectedValue and sets
+        # 'property' with descriptive names; the adapter must answer to all of them.
+        self.open('periodic-table.html?investigation=periodic-trend&seed=3')
+        p = self.page
+        p.wait_for_function('() => !!window.ChemInvestigate')
+        p.evaluate('ChemVerseHost.set("property", "ionizationEnergy")')
+        self.assertEqual(p.evaluate('ChemVerseHost.get("prop")'), 'ie')
+        p.evaluate('ChemVerseHost.set("symbol", "Na")')
+        self.assertEqual(p.evaluate('ChemVerseHost.get("selected")'), 'Na')
+        self.assertAlmostEqual(p.evaluate('ChemVerseHost.get("selectedValue")'), 495.8, delta=1)
+        p.evaluate('ChemVerseHost.set("property", "electronegativity")')
+        self.assertEqual(p.evaluate('ChemVerseHost.get("prop")'), 'en')
+        self.assertAlmostEqual(p.evaluate('ChemVerseHost.get("selectedValue")'), 0.93, places=2)
+        # Every hostValues name declared by the definition resolves on this page.
+        names = p.evaluate('''async () => {
+            const def = await (await fetch('investigations/periodic-trend.json')).json();
+            return Object.entries(def.hostValues).filter(([, v]) => v.direction === 'get').map(([k]) => k);
+        }''')
+        for name in names:
+            self.assertIsNotNone(p.evaluate('n => ChemVerseHost.get(n)', name), name)
+
 
 if __name__ == '__main__':
     unittest.main()

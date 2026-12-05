@@ -155,5 +155,13 @@ class SpectroscopyTest(ChemTestCase):
                       ['acetic-acid', 'acetaldehyde', 'ethyl-acetate', 'acetonitrile', 'aniline', 'ethanol'])
 
 
+    def test_ir_investigation_setup_masks_unknown(self):
+        # investigations/ir-functional-group.json sets hideName in its setup.
+        self.open('spectroscopy.html?investigation=ir-functional-group&seed=5')
+        self.page.wait_for_function('() => window.ChemVerseHost && ChemVerseHost.get("blind") === true', timeout=8000)
+        expect(self.page.locator('#spec-title')).to_have_text('Unknown compound')
+        self.assertTrue(self.page.locator('#functional-groups').is_hidden())
+
+
 if __name__ == '__main__':
     unittest.main()

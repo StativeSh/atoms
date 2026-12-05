@@ -883,14 +883,14 @@
         const el = ELEMENTS_BY_Z[st.z];
         switch (name) {
             case 'z': return st.z || null;
-            case 'symbol': return el ? el.symbol : null;
+            case 'symbol': case 'selected': return el ? el.symbol : null;
             case 'name': return el ? el.name : null;
             case 'period': return el ? period(el) : null;
             case 'group': return el ? group(el) : null;
             case 'prop': return st.prop;
             case 'color': return st.color;
             case 'highlight': return st.hl || null;
-            case 'value': return el ? EP.get(el.z, st.prop) : null;
+            case 'value': case 'selectedValue': return el ? EP.get(el.z, st.prop) : null;
             case 'hlSymbols': return seriesFor(st.prop).filter(q => inHighlight(q.el)).map(q => q.el.symbol);
             case 'hlValues': return seriesFor(st.prop).filter(q => inHighlight(q.el)).map(q => q.v);
             case 'hlTrend': return describeTrend(seriesFor(st.prop).filter(q => inHighlight(q.el))) || null;
@@ -903,11 +903,19 @@
         }
     }
 
+    const PROPERTY_ALIASES = { electronegativity: 'en', ionizationEnergy: 'ie', covalentRadius: 'r', atomicRadius: 'r', electronAffinity: 'ea', density: 'rho', meltingPoint: 'mp' };
+
     function hostSet(name, v) {
         if (name === 'z' || name === 'symbol') {
             const el = typeof v === 'number' ? ELEMENTS_BY_Z[v] : bySymbol[String(v).toLowerCase()] || ELEMENTS_BY_Z[Number(v)];
             if (el) select(el.z);
         } else if (name === 'prop') setProp(String(v));
+        else if (name === 'property') {
+            // Investigation definitions use descriptive names; map them to property keys.
+            const key = PROPERTY_ALIASES[String(v)] || String(v);
+            setProp(key);
+            setColor(key);
+        }
         else if (name === 'color') setColor(String(v));
         else if (name === 'highlight') setHighlight(String(v || ''));
     }
