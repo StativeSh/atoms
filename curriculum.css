@@ -1,0 +1,25 @@
+/* ChemVerse — curriculum + progress strip under the nav on tool pages (injected by chemverse.js). */
+.cv-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+    width: min(var(--tool-width, 1440px), 100% - 48px);
+    margin: 8px auto 0; padding: 0 12px;
+    font-size: 12px; line-height: 1.4;
+}
+.cv-tags, .cv-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.cv-tag a, .cv-badge {
+    display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 8px;
+    background: var(--chip, #F2F2F5); color: var(--muted-strong, #48484D); text-decoration: none;
+}
+.cv-tag a { font-family: var(--font-mono, ui-monospace, monospace); }
+.cv-tag a:hover, .cv-badge a:hover { text-decoration: underline; }
+.cv-tag-ngss a { color: var(--text-teal, #0B7A72); }
+.cv-tag-ap a { color: var(--text-blue, #2F5BEA); }
+.cv-tag-ib a { color: var(--text-violet, #6A3FC4); }
+.cv-tag-gcse a { color: var(--text-orange, #A84D00); }
+.cv-badge { border-radius: 980px; font-weight: 600; }
+.cv-badge a { color: inherit; text-decoration: none; }
+.cv-badge.is-done { background: #E3F5EB; color: var(--text-green, #17784A); }
+@media (max-width: 600px) {
+    .cv-strip { width: calc(100% - 24px); padding: 0 4px; }
+}
+@media print { .cv-strip { display: none; } }

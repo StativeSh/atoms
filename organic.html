@@ -67,6 +67,20 @@
                 </label>
                 <p id="smiles-msg" class="smiles-msg" aria-live="polite"></p>
             </div>
+            <div class="tool-section iso-section" id="iso-section">
+                <h3 id="iso-heading">Isomers from formula</h3>
+                <form id="iso-form" class="smiles-form" aria-labelledby="iso-heading">
+                    <label class="sr-only" for="iso-formula">Molecular formula</label>
+                    <input id="iso-formula" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+                        placeholder="e.g. C4H10O" aria-describedby="iso-status iso-scope">
+                    <button type="submit" class="smiles-load" id="iso-run">Find</button>
+                </form>
+                <label class="org-check iso-check"><input type="checkbox" id="iso-stereo"> Count stereoisomers (R/S, E/Z)</label>
+                <label class="org-check iso-check"><input type="checkbox" id="iso-unstable"> Include enols, peroxides, X–X bonds</label>
+                <p id="iso-scope" class="iso-scope">Neutral C, H, N, O, S and halogens, up to 8 heavy atoms.</p>
+                <p id="iso-status" class="smiles-msg" role="status" aria-live="polite"></p>
+                <ul id="iso-list" class="iso-list" aria-label="Isomers" hidden></ul>
+            </div>
             <div class="tool-section">
                 <h3>Add Atom</h3>
                 <div class="atom-btns">

@@ -894,3 +894,15 @@
         min-width: 44px;
     }
 }
+
+/* ─── ΔH°/ΔS° temperature model toggle ─── */
+.cp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.cp-btn sub { font-size: 0.75em; }

@@ -771,109 +771,64 @@ const ChemInvestigate = (function () {
         };
     }
 
-    // ─────────────────────────── mount ───────────────────────────
+    // ─────────────────────────── PDF summary ───────────────────────────
+
+    let pdfLiteReady = null;
+    /** Load pdf-lite.js on demand (it is not in every page's script list). */
+    function loadPdfLite(siteBase) {
+        if (typeof window === 'undefined') return Promise.reject(new Error('no window'));
+        if (window.PdfLite) return Promise.resolve(window.PdfLite);
+        if (!pdfLiteReady) {
+            const cv = window.ChemVerse;
+            pdfLiteReady = (cv && typeof cv.loadScript === 'function' && !siteBase
+                ? cv.loadScript('pdf-lite.js')
+                : new Promise((resolve, reject) => {
+                    const sc = document.createElement('script');
+                    sc.src = (siteBase || '') + 'pdf-lite.js';
+                    sc.onload = resolve;
+                    sc.onerror = () => reject(new Error('pdf-lite.js not available'));
+                    document.head.append(sc);
+                })).then(() => window.PdfLite);
+            pdfLiteReady.catch(() => { pdfLiteReady = null; });
+        }
+        return pdfLiteReady;
+    }
 
     /**
-     * Render an investigation into `container`.
-     * @param {Element|string} container
-     * @param {object} def  investigation definition (investigations/*.json)
-     * @param {{seed?:(number|string), host?:object, teacher?:boolean, exitHref?:string, exitLabel?:string, siteBase?:string, onComplete?:function}} [opts]
-     * @returns controller
+     * Build a PdfLite document from a controller's summaryData().
+     * @param {object} data  @param {object} [lib] PdfLite (defaults to the global)
      */
-    function mount(container, def, opts) {
-        opts = opts || {};
-        if (typeof container === 'string') container = document.querySelector(container);
-        if (!container) throw new Error('ChemInvestigate.mount: container not found');
-        const problems = validate(def);
-        if (problems.length) console.warn('[investigate] definition problems:\n' + problems.join('\n'));
-
-        const seed = opts.seed === undefined || opts.seed === null || opts.seed === '' ? randomSeed() : opts.seed;
-        const params = rollParams(def, seed);
-        const host = wrapHost(opts.host);
-        const online = Boolean(host && host.connected);
-        const teacher = Boolean(opts.teacher);
-        const uid = 'ci' + (++uidCounter);
-        const answers = {};            // inputId → student value
-        const stageState = def.stages.map(() => ({ status: 'locked', attempts: 0, hints: 0, firstTry: null, skipped: false }));
-        let current = 0, started = false, quizResult = null, destroyed = false;
-        const unsubs = [];
-        const liveUpdaters = [];
-        // Tool pages live at the site root; siteBase lets nested pages (tests) point there.
-        const siteURL = page => new URL((opts.siteBase || '') + page, location.href);
-
-        const scope = () => Object.assign({}, params, answers);
-        const fill = (str, missing) => template(str, scope(), online ? host : null, missing);
-        const applySets = sets => {
-            if (!host || !sets) return;
-            for (const [k, src] of Object.entries(sets)) {
-                try { host.set(k, evaluate(src, scope(), host)); } catch (e) { console.warn('[investigate] set', k, e); }
-            }
-        };
-        const stageNeedsHost = s => Boolean(s.requiresHost) ||
-            (s.checks || []).some(c => usesHostSafe(c.expr)) ||
-            (s.inputs || []).some(i => usesHostSafe(i.answer) || usesHostSafe(i.answerExpr));
-
-        // ── shell ──
-        const titleId = `${uid}-title`;
-        const root = h('section', { className: 'ci-root' + (teacher ? ' ci-teacher' : ''), 'aria-labelledby': titleId, 'data-investigation': def.id, 'data-seed': seed });
-        const nameInput = h('input', { type: 'text', id: `${uid}-name`, autocomplete: 'name', className: 'ci-name-input' });
-        const head = h('header', { className: 'ci-head' },
-            h('div', { className: 'ci-head-text' },
-                h('p', { className: 'ci-eyebrow' }, `Investigation · ${def.toolLabel || def.tool}`),
-                h('h2', { id: titleId, className: 'ci-title' }, def.title),
-                def.intro ? paragraphs(fill(def.intro), 'ci-intro') : null,
-                !online && def.stages.some(stageNeedsHost)
-                    ? h('p', { className: 'ci-note' }, def.toolPage
-                        ? 'Running without the simulator: measurement stages use supplied readings or can be skipped. '
-                        : 'Running without the simulator: measurement stages can be skipped. ',
-                    def.toolPage ? h('a', { href: `${siteURL(def.toolPage).pathname}?investigation=${encodeURIComponent(def.id)}&seed=${encodeURIComponent(seed)}` }, 'Open it in the simulator') : null)
-                    : null),
-            h('div', { className: 'ci-tools' },
-                h('div', { className: 'ci-name' }, h('label', { for: nameInput.id }, 'Your name (optional)'), nameInput),
-                h('div', { className: 'ci-buttons' },
-                    h('button', { type: 'button', className: 'btn btn-quiet ci-print', onclick: () => printWorksheet() }, 'Print worksheet'),
-                    h('button', { type: 'button', className: 'btn btn-quiet ci-download', onclick: () => download(`${def.id}-seed${seed}-summary.txt`, summaryText()) }, 'Download summary'),
-                    opts.exitHref ? h('a', { className: 'btn btn-quiet ci-exit', href: opts.exitHref }, opts.exitLabel || 'Free exploration') : null)));
-        root.append(head);
-
-        const progressText = h('p', { className: 'ci-progress', id: `${uid}-progress` });
-        const progressBar = h('progress', { className: 'ci-progress-bar', max: def.stages.length, value: 0, 'aria-labelledby': progressText.id });
-        root.append(h('div', { className: 'ci-progress-row' }, progressText, progressBar));
-        const announcer = h('p', { className: 'sr-only', role: 'status', 'aria-live': 'polite' });
-        root.append(announcer);
-
-        if (teacher) root.append(teacherPanel());
-
-        const list = h('ol', { className: 'ci-stages' });
-        root.append(list);
-        const stageEls = def.stages.map((s, i) => buildStage(s, i));
-        stageEls.forEach(se => list.append(se.li));
-
-        const quizEl = buildQuiz();
-        root.append(quizEl.section);
-        const doneEl = h('section', { className: 'ci-done', hidden: true, 'aria-labelledby': `${uid}-done-title` },
-            h('h3', { id: `${uid}-done-title`, tabindex: '-1' }, 'Investigation complete'),
-            h('p', { className: 'ci-done-text' }));
-        root.append(doneEl);
-
-        container.replaceChildren(root);
-
-        // ── host wiring ──
-        if (host) {
-            applySets(def.setup);
-            const off = host.on('change', () => { if (!destroyed) liveUpdaters.forEach(fn => fn()); });
-            if (typeof off === 'function') unsubs.push(off);
+    function summaryPdf(data, lib) {
+        lib = lib || (typeof window !== 'undefined' ? window.PdfLite : null);
+        if (!lib) throw new Error('PdfLite not loaded');
+        const doc = lib.create({ title: `ChemVerse: ${data.title}` });
+        doc.paragraph(`ChemVerse investigation · ${data.tool}`, { size: 9, muted: true, after: 2 });
+        doc.heading(data.title, 1);
+        doc.table({
+            columns: ['Student', 'Investigation', 'Seed', 'Date (UTC)'],
+            rows: [[data.student || '(not given)', data.id, String(data.seed), data.date]],
+            widths: [3, 4, 1.2, 2.4],
+        });
+        data.stages.forEach((s, i) => {
+            doc.heading(`Stage ${i + 1}: ${s.title} (${s.status})`, 3);
+            doc.paragraph(s.prompt, { size: 9.5 });
+            if (s.answers.length) doc.table({ columns: ['Question', 'Answer'], rows: s.answers, widths: [3, 2] });
+            if (s.attempts) doc.paragraph(`Attempts: ${s.attempts} · hints used: ${s.hints}`, { size: 9, muted: true });
+        });
+        doc.heading('Check your understanding', 2);
+        if (data.quiz) {
+            doc.table({ columns: ['Question', 'Answer', 'Result'], rows: data.quiz.items, widths: [5, 2, 1.3] });
+            doc.paragraph(`Quiz: ${data.quiz.correct} / ${data.quiz.total}`, { bold: true });
+        } else {
+            doc.paragraph('Quiz: not yet submitted.');
         }
+        if (data.score !== null && data.score !== undefined) doc.paragraph(`Score: ${data.score} % (stages right first time plus quiz)`, { bold: true });
+        return doc;
+    }
 
-        const onBeforePrint = () => markPrintPath(true);
-        const onAfterPrint = () => markPrintPath(false);
-        window.addEventListener('beforeprint', onBeforePrint);
-        window.addEventListener('afterprint', onAfterPrint);
-        unsubs.push(() => { window.removeEventListener('beforeprint', onBeforePrint); window.removeEventListener('afterprint', onAfterPrint); });
-
-        enterStage(0, false);
-
-        // ── stage construction ──
+    /** Input widgets (number / choice / multi) with grading helpers, for one evaluation context. */
+    function inputKit(ctx) {
+        const { fill, scope, host, online, teacher } = ctx;
         function buildInput(inp, idBase, quiz) {
             const id = `${idBase}-${inp.id}`;
             const labelText = fill(quiz ? inp.prompt : inp.label);
@@ -958,7 +913,176 @@ const ChemInvestigate = (function () {
             p._refresh = () => { p.lastChild.textContent = describeAnswer(inp); };
             return p;
         }
+        return { buildInput, expected, describeAnswer };
+    }
 
+    /**
+     * Quiz section ("Check your understanding"): numbered items, one submit, per-item
+     * feedback. Shared by mount() and the standalone quiz() used on tool pages.
+     */
+    function quizSection(kit, ctx, items, uid, onGraded, opts) {
+        opts = opts || {};
+        const { fill, scope, host, online } = ctx;
+        const titleId2 = `${uid}-quiz-title`;
+        const section = h('section', { className: 'ci-quiz', hidden: opts.hidden !== false, 'aria-labelledby': titleId2 });
+        const heading = h(opts.headingTag || 'h3', { id: titleId2, tabindex: '-1' }, opts.title || 'Check your understanding');
+        const fields = items.map(q => {
+            const x = kit.buildInput(Object.assign({ id: q.id }, q), `${uid}-q`, true);
+            const result = h('p', { className: 'ci-q-result', role: 'status' });
+            x.field.append(result);
+            x.result = result;
+            x.offlineHidden = !online && (usesHostSafe(q.answer) || usesHostSafe(q.answerExpr));
+            if (x.offlineHidden) x.field.hidden = true;
+            return x;
+        });
+        const fb = h('p', { className: 'ci-feedback', role: 'status', 'aria-live': 'polite' });
+        const submit = h('button', { type: 'submit', className: 'btn btn-primary' }, 'Submit answers');
+        const retry = h('button', { type: 'button', className: 'btn btn-quiet', hidden: true }, 'Try the quiz again');
+        const form = h('form', { className: 'ci-form ci-quiz-form', novalidate: true },
+            h('ol', { className: 'ci-quiz-items' }, fields.map(x => h('li', {}, x.field))),
+            h('div', { className: 'ci-actions' }, submit, retry), fb);
+        section.append(heading, opts.intro ? h('p', { className: 'ci-help' }, opts.intro) : null, form);
+        form.addEventListener('submit', ev => { ev.preventDefault(); gradeQuiz(); });
+        retry.addEventListener('click', () => {
+            fields.forEach(x => { x.setDisabled(false); x.result.textContent = ''; x.result.removeAttribute('data-kind'); x.show(x.inp.type === 'multi' ? [] : ''); });
+            submit.disabled = false; retry.hidden = true; fb.textContent = '';
+            if (fields[0]) fields[0].focus();
+        });
+        function gradeQuiz() {
+            const active = fields.filter(x => !x.offlineHidden);
+            let correct = 0;
+            const results = [];
+            for (const x of active) {
+                const q = x.inp, v = x.get();
+                let right = false, exp;
+                try {
+                    exp = q.type === 'number' ? toNum(evaluate(q.answer, scope(), host))
+                        : ('answerExpr' in q ? evaluate(q.answerExpr, scope(), host) : q.answer);
+                    right = q.type === 'number' ? checkNumber(v, exp, q.tolerance)
+                        : q.type === 'multi' ? sameSet(v, Array.isArray(exp) ? exp : [exp]) : String(v) === String(exp);
+                } catch (_) { right = false; }
+                if (right) correct++;
+                x.result.setAttribute('data-kind', right ? 'success' : 'retry');
+                const expl = q.explanation ? ' ' + fill(q.explanation) : '';
+                x.result.textContent = (right ? 'Correct.' : `Not quite. Answer: ${kit.describeAnswer(q)}.`) + expl;
+                x.setDisabled(true);
+                results.push({ id: q.id, value: v, right });
+            }
+            submit.disabled = true; retry.hidden = false;
+            const result = { correct, total: active.length, results };
+            const extra = typeof opts.feedback === 'function' ? opts.feedback(result) : '';
+            fb.textContent = `You scored ${correct} of ${active.length}.` + (extra ? ' ' + extra : '');
+            onGraded(result);
+        }
+        return { section, heading, fields, focus: () => heading.focus() };
+    }
+
+    // ─────────────────────────── mount ───────────────────────────
+
+    /**
+     * Render an investigation into `container`.
+     * @param {Element|string} container
+     * @param {object} def  investigation definition (investigations/*.json)
+     * @param {{seed?:(number|string), host?:object, teacher?:boolean, exitHref?:string, exitLabel?:string, siteBase?:string, onComplete?:function}} [opts]
+     * @returns controller
+     */
+    function mount(container, def, opts) {
+        opts = opts || {};
+        if (typeof container === 'string') container = document.querySelector(container);
+        if (!container) throw new Error('ChemInvestigate.mount: container not found');
+        const problems = validate(def);
+        if (problems.length) console.warn('[investigate] definition problems:\n' + problems.join('\n'));
+
+        const seed = opts.seed === undefined || opts.seed === null || opts.seed === '' ? randomSeed() : opts.seed;
+        const params = rollParams(def, seed);
+        const host = wrapHost(opts.host);
+        const online = Boolean(host && host.connected);
+        const teacher = Boolean(opts.teacher);
+        const uid = 'ci' + (++uidCounter);
+        const answers = {};            // inputId → student value
+        const stageState = def.stages.map(() => ({ status: 'locked', attempts: 0, hints: 0, firstTry: null, skipped: false }));
+        let current = 0, started = false, quizResult = null, destroyed = false;
+        const unsubs = [];
+        const liveUpdaters = [];
+        // Tool pages live at the site root; siteBase lets nested pages (tests) point there.
+        const siteURL = page => new URL((opts.siteBase || '') + page, location.href);
+
+        const scope = () => Object.assign({}, params, answers);
+        const fill = (str, missing) => template(str, scope(), online ? host : null, missing);
+        const applySets = sets => {
+            if (!host || !sets) return;
+            for (const [k, src] of Object.entries(sets)) {
+                try { host.set(k, evaluate(src, scope(), host)); } catch (e) { console.warn('[investigate] set', k, e); }
+            }
+        };
+        const stageNeedsHost = s => Boolean(s.requiresHost) ||
+            (s.checks || []).some(c => usesHostSafe(c.expr)) ||
+            (s.inputs || []).some(i => usesHostSafe(i.answer) || usesHostSafe(i.answerExpr));
+        const kit = inputKit({ fill, scope, host, online, teacher });
+        const { buildInput } = kit;
+
+        // ── shell ──
+        const titleId = `${uid}-title`;
+        const root = h('section', { className: 'ci-root' + (teacher ? ' ci-teacher' : ''), 'aria-labelledby': titleId, 'data-investigation': def.id, 'data-seed': seed });
+        const nameInput = h('input', { type: 'text', id: `${uid}-name`, autocomplete: 'name', className: 'ci-name-input' });
+        const head = h('header', { className: 'ci-head' },
+            h('div', { className: 'ci-head-text' },
+                h('p', { className: 'ci-eyebrow' }, `Investigation · ${def.toolLabel || def.tool}`),
+                h('h2', { id: titleId, className: 'ci-title' }, def.title),
+                def.intro ? paragraphs(fill(def.intro), 'ci-intro') : null,
+                !online && def.stages.some(stageNeedsHost)
+                    ? h('p', { className: 'ci-note' }, def.toolPage
+                        ? 'Running without the simulator: measurement stages use supplied readings or can be skipped. '
+                        : 'Running without the simulator: measurement stages can be skipped. ',
+                    def.toolPage ? h('a', { href: `${siteURL(def.toolPage).pathname}?investigation=${encodeURIComponent(def.id)}&seed=${encodeURIComponent(seed)}` }, 'Open it in the simulator') : null)
+                    : null),
+            h('div', { className: 'ci-tools' },
+                h('div', { className: 'ci-name' }, h('label', { for: nameInput.id }, 'Your name (optional)'), nameInput),
+                h('div', { className: 'ci-buttons' },
+                    h('button', { type: 'button', className: 'btn btn-quiet ci-print', onclick: () => printWorksheet() }, 'Print worksheet'),
+                    h('button', { type: 'button', className: 'btn btn-quiet ci-download', onclick: () => download(`${def.id}-seed${seed}-summary.txt`, summaryText()) }, 'Download summary'),
+                    h('button', { type: 'button', className: 'btn btn-quiet ci-download-pdf', onclick: () => downloadPdf() }, 'Download PDF'),
+                    opts.exitHref ? h('a', { className: 'btn btn-quiet ci-exit', href: opts.exitHref }, opts.exitLabel || 'Free exploration') : null)));
+        root.append(head);
+
+        const progressText = h('p', { className: 'ci-progress', id: `${uid}-progress` });
+        const progressBar = h('progress', { className: 'ci-progress-bar', max: def.stages.length, value: 0, 'aria-labelledby': progressText.id });
+        root.append(h('div', { className: 'ci-progress-row' }, progressText, progressBar));
+        const announcer = h('p', { className: 'sr-only', role: 'status', 'aria-live': 'polite' });
+        root.append(announcer);
+
+        if (teacher) root.append(teacherPanel());
+
+        const list = h('ol', { className: 'ci-stages' });
+        root.append(list);
+        const stageEls = def.stages.map((s, i) => buildStage(s, i));
+        stageEls.forEach(se => list.append(se.li));
+
+        const quizEl = quizSection(kit, { fill, scope, host, online }, def.quiz || [], uid, r => { quizResult = r; finish(); });
+        root.append(quizEl.section);
+        const doneEl = h('section', { className: 'ci-done', hidden: true, 'aria-labelledby': `${uid}-done-title` },
+            h('h3', { id: `${uid}-done-title`, tabindex: '-1' }, 'Investigation complete'),
+            h('p', { className: 'ci-done-text' }));
+        root.append(doneEl);
+
+        container.replaceChildren(root);
+
+        // ── host wiring ──
+        if (host) {
+            applySets(def.setup);
+            const off = host.on('change', () => { if (!destroyed) liveUpdaters.forEach(fn => fn()); });
+            if (typeof off === 'function') unsubs.push(off);
+        }
+
+        const onBeforePrint = () => markPrintPath(true);
+        const onAfterPrint = () => markPrintPath(false);
+        window.addEventListener('beforeprint', onBeforePrint);
+        window.addEventListener('afterprint', onAfterPrint);
+        unsubs.push(() => { window.removeEventListener('beforeprint', onBeforePrint); window.removeEventListener('afterprint', onAfterPrint); });
+
+        enterStage(0, false);
+
+        // ── stage construction ──
         function buildStage(s, i) {
             const idBase = `${uid}-s${i}`;
             const headingId = `${idBase}-h`;
@@ -1168,62 +1292,6 @@ const ChemInvestigate = (function () {
             enterStage(i + 1, true);
         }
 
-        // ── quiz ──
-        function buildQuiz() {
-            const items = def.quiz || [];
-            const titleId2 = `${uid}-quiz-title`;
-            const section = h('section', { className: 'ci-quiz', hidden: true, 'aria-labelledby': titleId2 });
-            const heading = h('h3', { id: titleId2, tabindex: '-1' }, 'Check your understanding');
-            const fields = items.map(q => {
-                const x = buildInput(Object.assign({ id: q.id }, q), `${uid}-q`, true);
-                const result = h('p', { className: 'ci-q-result', role: 'status' });
-                x.field.append(result);
-                x.result = result;
-                x.offlineHidden = !online && (usesHostSafe(q.answer) || usesHostSafe(q.answerExpr));
-                if (x.offlineHidden) x.field.hidden = true;
-                return x;
-            });
-            const fb = h('p', { className: 'ci-feedback', role: 'status', 'aria-live': 'polite' });
-            const submit = h('button', { type: 'submit', className: 'btn btn-primary' }, 'Submit answers');
-            const retry = h('button', { type: 'button', className: 'btn btn-quiet', hidden: true }, 'Try the quiz again');
-            const form = h('form', { className: 'ci-form ci-quiz-form', novalidate: true },
-                h('ol', { className: 'ci-quiz-items' }, fields.map(x => h('li', {}, x.field))),
-                h('div', { className: 'ci-actions' }, submit, retry), fb);
-            section.append(heading, form);
-            form.addEventListener('submit', ev => { ev.preventDefault(); gradeQuiz(); });
-            retry.addEventListener('click', () => {
-                fields.forEach(x => { x.setDisabled(false); x.result.textContent = ''; x.result.removeAttribute('data-kind'); x.show(x.inp.type === 'multi' ? [] : ''); });
-                submit.disabled = false; retry.hidden = true; fb.textContent = '';
-                if (fields[0]) fields[0].focus();
-            });
-            function gradeQuiz() {
-                const active = fields.filter(x => !x.offlineHidden);
-                let correct = 0;
-                const results = [];
-                for (const x of active) {
-                    const q = x.inp, v = x.get();
-                    let right = false, exp;
-                    try {
-                        exp = q.type === 'number' ? toNum(evaluate(q.answer, scope(), host))
-                            : ('answerExpr' in q ? evaluate(q.answerExpr, scope(), host) : q.answer);
-                        right = q.type === 'number' ? checkNumber(v, exp, q.tolerance)
-                            : q.type === 'multi' ? sameSet(v, Array.isArray(exp) ? exp : [exp]) : String(v) === String(exp);
-                    } catch (_) { right = false; }
-                    if (right) correct++;
-                    x.result.setAttribute('data-kind', right ? 'success' : 'retry');
-                    const expl = q.explanation ? ' ' + fill(q.explanation) : '';
-                    x.result.textContent = (right ? 'Correct.' : `Not quite. Answer: ${describeAnswer(q)}.`) + expl;
-                    x.setDisabled(true);
-                    results.push({ id: q.id, value: v, right });
-                }
-                submit.disabled = true; retry.hidden = false;
-                quizResult = { correct, total: active.length, results };
-                fb.textContent = `You scored ${correct} of ${active.length}.`;
-                finish();
-            }
-            return { section, heading, fields, focus: () => heading.focus() };
-        }
-
         function openQuiz(moveFocus) {
             if (!(def.quiz || []).length) { finish(); return; }
             quizEl.section.hidden = false;
@@ -1345,6 +1413,52 @@ const ChemInvestigate = (function () {
             return lines.join('\n') + '\n';
         }
 
+        function shownAnswer(inp, v) {
+            if (v === undefined) return '(no answer)';
+            if (inp.type === 'number') return `${v}${inp.unit ? ' ' + fill(inp.unit) : ''}`;
+            return (Array.isArray(v) ? v : [v]).map(x => { const o = inp.options.find(op => String(op.value) === String(x)); return o ? fill(o.label) : x; }).join('; ');
+        }
+
+        /** The student summary as structured data (used for the PDF). */
+        function summaryData() {
+            const name = nameInput.value.trim();
+            return {
+                title: def.title,
+                tool: def.toolLabel || def.tool,
+                id: def.id, seed,
+                date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+                student: name,
+                teacher,
+                stages: def.stages.map((s, i) => {
+                    const st = stageState[i];
+                    return {
+                        title: s.title,
+                        status: st.status === 'done' ? (st.skipped ? 'skipped' : 'done') : st.status,
+                        prompt: fill(s.prompt, '____').replace(/\s*\n\s*/g, ' '),
+                        answers: (s.inputs || []).map(inp => [fill(inp.label), shownAnswer(inp, answers[inp.id])]),
+                        attempts: st.attempts, hints: st.hints,
+                    };
+                }),
+                quiz: quizResult ? {
+                    correct: quizResult.correct, total: quizResult.total,
+                    items: quizResult.results.map(r => {
+                        const q = def.quiz.find(x => x.id === r.id);
+                        const shown = Array.isArray(r.value) ? r.value.join(', ') : r.value;
+                        return [fill(q.prompt), shown === '' || (typeof shown === 'number' && isNaN(shown)) ? '(blank)' : String(shown), r.right ? 'correct' : 'incorrect'];
+                    }),
+                } : null,
+                score: quizResult ? Math.round(computeScore() * 100) : null,
+            };
+        }
+
+        function downloadPdf() {
+            loadPdfLite(opts.siteBase).then(() => {
+                const doc = summaryPdf(summaryData());
+                doc.download(`${def.id}-seed${seed}-summary.pdf`);
+                announcer.textContent = 'PDF summary downloaded.';
+            }).catch(err => { console.warn('[investigate] pdf', err); announcer.textContent = 'Could not make the PDF; use Download summary instead.'; });
+        }
+
         return {
             root,
             seed,
@@ -1352,6 +1466,7 @@ const ChemInvestigate = (function () {
             answers,
             get stage() { return current < def.stages.length ? def.stages[current].id : (quizResult ? 'done' : 'quiz'); },
             summary: summaryText,
+            summaryData,
             refresh() { liveUpdaters.forEach(fn => fn()); },
             destroy() {
                 destroyed = true;
@@ -1359,6 +1474,60 @@ const ChemInvestigate = (function () {
                 root.remove();
             },
         };
+    }
+
+    /**
+     * Schema errors for a bare list of quiz items (as used on "Model & sources" panels).
+     * @param {object[]} items  @param {string} [id]  @returns {string[]}
+     */
+    function validateQuiz(items, id) {
+        const stub = { id: id || 'quiz', title: 'Quiz', tool: 'quiz', summary: 'Quiz', curriculum: {}, params: [], stages: [{ id: 's', title: 's', prompt: 's' }], quiz: items };
+        return validate(stub);
+    }
+
+    /**
+     * Standalone quiz (no stages, no params) rendered with the same widgets and grading
+     * as an investigation's quiz. Results go to the shared progress store under opts.id:
+     * score = fraction right (best kept), completed = passed (score >= passMark).
+     * @param {Element|string} container
+     * @param {object[]} items  quiz items (investigation quiz schema)
+     * @param {{id?:string, title?:string, intro?:string, passMark?:number, teacher?:boolean, headingTag?:string, onGrade?:function}} [opts]
+     */
+    function quiz(container, items, opts) {
+        opts = opts || {};
+        if (typeof container === 'string') container = document.querySelector(container);
+        if (!container) throw new Error('ChemInvestigate.quiz: container not found');
+        const problems = validateQuiz(items, opts.id ? String(opts.id).replace(/[^a-z0-9-]/g, '-') : 'quiz');
+        if (problems.length) console.warn('[investigate] quiz problems:\n' + problems.join('\n'));
+        const passMark = typeof opts.passMark === 'number' ? opts.passMark : 0.6;
+        const teacher = opts.teacher !== undefined ? Boolean(opts.teacher) : (typeof location !== 'undefined' && new URLSearchParams(location.search).get('teacher') === '1');
+        const scope = () => ({});
+        const fill = (str, missing) => template(str, {}, null, missing);
+        const ctx = { fill, scope, host: null, online: false, teacher };
+        const kit = inputKit(ctx);
+        const uid = 'ci' + (++uidCounter);
+        let last = null;
+        const el = quizSection(kit, ctx, items, uid, result => {
+            const score = result.total ? Math.round(result.correct / result.total * 100) / 100 : 0;
+            const passed = score >= passMark;
+            last = Object.assign({ score, passed }, result);
+            if (opts.id) {
+                const prev = progress.get(opts.id);
+                progress.update(opts.id, { score, completed: passed, attempts: (prev && prev.attempts || 0) + 1 });
+            }
+            if (typeof opts.onGrade === 'function') opts.onGrade(last);
+        }, {
+            hidden: false, title: opts.title, intro: opts.intro, headingTag: opts.headingTag,
+            feedback: r => {
+                const ok = r.total && r.correct / r.total >= passMark;
+                const prev = opts.id ? progress.get(opts.id) : null;
+                return ok ? 'Passed. Saved on this device.' : (prev && prev.completed ? 'You passed this quiz before; your best result is kept.' : `Pass mark: ${Math.ceil(passMark * r.total)} of ${r.total}. Try again.`);
+            },
+        });
+        el.section.classList.add('ci-standalone-quiz');
+        if (opts.id) el.section.setAttribute('data-quiz', opts.id);
+        container.append(el.section);
+        return { root: el.section, get result() { return last; }, focus: el.focus };
     }
 
     /**
@@ -1390,7 +1559,7 @@ const ChemInvestigate = (function () {
     }
 
     return Object.freeze({
-        mount, fromURL, load, list, validate, rollParams, checkNumber, parseNumber, formatNumber, template,
+        mount, fromURL, quiz, validateQuiz, summaryPdf, load, list, validate, rollParams, checkNumber, parseNumber, formatNumber, template,
         progress, makeRng, hashSeed,
         expr: Object.freeze({ parse, evaluate, refs, tokenize, FUNCTIONS: Object.keys(FUNCTIONS) }),
         PROGRESS_KEY,

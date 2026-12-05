@@ -657,6 +657,7 @@
             next.attempts = Math.max(0, Number(next.attempts) || 0);
             all[id] = next;
             writeProgress(all);
+            try { window.dispatchEvent(new CustomEvent('chemverse:progress', { detail: next })); } catch (_) { /* old browsers */ }
             return next;
         },
         /**
@@ -899,23 +900,181 @@
         if (!new URLSearchParams(location.search).get('investigation')) return Promise.resolve(null);
         opts = Object.assign({}, opts);
         if (!opts.host && window.ChemVerseHost) opts.host = window.ChemVerseHost;
-        if (!document.querySelector('link[href="investigate.css"]')) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = 'investigate.css';
-            document.head.appendChild(link);
-        }
-        const ready = window.ChemInvestigate ? Promise.resolve() : new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = 'investigate.js';
-            s.onload = resolve;
-            s.onerror = () => reject(new Error('investigate.js not available'));
-            document.head.appendChild(s);
-        });
+        loadStyle('investigate.css');
+        const ready = window.ChemInvestigate ? Promise.resolve() : loadScript('investigate.js');
         return ready.then(() => window.ChemInvestigate.fromURL(opts)).then(ctrl => {
             if (ctrl) document.body.classList.add('in-investigation');
             return ctrl;
         }).catch(err => { console.warn('[ChemVerse] investigation', err); return null; });
+    }
+
+    // ─────────────────────────── loaders ───────────────────────────
+
+    const scriptLoads = new Map();
+    /**
+     * Load a same-origin classic script once (memoised by src). Resolves at once when the
+     * page already has a <script src> for it that has run.
+     * @param {string} src  e.g. 'pdf-lite.js'
+     * @returns {Promise<void>}
+     */
+    function loadScript(src) {
+        if (scriptLoads.has(src)) return scriptLoads.get(src);
+        const p = new Promise((resolve, reject) => {
+            const existing = Array.from(document.scripts).find(el => el.getAttribute('src') === src);
+            if (existing && existing.dataset.cvLoaded !== 'pending') { resolve(); return; }
+            const el = document.createElement('script');
+            el.src = src;
+            el.dataset.cvLoaded = 'pending';
+            el.onload = () => { el.dataset.cvLoaded = 'done'; resolve(); };
+            el.onerror = () => { scriptLoads.delete(src); reject(new Error(src + ' not available')); };
+            document.head.appendChild(el);
+        });
+        scriptLoads.set(src, p);
+        return p;
+    }
+    /** Add a stylesheet <link> once. */
+    function loadStyle(href) {
+        if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+    }
+
+    // ─────────────────────────── curriculum ───────────────────────────
+    // curriculum.json maps every tool and investigation to NGSS / AP / IB / GCSE. Tool pages
+    // get a strip with their tags and progress badges (investigations completed, quiz
+    // passed); the landing page's tool tiles get the same. The file is precached by sw.js.
+
+    const FRAMEWORK_ORDER = ['NGSS', 'AP', 'IB', 'GCSE'];
+    let curriculumData = null;
+    const curriculum = {
+        url: 'curriculum.json',
+        frameworks: FRAMEWORK_ORDER,
+        /** @returns {Promise<object>} the parsed curriculum.json (cached) */
+        load() {
+            if (!curriculumData) {
+                curriculumData = fetch(curriculum.url).then(r => {
+                    if (!r.ok) throw new Error('curriculum.json ' + r.status);
+                    return r.json();
+                });
+                curriculumData.catch(() => { curriculumData = null; });
+            }
+            return curriculumData;
+        },
+        /** Short display label for a tag: "HS-PS1-7", "AP Unit 4", "IB R2.1", "GCSE Energy changes". */
+        label(fw, tag) { return fw === 'NGSS' ? tag : `${fw} ${tag}`; },
+        /**
+         * Progress for a tool: investigations completed and the Model & sources quiz.
+         * @param {object} data curriculum.json  @param {string} tool
+         */
+        progressFor(data, tool) {
+            const t = data && data.tools && data.tools[tool];
+            if (!t) return null;
+            const ids = t.investigations || [];
+            const done = ids.filter(id => { const p = progress.get(id); return p && p.completed; }).length;
+            const q = progress.get('quiz/' + tool);
+            return {
+                investigations: ids.length, completed: done,
+                quiz: q ? (q.completed ? 'passed' : 'tried') : 'none',
+                quizScore: q && typeof q.score === 'number' ? q.score : null,
+            };
+        },
+        /** Text of the badges, e.g. ["1 of 2 investigations done", "Quiz passed"]. */
+        badges(p) {
+            if (!p) return [];
+            const out = [];
+            if (p.investigations) out.push(`${p.completed} of ${p.investigations} ${p.investigations === 1 ? 'investigation' : 'investigations'} done`);
+            out.push(p.quiz === 'passed' ? 'Quiz passed' : p.quiz === 'tried' ? `Quiz ${Math.round((p.quizScore || 0) * 100)} %, not passed yet` : 'Quiz not taken');
+            return out;
+        },
+        /** Inject (or refresh) the curriculum and progress strip on a tool page. */
+        strip(tool) {
+            tool = tool || currentTool();
+            return curriculum.load().then(data => {
+                const t = data.tools && data.tools[tool];
+                if (!t) return null;
+                loadStyle('curriculum.css');
+                let el = document.querySelector('.cv-strip');
+                if (!el) {
+                    el = document.createElement('aside');
+                    el.className = 'cv-strip';
+                    el.setAttribute('aria-label', 'Curriculum and your progress');
+                    const nav = document.querySelector('.top-nav');
+                    if (nav && nav.parentNode === document.body) nav.after(el);
+                    else document.body.insertBefore(el, (document.querySelector('main') || document.body.firstChild));
+                }
+                const render = () => {
+                    const p = curriculum.progressFor(data, tool);
+                    const tags = FRAMEWORK_ORDER.flatMap(fw => ((t.curriculum || {})[fw] || []).map(tag => {
+                        const desc = (((data.frameworks || {})[fw] || {}).tags || {})[tag];
+                        return `<li class="cv-tag cv-tag-${fw.toLowerCase()}"><a href="learn.html?tag=${encodeURIComponent(fw + ':' + tag)}"${desc ? ` title="${esc(desc)}"` : ''}>${esc(curriculum.label(fw, tag))}</a></li>`;
+                    })).join('');
+                    const b = curriculum.badges(p);
+                    const quizLink = document.querySelector('[data-quiz="quiz/' + tool + '"]') ? '#cv-quiz' : null;
+                    el.innerHTML =
+                        `<ul class="cv-tags" aria-label="Curriculum tags">${tags}</ul>` +
+                        `<ul class="cv-badges" aria-label="Your progress">` +
+                        (p.investigations ? `<li class="cv-badge${p.completed === p.investigations ? ' is-done' : ''}" data-badge="investigations"><a href="learn.html?tool=${encodeURIComponent(tool)}">${esc(b[0])}</a></li>` : '') +
+                        `<li class="cv-badge${p.quiz === 'passed' ? ' is-done' : ''}" data-badge="quiz">${quizLink ? `<a href="${quizLink}">${esc(b[b.length - 1])}</a>` : esc(b[b.length - 1])}</li>` +
+                        `</ul>`;
+                };
+                render();
+                if (!el.dataset.bound) {
+                    el.dataset.bound = '1';
+                    window.addEventListener('chemverse:progress', render);
+                    window.addEventListener('storage', ev => { if (ev.key === PROGRESS_KEY) render(); });
+                    document.addEventListener('chemverse:quiz-ready', render);
+                }
+                return el;
+            }).catch(err => { console.warn('[ChemVerse] curriculum', err); return null; });
+        },
+        /** Add tags and progress badges to the landing page's tool tiles (.tile[href]). */
+        decorateTiles(root) {
+            const tiles = Array.from((root || document).querySelectorAll('a.tile[href$=".html"]'));
+            if (!tiles.length) return Promise.resolve(0);
+            return curriculum.load().then(data => {
+                let n = 0;
+                tiles.forEach(tile => {
+                    const tool = tile.getAttribute('href').replace(/\.html$/, '');
+                    const t = data.tools && data.tools[tool];
+                    const cap = tile.querySelector('figcaption');
+                    if (!t || !cap) return;
+                    cap.querySelectorAll('.tile-curriculum, .tile-progress').forEach(x => x.remove());
+                    const tags = document.createElement('span');
+                    tags.className = 'tile-curriculum';
+                    tags.textContent = FRAMEWORK_ORDER.filter(fw => fw !== 'GCSE')
+                        .map(fw => ((t.curriculum || {})[fw] || []).map(tag => curriculum.label(fw, tag)).join(', '))
+                        .filter(Boolean).join(' · ');
+                    cap.append(tags);
+                    const p = curriculum.progressFor(data, tool);
+                    if (p && (p.completed || p.quiz !== 'none')) {
+                        const badge = document.createElement('span');
+                        badge.className = 'tile-progress';
+                        badge.textContent = curriculum.badges(p).filter(x => !/not taken/.test(x)).join(' · ');
+                        cap.append(badge);
+                    }
+                    n++;
+                });
+                return n;
+            }).catch(err => { console.warn('[ChemVerse] curriculum', err); return 0; });
+        },
+    };
+
+    /** The 19 tool pages (the pages with a "Model & sources" panel and a quiz). */
+    const TOOL_PAGES = TOOLS.filter(t => !['index', 'learn', 'glossary', 'notebook'].includes(t));
+
+    function pageInit() {
+        const page = currentTool();
+        if (page === 'index' && document.querySelector('a.tile')) {
+            curriculum.decorateTiles();
+            window.addEventListener('pageshow', ev => { if (ev.persisted) curriculum.decorateTiles(); });
+            return;
+        }
+        if (!TOOL_PAGES.includes(page)) return;
+        // Quizzes live in model-sources.js; load it on pages whose script list lacks it.
+        if (!window.ChemModelSources) loadScript('model-sources.js').catch(err => console.warn('[ChemVerse]', err));
+        curriculum.strip(page);
     }
 
     // ─────────────────────────── fmt ───────────────────────────
@@ -1055,6 +1214,9 @@
         links,
         progress,
         investigate,
+        curriculum,
+        loadScript,
+        loadStyle,
         notebook,
         fmt,
         esc,
@@ -1070,6 +1232,10 @@
     window.ChemVerse = ChemVerse;
 
     applyMotionAttr();
+    // After every page script (incl. nav.js's DOMContentLoaded work) has run.
+    const afterReady = () => setTimeout(pageInit, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterReady);
+    else afterReady();
     if (document.readyState === 'complete') registerServiceWorker();
     else window.addEventListener('load', registerServiceWorker);
 })();

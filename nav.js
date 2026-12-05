@@ -121,7 +121,7 @@
         let target = document.querySelector('main') || document.querySelector('.stage');
         if (!target) {
             target = topNav.nextElementSibling;
-            while (target && (target.classList.contains('sr-only') || target.getAttribute('aria-hidden') === 'true')) target = target.nextElementSibling;
+            while (target && (target.classList.contains('sr-only') || target.classList.contains('cv-strip') || target.getAttribute('aria-hidden') === 'true')) target = target.nextElementSibling;
         }
         if (!target) return;
         if (!target.id) target.id = 'main-content';

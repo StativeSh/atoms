@@ -27,6 +27,7 @@ const chemverseGlobals = {
     ChemInvestigate: 'readonly',    // investigate.js
     ChemGlossary: 'readonly',       // glossary-lookup.js
     ChemElementProps: 'readonly',   // element-properties.js
+    PdfLite: 'readonly',            // pdf-lite.js (loaded on demand)
     html2canvas: 'readonly',        // vendor/html2canvas (loaded on demand)
 };
 
@@ -72,6 +73,10 @@ export default [
     {
         files: ['chem-core.js'],
         languageOptions: { globals: { module: 'readonly' } },
+    },
+    {
+        files: ['pdf-lite.js'],
+        languageOptions: { globals: { module: 'readonly', PdfLite: 'off' } },
     },
     {
         files: ['**/*.mjs'],

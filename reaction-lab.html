@@ -135,6 +135,13 @@
                         <input type="range" id="temp-slider" min="200" max="2000" value="298" step="1">
                         <span class="temp-display" id="temp-display">298 K</span>
                     </div>
+                    <div class="cp-row">
+                        <span class="thermo-label" id="cp-toggle-label">ΔH°, ΔS° vs T</span>
+                        <div class="unit-toggle cp-toggle" role="group" aria-labelledby="cp-toggle-label">
+                            <button type="button" class="unit-btn cp-btn" data-cp="0" aria-pressed="true">Constant</button>
+                            <button type="button" class="unit-btn cp-btn" data-cp="1" aria-pressed="false">With ΔC<sub>p</sub></button>
+                        </div>
+                    </div>
                     <div class="thermo-grid">
                         <div class="thermo-item" id="thermo-dh">
                             <span class="thermo-label">ΔH° (tables)</span>
@@ -161,6 +168,11 @@
                             <span class="thermo-value">—</span>
                             <span class="thermo-unit">standard states: 1 bar, pure solid/liquid</span>
                         </div>
+                        <div class="thermo-item" id="thermo-dcp">
+                            <span class="thermo-label">ΔC<sub>p</sub>°</span>
+                            <span class="thermo-value">—</span>
+                            <span class="thermo-unit" data-unit-kind="entropy">J/(mol·K)</span>
+                        </div>
                         <div class="thermo-item" id="thermo-ea">
                             <span class="thermo-label">E<sub>a</sub></span>
                             <span class="thermo-value">—</span>
@@ -173,7 +185,8 @@
                         </div>
                     </div>
                     <p class="sr-only" id="thermo-live" aria-live="polite"></p>
-                    <p class="thermo-note">Per mole of reaction as written. ΔG°(T) = ΔH° − TΔS° assumes ΔC<sub>p</sub> = 0, so ΔH° and ΔS° keep their 298 K values; K(T) = e<sup>−ΔG°/RT</sup>. Actual direction depends on Q: ΔG = ΔG° + RT ln Q.</p>
+                    <p class="thermo-note" id="thermo-cp-line"></p>
+                    <p class="thermo-note">Per mole of reaction as written. ΔG°(T) = ΔH° − TΔS°. <strong>Constant</strong> assumes ΔC<sub>p</sub> = 0, so ΔH° and ΔS° keep their 298 K values. <strong>With ΔC<sub>p</sub></strong> uses Kirchhoff's law with a constant ΔC<sub>p</sub>° (298 K heat capacities): ΔH°(T) = ΔH° + ΔC<sub>p</sub>(T − 298.15 K), ΔS°(T) = ΔS° + ΔC<sub>p</sub> ln(T/298.15 K); phase changes such as water boiling are not modelled. K(T) = e<sup>−ΔG°/RT</sup>. Actual direction depends on Q: ΔG = ΔG° + RT ln Q.</p>
                     <canvas id="energy-diagram" class="energy-diagram" width="300" height="190"></canvas>
                 </div>
             </div>

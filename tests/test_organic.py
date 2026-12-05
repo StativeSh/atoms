@@ -187,6 +187,33 @@ class OrganicTest(ChemTestCase):
         expect(self.page.locator('#smiles-input')).to_have_attribute('aria-invalid', 'true')
         expect(self.page.locator('#iupac-name')).to_have_text('propane')
 
+    def test_isomer_enumeration(self):
+        self.open('organic.html')
+        counts = self.page.evaluate("""list => list.map(f => OrganicChem.enumerateIsomers(f).count)""",
+                                    ['C4H10', 'C5H12', 'C6H14', 'C7H16', 'C4H8', 'C3H8O', 'C4H10O', 'C2H6O'])
+        self.assertEqual(counts, [2, 3, 5, 9, 5, 3, 7, 2])
+        status, items = self.page.locator('#iso-status'), self.page.locator('#iso-list > li')
+        field = self.page.get_by_label('Molecular formula')
+        field.fill('C4H10O')
+        field.press('Enter')
+        expect(status).to_contain_text('7 constitutional isomers')
+        expect(items).to_have_count(7)
+        expect(self.page.locator('#iso-list')).to_contain_text('butan-2-ol')
+        # Stereo: but-2-ene splits into E and Z
+        field.fill('C4H8')
+        self.page.locator('#iso-stereo').check()
+        expect(status).to_contain_text('5 constitutional isomers, 6 counting stereoisomers')
+        expect(self.page.locator('#iso-list')).to_contain_text('(Z)-but-2-ene')
+        # Load an isomer into the builder from the keyboard
+        load = self.page.get_by_role('button', name='Load (E)-but-2-ene into the builder')
+        load.focus()
+        self.page.keyboard.press('Enter')
+        expect(self.page.locator('#iupac-name')).to_have_text('(E)-but-2-ene')
+        field.fill('C4H11')
+        field.press('Enter')
+        expect(status).to_contain_text('hydrogen')
+        expect(field).to_have_attribute('aria-invalid', 'true')
+
     def test_keyboard_and_mobile(self):
         mobile = self.browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
         self.addCleanup(mobile.close)

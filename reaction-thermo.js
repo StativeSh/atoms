@@ -50,6 +50,20 @@ const ReactionThermo = (() => {
         },
     };
 
+    // Standard molar heat capacities Cp,m° at 298.15 K, J/(mol·K), for every
+    // species in the preset equations. Keyed "formula(phase)" as parseEquation
+    // reads it ("C(s, graphite)" → "C(s)"). Values from the NBS tables as
+    // reprinted in Atkins' Physical Chemistry (data section); they agree with
+    // the NIST Chemistry WebBook (Chase, NIST-JANAF) to within 0.1 J/(mol·K).
+    const CP = {
+        'H₂(g)': 28.82, 'O₂(g)': 29.36, 'N₂(g)': 29.13, 'F₂(g)': 31.30, 'Cl₂(g)': 33.91,
+        'H₂O(g)': 33.58, 'H₂O(l)': 75.29, 'H₂O₂(l)': 89.1,
+        'HCl(g)': 29.12, 'HF(g)': 29.13, 'NH₃(g)': 35.06, 'CH₄(g)': 35.31, 'CO₂(g)': 37.11,
+        'C(s)': 8.527, 'Na(s)': 28.24, 'Mg(s)': 24.89, 'Fe(s)': 25.10,
+        'NaCl(s)': 50.50, 'MgO(s)': 37.15, 'Fe₂O₃(s)': 103.85,
+    };
+    const T0 = 298.15;   // K, reference temperature of the tables
+
     // ─── Units ──────────────────────────────────────────────────
 
     /** kJ → display unit ('kJ' | 'kcal'). */
@@ -85,6 +99,59 @@ const ReactionThermo = (() => {
 
     /** ΔG(T) = ΔH° − TΔS° with ΔCp = 0 (kJ/mol). dS in J/(mol·K). */
     function gibbs(dH, dS, T) { return dH - T * dS / 1000; }
+
+    /**
+     * ΔCp° = Σν Cp,m°(products) − Σν Cp,m°(reactants), J/(mol·K), from the CP table.
+     * @returns {{dCp:number|null, missing:string[]}}  dCp is null if any species lacks data.
+     */
+    function deltaCp(equation) {
+        const eq = parseEquation(equation);
+        const missing = [];
+        let sum = 0;
+        const add = (s, sign) => {
+            const key = `${s.formula}(${s.phase})`;
+            if (CP[key] === undefined) missing.push(key);
+            else sum += sign * s.coef * CP[key];
+        };
+        eq.reactants.forEach(s => add(s, -1));
+        eq.products.forEach(s => add(s, +1));
+        return { dCp: missing.length ? null : sum, missing };
+    }
+
+    /** Kirchhoff, constant ΔCp: ΔH°(T) = ΔH° + ΔCp(T − 298.15). dH kJ/mol, dCp J/(mol·K) → kJ/mol. */
+    function enthalpyAt(dH, dCp, T) { return dH + (dCp || 0) * (T - T0) / 1000; }
+
+    /** ΔS°(T) = ΔS° + ΔCp ln(T/298.15), J/(mol·K). */
+    function entropyAt(dS, dCp, T) { return dS + (dCp || 0) * Math.log(T / T0); }
+
+    /** ΔG°(T) = ΔH°(T) − TΔS°(T) with constant ΔCp (kJ/mol). dCp = 0 gives gibbs(). */
+    function gibbsCp(dH, dS, dCp, T) { return enthalpyAt(dH, dCp, T) - T * entropyAt(dS, dCp, T) / 1000; }
+
+    /**
+     * Temperatures in [lo, hi] where ΔG°(T) with constant ΔCp changes sign
+     * (scan in 1 K steps, then bisect). With ΔCp ≠ 0 there can be 0, 1 or 2.
+     * @returns {number[]}
+     */
+    function crossoversCp(dH, dS, dCp, lo, hi) {
+        const g = T => gibbsCp(dH, dS, dCp, T);
+        const out = [];
+        let a = lo, ga = g(a);
+        for (let b = lo + 1; b <= hi; b++) {
+            const gb = g(b);
+            if (ga === 0) out.push(a);
+            else if (Math.sign(ga) !== Math.sign(gb) && gb !== 0) {
+                let x = a, y = b;
+                for (let i = 0; i < 50; i++) {
+                    const m = (x + y) / 2;
+                    if (Math.sign(g(m)) === Math.sign(ga)) x = m; else y = m;
+                }
+                out.push((x + y) / 2);
+            }
+            a = b; ga = gb;
+        }
+        if (ga === 0) out.push(a);
+        return out;
+    }
 
     /** ln K from ΔG (kJ/mol) at T. K itself can overflow a double, so work in logs. */
     function lnK(dG, T) { return -dG * 1000 / (R * T); }
@@ -286,9 +353,10 @@ const ReactionThermo = (() => {
     }
 
     return Object.freeze({
-        R, KJ_PER_KCAL, DATA,
+        R, KJ_PER_KCAL, DATA, CP, T0,
         energy, entropy, energyLabel, entropyLabel,
         parseEquation, gibbs, lnK, crossoverT, sciFromLn,
+        deltaCp, enthalpyAt, entropyAt, gibbsCp, crossoversCp,
         bondEnergyDH, gapReasons,
         rateConstant, catalystSpeedup, concentration, halfLife, timeWindow, concentrationSeries,
         solveICE, direction,

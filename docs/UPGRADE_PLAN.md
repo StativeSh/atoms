@@ -27,7 +27,7 @@ This plan comes from four parallel audits of the codebase, covering chemistry mo
 | 0 | 0.4 ESLint + asset checker | ✅ | `eslint.config.mjs`, zero errors; `sw-manifest.test.mjs` checks every page's scripts/styles ship |
 | 0 | 0.5 `esc()` + CSP | ✅ | `ChemVerse.esc`; CSP `<meta>` on every page |
 | 0 | 0.6 Dead data | ✅ | |
-| 1 | 1.1 `ChemVerse` namespace | ✅ | `chemverse.js` with lazy data getters; `shared.js` not yet split into data modules (🟡) |
+| 1 | 1.1 `ChemVerse` namespace | ✅ | `chemverse.js` with lazy data getters; `shared.js` split into `data/elements.js`, `bonding.js`, `reactions.js`, `electrochem.js`, `util.js`, each page loading only what it reads |
 | 1 | 1.2 canvasKit / chart | ✅ | `ChemVerse.canvas` (HiDPI, ResizeObserver, on-demand loop, visibility pause), `ChemVerse.chart`, palette from tokens |
 | 1 | 1.3 URL state, prefs, links | ✅ | `ChemVerse.state`, `prefs`, `links.to`; periodic table → crystal (`?structure=`) and viewer hand-offs |
 | 1 | 1.4 Accessibility | ✅ | canvas summaries, live regions, skip links (`nav.js`), reduced motion; `tests/test_a11y.py` (axe-core, no serious/critical) is a release gate |
@@ -36,9 +36,9 @@ This plan comes from four parallel audits of the codebase, covering chemistry mo
 | 1 | 1.7 Split large files | ✅ | `orbitals/sampling.js`, `scene.js`, `ui.js`; `reaction-thermo.js`, `reaction-energy.js`; WebGL fallback |
 | 2 | Titration | ✅ | polyprotic α-fractions, Kw(T), Davies activities, indicator blends, derivative plot, buffer designer |
 | 2 | Electrochemistry | ✅ | Faraday electrolysis, K from E°, concentration cells, pH-dependent couples, dE°/dT |
-| 2 | Reaction lab | 🟡 | kJ units, kinetics, catalyst, equilibrium, Hess vs bond-energy ΔH shown; ΔCp still taken as 0 |
+| 2 | Reaction lab | ✅ | kJ units, kinetics, catalyst, equilibrium, Hess vs bond-energy ΔH shown; constant-ΔH°/ΔS° vs Kirchhoff ΔCp° toggle (Cp° from Atkins/NIST) |
 | 2 | Spectroscopy | ✅ | measured IR bands with fingerprint region, ¹H/¹³C NMR, Beer–Lambert, EI-MS with isotope patterns |
-| 2 | Organic builder | 🟡 | SMILES in/out, general IUPAC namer, more functional groups, CIP R/S and E/Z; isomer enumeration from a formula not done |
+| 2 | Organic builder | ✅ | SMILES in/out, general IUPAC namer, more functional groups, CIP R/S and E/Z; isomer enumeration from a formula (constitutional + stereoisomer counts) |
 | 2 | Mechanisms | ✅ | energy profiles, SN1/SN2/E1/E2 predictor, stereochemistry, Zaitsev/Hofmann |
 | 2 | Crystal | ✅ | computed APF/a(r)/density, ionic lattices with radius-ratio rules, Miller planes, XRD |
 | 2 | 3D molecules | 🟡 | shared store (48 molecules, not ~100), dipoles, lone-pair angles; no force-field relax |
@@ -54,7 +54,7 @@ This plan comes from four parallel audits of the codebase, covering chemistry mo
 | 4 | 1–9 New tools | ✅ | stoichiometry, gas laws, equilibrium, kinetics, calorimetry, solubility, phases, MO diagrams, nuclear |
 | 4 | 10 Lab notebook | ✅ | `notebook.html`; `ChemVerse.notebook.add()`; "Save to notebook" on every tool page; notes, JSON/Markdown export, JSON import |
 
-**Remaining:** split `shared.js` into data modules; ΔCp in the reaction lab; isomer enumeration; ~100 molecules plus a force-field relax; quizzes on "Model & sources" panels; curriculum tags and progress badges on tool pages and landing cards; PDF export of student summaries.
+**Remaining:** ~100 molecules plus a force-field relax; quizzes on "Model & sources" panels; curriculum tags and progress badges on tool pages and landing cards; PDF export of student summaries.
 
 ---
 

@@ -1302,10 +1302,388 @@ const OrganicChem = (function () {
     }
     function canonicalSmiles(smiles) { return analyzeSmiles(smiles).smiles; }
 
+    // ─────────────────────────── isomer enumeration ───────────────────────────
+    // Constitutional isomers of a neutral formula: grow every spanning tree of
+    // the heavy atoms (single bonds), then spend the degrees of unsaturation one
+    // at a time on a bond-order increase or a ring-closing bond. Each level is
+    // deduplicated with an exact canonical form (refined partition + all
+    // labelings inside tied cells), so the counts are exact for small graphs.
+    const ISO_VALENCE = { C: 4, N: 3, O: 2, S: 2, F: 1, Cl: 1, Br: 1, I: 1 };
+    const ISO_CODE = { C: 'a', N: 'b', O: 'c', S: 'd', F: 'e', Cl: 'f', Br: 'g', I: 'h' };
+    const ISO_HETERO = new Set(['N', 'O', 'S', 'F', 'Cl', 'Br', 'I']);
+    const ISO_LIMITS = { maxHeavy: 8, maxResults: 400, maxStates: 60000, maxLabelings: 40320, maxStereoUnits: 10 };
+
+    /** 'C4H10O' → { counts, heavy: ['C',…], H, dou } or { error } */
+    function parseIsomerFormula(text) {
+        const src = String(text || '').replace(/\s+/g, '');
+        if (!src) return { error: 'Enter a molecular formula such as C4H10O.' };
+        if (!/^([A-Z][a-z]?\d*)+$/.test(src)) return { error: 'Use element symbols and counts only, e.g. C3H8O.' };
+        const counts = {};
+        for (const [, el, num] of src.matchAll(/([A-Z][a-z]?)(\d*)/g)) {
+            if (el !== 'H' && !ISO_VALENCE[el]) return { error: `${el} is not supported (use C, H, N, O, S, F, Cl, Br, I).` };
+            const n = num === '' ? 1 : Number(num);
+            if (!n) return { error: `Count for ${el} must be at least 1.` };
+            counts[el] = (counts[el] || 0) + n;
+        }
+        const H = counts.H || 0;
+        const heavy = [];
+        Object.keys(ISO_VALENCE).forEach(el => { for (let i = 0; i < (counts[el] || 0); i++) heavy.push(el); });
+        if (!heavy.length) return { error: 'The formula needs at least one heavy atom.' };
+        if (heavy.length > ISO_LIMITS.maxHeavy) return { error: `Up to ${ISO_LIMITS.maxHeavy} heavy (non-H) atoms are supported.` };
+        const valSum = heavy.reduce((s, el) => s + ISO_VALENCE[el], 0);
+        const twice = valSum - H - 2 * (heavy.length - 1);
+        if (twice < 0 || twice % 2) return { error: 'No neutral structure fits this formula (check the hydrogen count).' };
+        return { counts, heavy, H, dou: twice / 2 };
+    }
+
+    // Graph: { el: [...], b: n×n bond orders (flat array) }
+    function isoCanon(el, b, wantAut) {
+        const n = el.length;
+        const deg = new Array(n).fill(0), sum = new Array(n).fill(0);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (b[i * n + j]) { deg[i]++; sum[i] += b[i * n + j]; }
+        const rankOf = keys => { const u = [...new Set(keys)].sort(); return keys.map(k => u.indexOf(k)); };
+        let rank = rankOf(el.map((e, i) => ISO_CODE[e] + deg[i] + sum[i]));
+        for (let it = 0; it < n; it++) {
+            const keys = rank.map((r, i) => {
+                const ns = [];
+                for (let j = 0; j < n; j++) if (b[i * n + j]) ns.push(String(rank[j] * 4 + b[i * n + j]).padStart(3, '0'));
+                return String(r).padStart(3, '0') + ':' + ns.sort().join(',');
+            });
+            const next = rankOf(keys);
+            const stable = new Set(next).size === new Set(rank).size;
+            rank = next;
+            if (stable) break;
+        }
+        const cells = [];
+        [...new Set(rank)].sort((x, y) => x - y).forEach(r => cells.push(rank.map((x, i) => (x === r ? i : -1)).filter(i => i >= 0)));
+        let total = 1;
+        const fact = m => (m <= 1 ? 1 : m * fact(m - 1));
+        cells.forEach(c => { total *= fact(c.length); });
+        if (total > ISO_LIMITS.maxLabelings) return null;
+        const perms = arr => {
+            if (arr.length <= 1) return [arr.slice()];
+            const out = [];
+            arr.forEach((x, i) => perms(arr.slice(0, i).concat(arr.slice(i + 1))).forEach(p => out.push([x].concat(p))));
+            return out;
+        };
+        const cellPerms = cells.map(perms);
+        const prefix = cells.map(c => ISO_CODE[el[c[0]]] + c.length).join('');
+        let best = null, bestLabs = [];
+        const lab = [];
+        const keyOf = () => {
+            let s = '';
+            for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) s += b[lab[p] * n + lab[q]];
+            return s;
+        };
+        (function rec(ci) {
+            if (ci === cells.length) {
+                const k = keyOf();
+                if (best === null || k < best) { best = k; bestLabs = [lab.slice()]; } else if (k === best && wantAut) bestLabs.push(lab.slice());
+                return;
+            }
+            const base = lab.length;
+            for (const p of cellPerms[ci]) {
+                lab.length = base;
+                p.forEach(x => lab.push(x));
+                rec(ci + 1);
+            }
+            lab.length = base;
+        })(0);
+        const res = { key: prefix + '|' + best };
+        if (wantAut) {
+            const ref = bestLabs[0];
+            res.aut = bestLabs.map(L => { const s = new Array(n); ref.forEach((a, p) => { s[a] = L[p]; }); return s; });
+        }
+        return res;
+    }
+
+    function isoFree(el, b, i) {
+        const n = el.length;
+        let s = 0;
+        for (let j = 0; j < n; j++) s += b[i * n + j];
+        return ISO_VALENCE[el[i]] - s;
+    }
+    function isoMol(el, b) {
+        const n = el.length, bonds = [];
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (b[i * n + j]) bonds.push({ a: i, b: j, order: b[i * n + j] });
+        return { atoms: el.map((e, i) => ({ el: e, h: isoFree(el, b, i), charge: 0 })), bonds };
+    }
+    // Smallest ring through bond i–j (0 if acyclic)
+    function isoRingSize(n, b, i, j) {
+        const dist = new Array(n).fill(-1);
+        dist[i] = 0;
+        const q = [i];
+        while (q.length) {
+            const u = q.shift();
+            for (let v = 0; v < n; v++) {
+                if (!b[u * n + v] || dist[v] >= 0 || (u === i && v === j)) continue;
+                dist[v] = dist[u] + 1;
+                q.push(v);
+            }
+        }
+        return dist[j] < 0 ? 0 : dist[j] + 1;
+    }
+    /** Structures kept: no triple or cumulated bonds in rings < 8; by default
+     *  no X–X heteroatom bonds, enols/imidic acids, gem-diols or hemiacetals. */
+    function isoAcceptable(el, b, strict) {
+        const n = el.length;
+        for (let i = 0; i < n; i++) {
+            let doubles = 0, inSmall = false;
+            for (let j = 0; j < n; j++) {
+                const o = b[i * n + j];
+                if (!o) continue;
+                const ring = isoRingSize(n, b, i, j);
+                if (o === 3 && ring && ring < 8) return false;
+                if (o === 2) { doubles++; if (ring && ring < 8) inSmall = true; }
+            }
+            if (doubles > 1 && inSmall) return false;
+        }
+        if (!strict) return true;
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) if (b[i * n + j] && ISO_HETERO.has(el[i]) && ISO_HETERO.has(el[j])) return false;
+            if (el[i] !== 'C') continue;
+            let sp2 = false, oh = 0, oSingle = 0;
+            for (let j = 0; j < n; j++) {
+                const o = b[i * n + j];
+                if (!o) continue;
+                if (o === 2 && (el[j] === 'C' || el[j] === 'N')) sp2 = true;
+                if (o === 1 && (el[j] === 'O' || el[j] === 'S')) {
+                    oSingle++;
+                    if (isoFree(el, b, j) > 0) oh++;
+                }
+            }
+            if (oh && sp2) return false;          // enol / imidic acid
+            if (oh && oSingle > 1) return false;  // gem-diol, hemiacetal
+        }
+        return true;
+    }
+
+    /** Stereo units on a constitution and the number of distinct stereoisomers
+     *  (orbits of the parity assignments under the graph automorphisms). */
+    function isoStereo(el, b, aut) {
+        const n = el.length;
+        const nbrs = i => { const out = []; for (let j = 0; j < n; j++) if (b[i * n + j]) out.push(j); return out; };
+        const units = [];
+        for (let i = 0; i < n; i++) {
+            if (el[i] !== 'C') continue;
+            const ns = nbrs(i), h = isoFree(el, b, i);
+            if (h > 1 || ns.length + h !== 4 || ns.some(j => b[i * n + j] !== 1)) continue;
+            // Bridgehead of fused/bridged small rings: only the cis junction exists.
+            if (ns.filter(j => { const r = isoRingSize(n, b, i, j); return r && r < 8; }).length >= 3) continue;
+            units.push({ type: 'tet', atom: i });
+        }
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+            if (b[i * n + j] !== 2 || el[i] !== 'C' || el[j] !== 'C') continue;
+            const ring = isoRingSize(n, b, i, j);
+            if (ring && ring < 8) continue;
+            const ok = x => { const h = isoFree(el, b, x), ns = nbrs(x); return h <= 1 && ns.length + h === 3; };
+            if (ok(i) && ok(j)) units.push({ type: 'db', a: i, b: j });
+        }
+        const sortedSign = arr => {
+            const s = arr.slice().sort((x, y) => x - y);
+            return permParity(arr, s);
+        };
+        const refOf = (x, partner, map) => {
+            const others = nbrs(x).filter(j => j !== partner);
+            return Math.min(...others.map(map));
+        };
+        const unitIndex = new Map(units.map((u, k) => [u.type === 'tet' ? 't' + u.atom : 'd' + Math.min(u.a, u.b) + '-' + Math.max(u.a, u.b), k]));
+        // For each automorphism: target unit and parity flip of every unit
+        const actions = aut.map(s => units.map(u => {
+            if (u.type === 'tet') {
+                const img = nbrs(u.atom).map(j => s[j]);
+                return { to: unitIndex.get('t' + s[u.atom]), flip: sortedSign(img) };
+            }
+            const A = s[u.a], B = s[u.b];
+            const fa = refOf(A, B, j => j) !== s[refOf(u.a, u.b, j => j)] ? 1 : 0;
+            const fb = refOf(B, A, j => j) !== s[refOf(u.b, u.a, j => j)] ? 1 : 0;
+            return { to: unitIndex.get('d' + Math.min(A, B) + '-' + Math.max(A, B)), flip: fa ^ fb };
+        }));
+        const k = units.length;
+        if (k > ISO_LIMITS.maxStereoUnits) return { units, configs: null, count: null };
+        const canonOf = m => {
+            let canon = m;
+            for (const act of actions) {
+                let img = 0;
+                for (let u = 0; u < k; u++) if (((m >> u) & 1) ^ act[u].flip) img |= 1 << act[u].to;
+                if (img < canon) canon = img;
+            }
+            return canon;
+        };
+        const seen = new Set(), configs = [];
+        for (let m = 0; m < (1 << k); m++) {
+            const canon = canonOf(m);
+            if (!seen.has(canon)) { seen.add(canon); configs.push(canon); }
+        }
+        // Units whose flip leaves the stereoisomer unchanged are not written.
+        const onlyFlips = (act, i) => act[i].to === i && act[i].flip && act.every((x, j) => j === i || (x.to === j && !x.flip));
+        const silentMask = units.reduce((acc, u, i) => (actions.some(act => onlyFlips(act, i)) ? acc | (1 << i) : acc), 0);
+        const silent = () => silentMask;
+        // A centre that some automorphism fixes while inverting its parity is
+        // pseudo-asymmetric or ring cis/trans: plain R/S labels do not apply.
+        // (An automorphism that only inverts that centre just shows it is not stereogenic.)
+        const pseudo = units.some((u, i) => u.type === 'tet' && !((silentMask >> i) & 1) && actions.some(act => act[i].to === i && act[i].flip));
+        return { units, configs, count: configs.length, silent, pseudo };
+    }
+
+    // SMILES for one parity assignment (tet: '@' for 0; db: cis refs for 1)
+    function isoStereoSmiles(el, b, units, mask, silent) {
+        const mol = isoMol(el, b), n = el.length;
+        const nb = neighbors(mol), rings = findRings(mol, nb);
+        units.forEach((u, k) => { if (u.type === 'tet' && !((silent >> k) & 1)) mol.atoms[u.atom].chiral = (mask >> k) & 1 ? '@@' : '@'; });
+        const st = stereoAnalysis(mol, nb, rings);
+        const ref = (x, p) => { let r = Infinity; for (let j = 0; j < n; j++) if (b[x * n + j] && j !== p) r = Math.min(r, j); return r; };
+        const doubles = [];
+        units.forEach((u, k) => {
+            if (u.type !== 'db' || ((silent >> k) & 1)) return;
+            const d = st.doubles.find(x => (x.a === u.a && x.b === u.b) || (x.a === u.b && x.b === u.a));
+            if (!d) return;
+            const cis = (mask >> k) & 1;
+            const flipA = d.hiA !== ref(d.a, d.b), flipB = d.hiB !== ref(d.b, d.a);
+            doubles.push({ ...d, descriptor: (cis ^ flipA ^ flipB) ? 'Z' : 'E' });
+        });
+        return toSmiles(mol, { doubles });
+    }
+
+    const ISO_CLASS = ['acid', 'ester', 'amide', 'nitrile', 'aldehyde', 'ketone', 'alcohol', 'phenol', 'thiol', 'amine', 'ether', 'halide', 'aromatic', 'alkyne', 'alkene'];
+    function isoDescribe(mol) {
+        const nb = neighbors(mol), rings = findRings(mol, nb);
+        const groups = functionalGroups(mol, nb, rings);
+        const r = iupacName(mol, nb, rings);
+        const top = groups.slice().sort((x, y) => ISO_CLASS.indexOf(x.id) - ISO_CLASS.indexOf(y.id))[0];
+        const cls = top ? top.label.replace(/\s*\(.*\)$/, '') : rings.length ? 'Cycloalkane' : 'Alkane';
+        return { name: r.error ? null : r.name, cls, classId: top ? top.id : 'alkane', groups: groups.map(g => g.label), rings: rings.length, smiles: toSmiles(mol) };
+    }
+
+    /**
+     * Generator behind enumerateIsomers/enumerateIsomersAsync. Yields
+     * { phase, done, states } progress objects; returns the result.
+     * opts: { stereo: bool, strict: bool (default true), maxResults, maxStates }
+     */
+    function* isomerSteps(formulaText, opts) {
+        opts = opts || {};
+        const strict = opts.strict !== false;
+        const maxResults = opts.maxResults || ISO_LIMITS.maxResults, maxStates = opts.maxStates || ISO_LIMITS.maxStates;
+        const f = parseIsomerFormula(formulaText);
+        if (f.error) return { error: f.error, isomers: [], count: 0 };
+        const n = f.heavy.length;
+        let truncated = false, ops = 0;
+        const tick = function* (phase, states) { if (++ops % 200 === 0) yield { phase, states }; };
+        const keyed = (el, b, map) => {
+            const c = isoCanon(el, b, false);
+            const key = c ? c.key : 'S|' + toSmiles(isoMol(el, b));
+            if (map.has(key)) return false;
+            map.set(key, { el, b });
+            return true;
+        };
+        // Trees: add one remaining atom at a time, single-bonded to a free atom.
+        let level = new Map();
+        const remainingAfter = used => { const r = f.heavy.slice(); used.forEach(e => r.splice(r.indexOf(e), 1)); return r; };
+        for (const e of new Set(f.heavy)) keyed([e], [0], level);
+        for (let size = 1; size < n; size++) {
+            const next = new Map();
+            for (const { el, b } of level.values()) {
+                const rest = [...new Set(remainingAfter(el))];
+                for (const e of rest) for (let i = 0; i < size; i++) {
+                    if (isoFree(el, b, i) < 1) continue;
+                    if (strict && ISO_HETERO.has(e) && ISO_HETERO.has(el[i])) continue;
+                    const m = size + 1, nb2 = new Array(m * m).fill(0);
+                    for (let p = 0; p < size; p++) for (let q = 0; q < size; q++) nb2[p * m + q] = b[p * size + q];
+                    nb2[i * m + size] = nb2[size * m + i] = 1;
+                    keyed(el.concat([e]), nb2, next);
+                    yield* tick('trees', next.size);
+                    if (next.size > maxStates) { truncated = true; break; }
+                }
+            }
+            level = next;
+        }
+        level = new Map([...level].filter(([, g]) => g.el.every((e, i) => isoFree(g.el, g.b, i) >= 0)));
+        // Unsaturation: bond-order increase or ring closure, one unit per level.
+        for (let d = 0; d < f.dou; d++) {
+            const next = new Map();
+            for (const { el, b } of level.values()) {
+                for (let i = 0; i < n; i++) {
+                    if (isoFree(el, b, i) < 1) continue;
+                    for (let j = i + 1; j < n; j++) {
+                        if (isoFree(el, b, j) < 1) continue;
+                        const o = b[i * n + j];
+                        if (o >= 3) continue;
+                        if (!o && strict && ISO_HETERO.has(el[i]) && ISO_HETERO.has(el[j])) continue;
+                        const b2 = b.slice();
+                        b2[i * n + j] = b2[j * n + i] = o + 1;
+                        keyed(el, b2, next);
+                        yield* tick('unsaturation', next.size);
+                    }
+                }
+                if (next.size > maxStates) { truncated = true; break; }
+            }
+            level = next;
+        }
+        const isomers = [];
+        for (const { el, b } of level.values()) {
+            if (!isoAcceptable(el, b, strict)) continue;
+            if (isomers.length >= maxResults) { truncated = true; break; }
+            const mol = isoMol(el, b);
+            const item = isoDescribe(mol);
+            if (opts.stereo) {
+                const c = isoCanon(el, b, true);
+                const st = c ? isoStereo(el, b, c.aut) : { units: [], configs: null, count: null };
+                item.stereoCount = st.count;
+                item.stereoisomers = [];
+                if (st.configs && st.count > 1) {
+                    st.configs.forEach(mask => {
+                        let smiles = isoStereoSmiles(el, b, st.units, mask, st.silent(mask)), name = null;
+                        try { const a = analyzeSmiles(smiles); name = a.name; smiles = a.smiles; } catch (_) { /* keep raw */ }
+                        if (name && st.pseudo) name = name.replace(/^\([^)]*\)-/, '');
+                        item.stereoisomers.push({ smiles, name });
+                    });
+                    const seenNames = {};
+                    item.stereoisomers.forEach(s => { if (s.name) seenNames[s.name] = (seenNames[s.name] || 0) + 1; });
+                    let k = 0;
+                    item.stereoisomers.forEach(s => { if (s.name && seenNames[s.name] > 1) s.name += ` (stereoisomer ${++k})`; });
+                }
+            }
+            isomers.push(item);
+            yield* tick('describe', isomers.length);
+        }
+        isomers.sort((x, y) => (x.rings > 0) - (y.rings > 0) || ISO_CLASS.indexOf(x.classId) - ISO_CLASS.indexOf(y.classId) ||
+            x.smiles.length - y.smiles.length || (x.smiles < y.smiles ? -1 : x.smiles > y.smiles ? 1 : 0));
+        const stereoTotal = opts.stereo && isomers.every(i => i.stereoCount !== null)
+            ? isomers.reduce((s, i) => s + Math.max(1, i.stereoCount), 0) : null;
+        return { formula: formulaText, dou: f.dou, count: isomers.length, stereoCount: stereoTotal, isomers, truncated };
+    }
+    function enumerateIsomers(formulaText, opts) {
+        const it = isomerSteps(formulaText, opts);
+        for (;;) { const r = it.next(); if (r.done) return r.value; }
+    }
+    /** Time-sliced so the page stays responsive. opts.onProgress(p), opts.signal ({ aborted }). */
+    function enumerateIsomersAsync(formulaText, opts) {
+        opts = opts || {};
+        const it = isomerSteps(formulaText, opts), slice = opts.sliceMs || 12;
+        const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        return new Promise((resolve, reject) => {
+            const run = () => {
+                if (opts.signal && opts.signal.aborted) { resolve({ aborted: true, isomers: [], count: 0 }); return; }
+                const t0 = now();
+                try {
+                    for (;;) {
+                        const r = it.next();
+                        if (r.done) { resolve(r.value); return; }
+                        if (opts.onProgress) opts.onProgress(r.value);
+                        if (now() - t0 > slice) break;
+                    }
+                } catch (err) { reject(err); return; }
+                setTimeout(run, 0);
+            };
+            run();
+        });
+    }
+
     return {
         Z, MASS, allowedValences, implicitH, neighbors, findRings, perceiveAromatic, parseSmiles, layout,
         enforceDouble, cipCompare, stereoAnalysis, classify, functionalGroups, formula, toSmiles, iupacName,
         analyze, fromSmiles, analyzeSmiles, nameSmiles, canonicalSmiles, permParity,
+        parseIsomerFormula, enumerateIsomers, enumerateIsomersAsync, isomerSteps,
     };
 })();
 if (typeof window !== 'undefined') window.OrganicChem = OrganicChem;
@@ -1569,6 +1947,83 @@ if (typeof document !== 'undefined') (function () {
         loadSmiles(e.target.value);
         e.target.value = '';
     });
+
+    // ─── Isomers from a formula ───
+    const isoForm = $('iso-form'), isoInput = $('iso-formula'), isoStatus = $('iso-status'), isoList = $('iso-list');
+    const isoStereo = $('iso-stereo'), isoUnstable = $('iso-unstable'), isoRun = $('iso-run');
+    let isoJob = null;
+    function isoRow(label, unnamed, meta, smiles, stereo) {
+        const li = document.createElement('li');
+        li.className = 'iso-item' + (stereo ? ' is-stereo' : '');
+        const name = document.createElement('span');
+        name.className = 'iso-name' + (unnamed ? ' is-unnamed' : '');
+        name.textContent = label;
+        const info = document.createElement('span');
+        info.className = 'iso-meta';
+        const code = document.createElement('code');
+        code.textContent = smiles;
+        info.append(meta ? meta + ' · ' : '', code);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'iso-load';
+        btn.textContent = 'Load';
+        btn.setAttribute('aria-label', `Load ${unnamed ? smiles : label} into the builder`);
+        btn.addEventListener('click', () => {
+            smilesInput.value = smiles;
+            if (loadSmiles(smiles, { quiet: true })) smilesMsg.textContent = `Loaded ${unnamed ? smiles : label}.`;
+        });
+        li.append(name, btn, info);
+        return li;
+    }
+    function renderIsomers(r) {
+        const rows = [];
+        r.isomers.forEach(iso => {
+            const unnamed = !iso.name;
+            const extra = iso.stereoCount > 1 ? ` · ${iso.stereoCount} stereoisomers` : '';
+            rows.push(isoRow(iso.name || 'Name not supported', unnamed, iso.cls + extra, iso.smiles, false));
+            (iso.stereoisomers || []).forEach(st => rows.push(isoRow(st.name || 'Name not supported', !st.name, 'Stereoisomer', st.smiles, true)));
+        });
+        isoList.replaceChildren(...rows);
+        isoList.hidden = !rows.length;
+    }
+    function runIsomers() {
+        if (isoJob) isoJob.aborted = true;
+        const job = isoJob = { aborted: false };
+        const text = isoInput.value.trim();
+        const parsed = OC.parseIsomerFormula(text);
+        if (parsed.error) {
+            isoInput.setAttribute('aria-invalid', 'true');
+            isoStatus.classList.add('is-error');
+            isoStatus.textContent = parsed.error;
+            isoList.hidden = true;
+            return Promise.resolve(null);
+        }
+        isoInput.removeAttribute('aria-invalid');
+        isoStatus.classList.remove('is-error');
+        isoStatus.textContent = 'Enumerating…';
+        isoList.setAttribute('aria-busy', 'true');
+        isoRun.disabled = true;
+        const opts = { stereo: isoStereo.checked, strict: !isoUnstable.checked, signal: job };
+        return OC.enumerateIsomersAsync(text, opts).then(r => {
+            if (job.aborted || r.aborted) return null;
+            renderIsomers(r);
+            const n = r.count, word = n === 1 ? 'isomer' : 'isomers';
+            let msg = `${text}: ${r.truncated ? 'at least ' : ''}${n} constitutional ${word}`;
+            if (r.stereoCount !== null && r.stereoCount !== undefined) msg += `, ${r.stereoCount} counting stereoisomers`;
+            msg += ` (degree of unsaturation ${r.dou}).`;
+            if (r.truncated) msg += ` Limit reached: only the first ${n} are listed.`;
+            isoStatus.textContent = msg;
+            return r;
+        }).catch(err => {
+            isoStatus.classList.add('is-error');
+            isoStatus.textContent = 'Enumeration failed: ' + err.message;
+            return null;
+        }).finally(() => {
+            if (isoJob === job) { isoRun.disabled = false; isoList.removeAttribute('aria-busy'); }
+        });
+    }
+    isoForm.addEventListener('submit', e => { e.preventDefault(); runIsomers(); });
+    [isoStereo, isoUnstable].forEach(box => box.addEventListener('change', () => { if (isoInput.value.trim()) runIsomers(); }));
 
     // ─── Quick builds ───
     document.querySelectorAll('.quick-btn').forEach(b => b.addEventListener('click', () => {
@@ -1909,6 +2364,7 @@ if (typeof document !== 'undefined') (function () {
         ChemExplain.register('#card-dou', 'Degree of unsaturation', 'Also called the index of hydrogen deficiency.<br>It counts rings plus π bonds.<br><span class="tt-formula">DoU = (2C + 2 + N − H − X) / 2</span>');
         ChemExplain.register('#card-smiles', 'SMILES', 'A line notation for a molecular graph: atoms as symbols, <code>=</code> and <code>#</code> for double and triple bonds, brackets for branches, digits for ring closures, lowercase for aromatic atoms. <code>@</code>/<code>@@</code> give tetrahedral configuration and <code>/</code> <code>\\</code> give double-bond geometry.');
         ChemExplain.register('#card-stereo', 'CIP priorities', 'Rank the four groups by atomic number of the first atom; on a tie, compare the next sphere of atoms (a double bond counts its partner twice). With the lowest priority pointing away, 1→2→3 clockwise is <b>R</b>, anticlockwise <b>S</b>. On a C=C, higher-priority groups on the same side give <b>Z</b>, opposite sides <b>E</b>.');
+        ChemExplain.register('#iso-section', 'Isomer enumeration', 'Every way to connect the atoms of the formula with normal valences (C 4, N 3, O 2, halogen 1). The degree of unsaturation is spent on rings or multiple bonds. Duplicates are removed with a canonical graph form. Stereoisomers are counted from R/S centres and E/Z double bonds, and symmetric (meso) forms are counted once.');
         ChemExplain.register('.fg-section', 'Functional groups', 'Groups are recognised from connectivity and bond order. For naming, the suffix group follows the priority acid > ester > amide > nitrile > aldehyde > ketone > alcohol > thiol > amine.');
     }
 

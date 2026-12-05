@@ -5,7 +5,8 @@
 //  the energy diagram is drawn by reaction-energy.js (ReactionEnergy).
 //
 //  Models: Pauling bond energies, covalent radii and electronegativity for
-//  the builder; ΔG°(T) = ΔH° − TΔS° (ΔCp = 0), K = e^(−ΔG°/RT); Arrhenius
+//  the builder; ΔG°(T) = ΔH° − TΔS° (ΔCp = 0) or, with the ΔCp toggle,
+//  Kirchhoff ΔH°(T), ΔS°(T) at constant ΔCp°; K = e^(−ΔG°/RT); Arrhenius
 //  kinetics with integrated 0th/1st/2nd-order rate laws; ICE in pressures.
 // ============================================
 /* global ReactionThermo, ReactionEnergy, ChemInvestigate */
@@ -21,9 +22,10 @@
     const $ = id => document.getElementById(id);
 
     // ─── URL state + preferences ───
-    const DEFAULTS = { rx: '', T: 298, cat: false, ord: '', p0: 1, a0: 1 };
+    const DEFAULTS = { rx: '', T: 298, cat: false, ord: '', p0: 1, a0: 1, cp: false };
     const initial = CV.state.read(DEFAULTS);
     let unit = CV.prefs.get('energyUnit', 'kJ') === 'kcal' ? 'kcal' : 'kJ';
+    let cpMode = false;   // true: ΔH°(T), ΔS°(T) from constant ΔCp° (Kirchhoff)
 
     // ─── State ───
     const atoms = [];
@@ -480,7 +482,12 @@
         if (!preset) return null;
         const d = presetData(preset);
         const T = parseFloat(tempSlider.value);
-        const dG = TH.gibbs(d.dH, d.dS, T);
+        const cpInfo = TH.deltaCp(preset.equation);
+        const dCp = cpInfo.dCp;
+        const useCp = cpMode && dCp !== null;
+        const dHT = useCp ? TH.enthalpyAt(d.dH, dCp, T) : d.dH;
+        const dST = useCp ? TH.entropyAt(d.dS, dCp, T) : d.dS;
+        const dG = TH.gibbs(dHT, dST, T);
         const lnK = TH.lnK(dG, T);
         const bond = TH.bondEnergyDH(preset, getBondEnergy);
         const order = kineticsOrder ?? d.order;
@@ -491,6 +498,8 @@
         const P0 = Math.min(1000, Math.max(0.01, parseFloat(p0Input.value) || 1));
         Object.assign(model, {
             preset: preset.name, T, dH: d.dH, dS: d.dS, dG, lnK, K: Math.exp(lnK),
+            dCp, cpMode: useCp, dHT, dST,
+            crossoversCp: dCp !== null ? TH.crossoversCp(d.dH, d.dS, dCp, 200, 2000) : null,
             dHbond: bond.dH, broken: bond.broken, formed: bond.formed,
             crossover: TH.crossoverT(d.dH, d.dS),
             Ea, EaUncat: d.Ea, EaCat: d.catalyst ? d.catalyst.Ea : null, catalysed,
@@ -510,7 +519,7 @@
     function updateUnitLabels() {
         document.querySelectorAll('[data-unit-kind="energy"]').forEach(n => { n.textContent = eUnit(); });
         document.querySelectorAll('[data-unit-kind="entropy"]').forEach(n => { n.textContent = TH.entropyLabel(unit); });
-        document.querySelectorAll('.unit-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+        document.querySelectorAll('.unit-btn[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
     }
 
     function updateThermo() {
@@ -526,6 +535,12 @@
         setThermo('thermo-ds', TH.entropy(m.dS, unit).toFixed(1), m.dS > 0 ? 'endo' : 'exo');
         setThermo('thermo-dg', fmtE(m.dG), m.dG < 0 ? 'exo' : 'endo');
         setThermo('thermo-keq', fmtLn(m.lnK), '');
+        setThermo('thermo-dcp', m.dCp === null ? 'n/a' : TH.entropy(m.dCp, unit).toFixed(1), '');
+        $('thermo-dg').querySelector('.thermo-label').textContent = m.cpMode ? 'ΔG°(T), with ΔCp' : 'ΔG°(T)';
+        const cpLine = $('thermo-cp-line');
+        cpLine.textContent = m.dCp === null ? 'No heat-capacity data for this reaction: ΔH° and ΔS° are held constant.'
+            : m.cpMode ? `At ${m.T} K: ΔH°(T) = ${fmtEU(m.dHT)}, ΔS°(T) = ${TH.entropy(m.dST, unit).toFixed(1)} ${TH.entropyLabel(unit)}.`
+                : `ΔH° and ΔS° held at their 298 K values (ΔCp° ignored).`;
         setThermo('thermo-ea', fmtE(m.Ea) + (m.catalysed ? ' (cat.)' : ''), '');
 
         const spontVal = $('thermo-spont').querySelector('.thermo-value');
@@ -540,7 +555,12 @@
             spontVal.className = 'thermo-value non-spontaneous';
         }
         const cross = $('thermo-crossover');
-        if (m.crossover !== null) {
+        if (m.cpMode) {
+            const roots = m.crossoversCp;
+            cross.textContent = roots.length
+                ? `With ΔCp, ΔG° changes sign near ${roots.map(r => Math.round(r) + ' K').join(' and ')} (200–2000 K).`
+                : `With ΔCp, ΔG° keeps its sign from 200 to 2000 K: ${m.dG < 0 ? 'products' : 'reactants'} favoured throughout.`;
+        } else if (m.crossover !== null) {
             cross.textContent = `ΔG° changes sign near ${Math.round(m.crossover)} K (ΔH°/ΔS°): ` +
                 (m.dH < 0 ? 'products favoured below it.' : 'products favoured above it.');
         } else {
@@ -716,6 +736,14 @@
         writeState();
     });
     catBox.addEventListener('change', () => { if (activePreset) updateThermo(); writeState(); });
+
+    function setCpMode(on) {
+        cpMode = !!on;
+        document.querySelectorAll('.cp-btn').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.cp === '1') === cpMode)));
+        if (activePreset) updateThermo();
+        writeState();
+    }
+    document.querySelectorAll('.cp-btn').forEach(b => b.addEventListener('click', () => setCpMode(b.dataset.cp === '1')));
     orderSelect.addEventListener('change', () => {
         kineticsOrder = Number(orderSelect.value);
         if (activePreset) updateThermo();
@@ -736,13 +764,13 @@
         updateBondInfo();
         invalidate();
     }
-    document.querySelectorAll('.unit-btn').forEach(b => b.addEventListener('click', () => setUnit(b.dataset.unit)));
+    document.querySelectorAll('.unit-btn[data-unit]').forEach(b => b.addEventListener('click', () => setUnit(b.dataset.unit)));
 
     function writeState() {
         const order = kineticsOrder === null ? '' : String(kineticsOrder);
         CV.state.write({
             rx: activePreset ? slug(activePreset.name) : '',
-            T: parseFloat(tempSlider.value), cat: catBox.checked, ord: order,
+            T: parseFloat(tempSlider.value), cat: catBox.checked, ord: order, cp: cpMode,
             p0: parseFloat(p0Input.value) || 1, a0: parseFloat(a0Input.value) || 1,
         }, { defaults: DEFAULTS });
     }
@@ -1355,7 +1383,11 @@
         ChemExplain.register('#thermo-dh-bond', 'Bond-enthalpy ΔH',
             'ΔH ≈ Σ(bonds broken) − Σ(bonds formed), using mean gas-phase bond enthalpies. It ignores phase changes and lattice energies, so it can differ from the tabulated ΔH°.');
         ChemExplain.register('#thermo-dg', 'Gibbs energy ΔG°(T)',
-            'ΔG° = ΔH° − TΔS°. Here ΔH° and ΔS° are held at their 298 K values (ΔC<sub>p</sub> = 0), which is a fair approximation over a few hundred kelvin.');
+            'ΔG° = ΔH° − TΔS°. By default ΔH° and ΔS° are held at their 298 K values (ΔC<sub>p</sub> = 0), a fair approximation over a few hundred kelvin. With the ΔC<sub>p</sub> model they follow Kirchhoff: ΔH°(T) = ΔH° + ΔC<sub>p</sub>(T − 298.15 K), ΔS°(T) = ΔS° + ΔC<sub>p</sub> ln(T/298.15 K).');
+        ChemExplain.register('#thermo-dcp', 'Heat-capacity change ΔC<sub>p</sub>°',
+            'ΔC<sub>p</sub>° = Σν C<sub>p,m</sub>°(products) − Σν C<sub>p,m</sub>°(reactants) at 298 K (NBS/Atkins data; NIST WebBook). It is taken as constant, and phase changes (water boiling at 373 K, for example) are not modelled.');
+        ChemExplain.register('.cp-toggle', 'Temperature model',
+            'Constant: ΔH° and ΔS° keep their 298 K values. With ΔC<sub>p</sub>: both are corrected for the heat-capacity change, so ΔG°(T) and K(T) shift further from 298 K.');
         ChemExplain.register('#thermo-keq', 'Equilibrium constant K',
             'K = e<sup>−ΔG°/RT</sup>, with gases relative to 1 bar and pure solids and liquids at activity 1. K &gt; 1 means products are favoured at equilibrium.');
         ChemExplain.register('#thermo-ea', 'Activation energy',
@@ -1364,7 +1396,7 @@
             'k = A e<sup>−E<sub>a</sub>/RT</sup>. Integrated rate laws: [A] = [A]₀ − kt (zeroth), [A]₀e<sup>−kt</sup> (first), 1/[A] = 1/[A]₀ + kt (second).');
         ChemExplain.register('#ice-card', 'ICE table',
             'Initial, Change, Equilibrium partial pressures. The extent x is solved from Q(x) = K. Pure solids and liquids do not appear in Q.');
-        ChemExplain.register('.unit-toggle', 'Energy units', '1 kcal = 4.184 kJ (thermochemical calorie). Your choice is remembered.');
+        ChemExplain.register('.thermo-head .unit-toggle', 'Energy units', '1 kcal = 4.184 kJ (thermochemical calorie). Your choice is remembered.');
     }
 
     // ─── Host adapter (investigations / external control) ───
@@ -1377,6 +1409,7 @@
                 case 'atoms': return atoms.length;
                 case 'bonds': return bonds.length;
                 case 'catalyst': return catBox.checked;
+                case 'cp': return cpMode;
                 case 'T': return parseFloat(tempSlider.value);
                 case 'fraction': return model.ice ? model.ice.fraction : null;
                 default: return model[name];
@@ -1392,6 +1425,7 @@
                 case 'T': tempSlider.value = v; tempSlider.dispatchEvent(new Event('input')); break;
                 case 'unit': setUnit(v); break;
                 case 'catalyst': catBox.checked = !!v; catBox.dispatchEvent(new Event('change')); break;
+                case 'cp': setCpMode(v); break;
                 case 'order': orderSelect.value = String(v); orderSelect.dispatchEvent(new Event('change')); break;
                 case 'p0': p0Input.value = v; p0Input.dispatchEvent(new Event('change')); break;
                 case 'a0': a0Input.value = v; a0Input.dispatchEvent(new Event('change')); break;
@@ -1414,6 +1448,8 @@
     tempDisplay.textContent = tempSlider.value + ' K';
     a0Input.value = String(initial.a0);
     p0Input.value = String(initial.p0);
+    cpMode = !!initial.cp;
+    document.querySelectorAll('.cp-btn').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.cp === '1') === cpMode)));
     const startIdx = PRESET_REACTIONS.findIndex(p => slug(p.name) === initial.rx);
     if (startIdx >= 0) {
         if (initial.ord !== '' && [0, 1, 2].includes(Number(initial.ord))) kineticsOrder = Number(initial.ord);

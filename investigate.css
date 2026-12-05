@@ -111,3 +111,7 @@
     .ci-teacher-panel { border-color: #000; }
     .ci-feedback:empty { display: none; }
 }
+
+/* Standalone quiz on a tool's "Model & sources" panel (ChemInvestigate.quiz). */
+.ci-standalone-quiz { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline, #E5E5EA); }
+.ci-standalone-quiz > h3 { margin: 0 0 6px; font-size: 1rem; }

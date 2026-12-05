@@ -4,6 +4,7 @@ Run: python3 tests/test_reaction_lab.py
 """
 
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -72,6 +73,30 @@ class ReactionLabTest(ChemTestCase):
         expect(self.page.locator('#thermo-crossover')).to_contain_text('464 K')
         self.slider('#temp-slider', 700)
         expect(self.page.locator('#thermo-spont .thermo-value')).to_have_text('Reactants favored')
+
+    def test_delta_cp_toggle(self):
+        self.load()
+        self.preset('Ammonia Synthesis')
+        dH, dS, dCp, T0 = -92.22, -198.75, 2 * 35.06 - 29.13 - 3 * 28.82, 298.15
+        expect(self.page.locator('#thermo-dcp .thermo-value')).to_have_text('-45.5')
+        self.slider('#temp-slider', 1000)
+        constant = host(self.page, 'dG')
+        self.assertAlmostEqual(constant, dH - 1000 * dS / 1000, places=6)
+        self.page.get_by_role('button', name='With ΔCp').click()
+        expect(self.page.locator('.cp-btn[data-cp="1"]')).to_have_attribute('aria-pressed', 'true')
+        self.assertTrue(host(self.page, 'cp'))
+        dHT = dH + dCp * (1000 - T0) / 1000
+        dST = dS + dCp * math.log(1000 / T0)
+        self.assertAlmostEqual(host(self.page, 'dG'), dHT - 1000 * dST / 1000, places=6)
+        self.assertAlmostEqual(host(self.page, 'lnK'), -(dHT - dST) * 1000 / (R * 1000), places=6)
+        expect(self.page.locator('#thermo-cp-line')).to_contain_text('ΔH°(T)')
+        expect(self.page.locator('#thermo-crossover')).to_contain_text('With ΔCp')
+        expect(self.page).to_have_url(re.compile(r'[?&]cp=1'))
+        # The mode survives a reload through the URL.
+        self.page.reload()
+        self.assertTrue(host(self.page, 'cp'))
+        self.page.get_by_role('button', name='Constant', exact=True).click()
+        self.assertAlmostEqual(host(self.page, 'dG'), constant, places=6)
 
     def test_arrhenius_and_catalyst(self):
         self.load()

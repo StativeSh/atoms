@@ -26,7 +26,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome python3 tests
 - `tests/test_a11y.py` is the accessibility release gate: axe-core (from `node_modules/axe-core`) on every page, no serious/critical WCAG 2.2 A/AA violations; no horizontal scroll at 390 px; keyboard Tools menu on a phone. New pages are picked up automatically.
 
 ### Service-worker precache list
-`sw.js` precaches every shipped file. The list is generated: after adding/removing a site file run `node scripts/build-sw-manifest.mjs` and bump `VERSION` in `sw.js`. `tests/unit/sw-manifest.test.mjs` fails if a root site file is missing. The Pages deploy stages files with the same script (`--stage _site`): root html/js/css/json/webmanifest + `orbitals/`, `investigations/`, `icons/`, `vendor/`, `media/` (never `tests/`, `docs/`, `scripts/`, `node_modules/`).
+`sw.js` precaches every shipped file. The list is generated: after adding/removing a site file run `node scripts/build-sw-manifest.mjs` and bump `VERSION` in `sw.js`. `tests/unit/sw-manifest.test.mjs` fails if a root site file is missing. The Pages deploy stages files with the same script (`--stage _site`): root html/js/css/json/webmanifest + `data/`, `orbitals/`, `investigations/`, `icons/`, `vendor/`, `media/` (never `tests/`, `docs/`, `scripts/`, `node_modules/`).
 
 ## Architecture
 
